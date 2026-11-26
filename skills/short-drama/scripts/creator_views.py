@@ -22,6 +22,7 @@ from __future__ import annotations
 import importlib.util
 import re
 import sys
+import unicodedata
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Callable, Optional
@@ -48,27 +49,32 @@ def _load_checker() -> ModuleType:
 
 check = _load_checker()
 
-SCREENPLAY = "剧本.md"
-SETTINGS = "视觉设定.md"
-STORYBOARD = "分镜.md"
-IMAGE_PROMPTS = "图片提示词.md"
-VIDEO_PROMPTS = "视频提示词.md"
-CUT_LIST = "剪辑单.md"
+SCREENPLAY = "Kịch bản.md"
+SETTINGS = "Thiết kế hình ảnh.md"
+STORYBOARD = "Phân cảnh.md"
+IMAGE_PROMPTS = "Prompt ảnh.md"
+VIDEO_PROMPTS = "Prompt video.md"
+CUT_LIST = "Danh sách dựng.md"
 CREATOR_DOCUMENTS = (SCREENPLAY, SETTINGS, STORYBOARD, IMAGE_PROMPTS, VIDEO_PROMPTS)
 # Where the edit stage writes the finished film, relative to the episode.
-FILM = "制作成果/成片/成片.mp4"
+FILM = "Kết quả sản xuất/Phim hoàn chỉnh/Phim hoàn chỉnh.mp4"
 
 # ------------------------------------------------------------------ shot size
 
-# The rhythm profile's close_shot_share_min counts 近景、特写、大特写与细节镜头
-# (develop's episode-architecture reference). Standalone 中近景 is its own rung,
-# while compound/transition framings (e.g. 中景缓推至近景, 双人中近景缓推至近景,
+# The rhythm profile's close_shot_share_min counts Cận cảnh、Cận đặc tả、Đặc tả与Cú máy chi tiết
+# (develop's episode-architecture reference). Standalone Trung cận is its own rung,
+# while compound/transition framings (e.g. Trung cảnh缓推至Cận cảnh, 双人Trung cận缓推至Cận cảnh,
 # medium shot push to close-up) count as close when any rung in the shot reaches
 # CLOSE_SCALES.
-CLOSE_SCALES = frozenset({"近景", "特写", "大特写", "细节"})
-_ZH_SCALE_RE = re.compile(
-    r"大特写|近特写|细节特写|细节镜头|中近景|中全景|远景|全景|中景|近景|特写|细节"
-)
+CLOSE_SCALES = frozenset({"Cận cảnh", "Cận đặc tả", "Đặc tả", "Chi tiết"})
+_VI_SCALES = {
+    "đặc tả chi tiết": "Cận đặc tả", "cú máy chi tiết": "Chi tiết",
+    "cận đặc tả": "Cận đặc tả", "trung cận": "Trung cận",
+    "trung toàn": "Toàn cảnh", "viễn cảnh": "Viễn cảnh", "toàn cảnh": "Toàn cảnh",
+    "trung cảnh": "Trung cảnh", "cận cảnh": "Cận cảnh", "đặc tả": "Đặc tả",
+    "chi tiết": "Chi tiết",
+}
+_VI_SCALE_RE = re.compile("|".join(sorted(_VI_SCALES, key=len, reverse=True)), re.IGNORECASE)
 _EN_SCALE_RE = re.compile(
     r"\b(?:"
     r"extreme\s+close[- ]?ups?|ecu"
@@ -81,51 +87,45 @@ _EN_SCALE_RE = re.compile(
     re.IGNORECASE,
 )
 _TRANSITION_BEFORE_DETAIL_RE = re.compile(
-    r"(?:推至|推进至|推到|推进到|收至|收紧至|切至|落至|落定至|拉至|移至|摇至|转至|至|到|→|->)\s*[^，。；,;]{0,12}$"
+    r"(?:\b(?:đến|sang|chuyển thành|cắt vào|tiến vào|lùi về)\b|推至|推进至|推到|推进到|收至|收紧至|切至|落至|落定至|拉至|移至|摇至|转至|至|到|→|->)\s*[^，。；,;]{0,12}$", re.IGNORECASE
 )
 
 
 def _canonical_scale(token: str) -> str:
-    if token in {"大特写", "中近景", "远景", "全景", "中景", "近景", "特写", "细节"}:
-        return token
-    if token in {"近特写", "细节特写"}:
-        return "特写"
-    if token == "细节镜头":
-        return "细节"
-    if token == "中全景":
-        return "全景"
+    if token.casefold() in _VI_SCALES:
+        return _VI_SCALES[token.casefold()]
     lowered = re.sub(r"[\s-]+", " ", token.strip().casefold())
     if lowered in {"extreme close up", "extreme close ups", "extreme closeup", "extreme closeups", "ecu"}:
-        return "大特写"
+        return "Đặc tả"
     if lowered in {"medium close up", "medium close ups", "medium closeup", "medium closeups", "mcu"}:
-        return "中近景"
+        return "Trung cận"
     if lowered in {"close up", "close ups", "closeup", "closeups"}:
-        return "特写"
+        return "Cận đặc tả"
     if lowered in {"close shot", "close shots"}:
-        return "近景"
+        return "Cận cảnh"
     if lowered in {"detail shot", "detail shots", "insert shot", "insert shots"}:
-        return "细节"
+        return "Chi tiết"
     if lowered.startswith(("medium wide", "medium full", "wide", "full")):
-        return "全景"
+        return "Toàn cảnh"
     if lowered.startswith(("extreme wide", "long")):
-        return "远景"
+        return "Viễn cảnh"
     if lowered.startswith(("medium", "mid")):
-        return "中景"
+        return "Trung cảnh"
     return ""
 
 
 def shot_scales(framing: str) -> list[str]:
-    """Every canonical shot-size rung named in a 景别/机位 value, in order.
+    """Every canonical shot-size rung named in a Cỡ cảnh/Vị trí máy value, in order.
 
-    Longer words are tried first at each position, so 中近景 and 大特写 are read
-    whole instead of as the 近景 or 特写 inside them, and compound transitions
-    such as 中景缓推至近景 or medium shot push to close-up expose every rung
+    Longer words are tried first at each position, so Trung cận and Đặc tả are read
+    whole instead of as the Cận cảnh or Cận đặc tả inside them, and compound transitions
+    such as Trung cảnh缓推至Cận cảnh or medium shot push to close-up expose every rung
     they pass through.
     """
 
-    text = framing or ""
+    text = unicodedata.normalize("NFC", framing or "")
     raw_matches: list[tuple[int, int, str]] = []
-    for pattern in (_ZH_SCALE_RE, _EN_SCALE_RE):
+    for pattern in (_VI_SCALE_RE, _EN_SCALE_RE):
         for match in pattern.finditer(text):
             raw_matches.append((match.start(), match.end(), match.group(0)))
     raw_matches.sort(key=lambda item: (item[0], -(item[1] - item[0])))
@@ -136,7 +136,7 @@ def shot_scales(framing: str) -> list[str]:
         if start < cursor:
             continue
         cursor = end
-        if token == "细节" and scales and not _TRANSITION_BEFORE_DETAIL_RE.search(text[:start]):
+        if token.casefold() == "chi tiết" and scales and not _TRANSITION_BEFORE_DETAIL_RE.search(text[:start]):
             continue
         canonical = _canonical_scale(token)
         if canonical:
@@ -145,14 +145,14 @@ def shot_scales(framing: str) -> list[str]:
 
 
 def shot_scale(framing: str) -> str:
-    """The first canonical shot-size rung in a 景别/机位 value, or "" when none is named."""
+    """The first canonical shot-size rung in a Cỡ cảnh/Vị trí máy value, or "" when none is named."""
 
     scales = shot_scales(framing)
     return scales[0] if scales else ""
 
 
 def is_close_framing(framing: str) -> bool:
-    """Whether a 景别/机位 value starts in or transitions into a CLOSE_SCALES rung."""
+    """Whether a Cỡ cảnh/Vị trí máy value starts in or transitions into a CLOSE_SCALES rung."""
 
     return any(scale in CLOSE_SCALES for scale in shot_scales(framing))
 
@@ -162,18 +162,18 @@ def is_close_framing(framing: str) -> bool:
 # The write stage's grammar (screenplay_index.py): one scene heading per scene,
 # one paragraph per block, production tags in half-width brackets.
 _EPISODE = r"EP(?:[0-9]{3}|[1-9][0-9]{3,})"
-# The same spelling project_tool.py's EPISODE_ID_RE enforces on 剧集/<EP>/.
+# The same spelling project_tool.py's EPISODE_ID_RE enforces on Tập phim/<EP>/.
 EPISODE_ID_RE = re.compile(_EPISODE)
 TITLE_RE = re.compile(r"^#[ \t\u3000]+(?:" + _EPISODE + r")?[ \t\u3000]*(?:·[ \t\u3000]*)?(.*?)\r?$")
 # Same heading grammar as the writing stage's index, season prefix included
 # (`S01-EP001-SC001`), so a screenplay the index accepts never drops scenes here.
 SCENE_RE = check.FULL_SCENE_HEADING_RE
-TAG_RE = re.compile(r"^\[(?P<tag>VO|OS|SFX|画面文字|连续性|转场)\][ \t\u3000]*(?P<body>\S[\s\S]*)$")
+TAG_RE = re.compile(r"^\[(?P<tag>VO|OS|SFX|Chữ trên hình|Tính liên tục|Chuyển cảnh)\][ \t\u3000]*(?P<body>\S[\s\S]*)$")
 _MAX_SPEAKER_LENGTH = 40
 _SPEAKER_TOKEN = r"[^\s：:（）()\[\]#，。！？；,!?;—]+"
 _SPEAKER_LABEL = (
     rf"(?=.{{1,{_MAX_SPEAKER_LENGTH}}}(?:[ \t\u3000]*[（(]|[：:]))"
-    rf"{_SPEAKER_TOKEN}(?: {_SPEAKER_TOKEN}){{0,3}}"
+    rf"{_SPEAKER_TOKEN}(?: {_SPEAKER_TOKEN})*"
 )
 _OPTIONAL_CUE = (
     r"(?:[ \t\u3000]*(?:（(?P<cue_fw>[^（）\r\n]+)）|\((?P<cue_hw>[^()\r\n]+)\)))?"
@@ -260,7 +260,7 @@ def parse_screenplay(text: str) -> dict[str, Any]:
             time_of_day = match.group("time").strip() if match else ""
             if not match or not location or not time_of_day:
                 raise ValueError(
-                    f"场次标题格式不对（应为 `## EP001-SC001 内|外|内外 · 地点 · 时间`）：{paragraph}"
+                    f"Định dạng tiêu đề cảnh không đúng（Nên là `## EP001-SC001 Nội|Ngoại|Nội/Ngoại · Bối cảnh · Thời gian`）: {paragraph}"
                 )
             current = {
                 "id": match.group("scene"),
@@ -303,7 +303,7 @@ def parse_screenplay(text: str) -> dict[str, Any]:
             continue
         current["blocks"].append({"k": "action", "text": paragraph})
     if not scenes:
-        raise ValueError("没有找到 `## EP001-SC001 内 · 地点 · 时间` 这样的场次标题")
+        raise ValueError("Không tìm thấy `## EP001-SC001 Nội · Bối cảnh · Thời gian` Tiêu đề cho một cảnh như vậy")
     return {"title": title, "scenes": scenes}
 
 
@@ -341,11 +341,11 @@ EMPTY_FIELD_STUB_RE = re.compile(
 )
 LOOSE_BULLET_RE = re.compile(r"^[ \t\u3000]*[-*+][ \t\u3000]+(.+)$")
 LOCK_HEAD_RE = re.compile(
-    rf"^[ \t\u3000]*[-*+][ \t\u3000]+{check._emph_field_head('连戏锁')}[ \t\u3000]*"
+    rf"^[ \t\u3000]*[-*+][ \t\u3000]+{check._emph_field_head('Khóa liên tục')}[ \t\u3000]*"
     r"(LOCK-[A-Z0-9-]+)《([^》\n]+)》",
     re.MULTILINE,
 )
-OVERLAY_ONLY_RE = re.compile(r"只在后期叠加")
+OVERLAY_ONLY_RE = re.compile(r"Chỉ ghép ở hậu kỳ")
 
 
 def _strip_emphasis(key: str) -> str:
@@ -360,13 +360,13 @@ def parse_settings(text: str) -> dict[str, Any]:
     heads = list(check.VISUAL_SETTING_HEADING_RE.finditer(text))
     preamble = _slice_until_h2(text, 0)
     meta = {_strip_emphasis(key): value.strip() for key, value in FIELD_RE.findall(preamble)}
-    era_parts = [part.strip() for part in meta.get("时代背景", "").split("；") if part.strip()]
+    era_parts = [part.strip() for part in re.split(r"[;；]", meta.get("Bối cảnh thời đại", "")) if part.strip()]
     facets: list[dict[str, str]] = []
     for part in era_parts[1:]:
         key, sep, value = part.partition("：")
         if not sep:
             key, _, value = part.partition(":")
-        facets.append({"k": _strip_emphasis(key), "v": value.strip().rstrip("。")})
+        facets.append({"k": _strip_emphasis(key), "v": value.strip().rstrip("。.")})
     era = {"period": era_parts[0] if era_parts else "", "facets": facets}
     items = []
     for head in heads:
@@ -404,14 +404,14 @@ def parse_settings(text: str) -> dict[str, Any]:
             "name": name,
             "designators": [item for item in designators if item != name],
             "desc": loose,
-            "fields": {k: v for k, v in fields.items() if k not in ("连戏锁", "提示词名称")},
+            "fields": {k: v for k, v in fields.items() if k not in ("Khóa liên tục", "Tên dùng trong prompt")},
             "lock": lock,
             "locks": entry_locks,
             "overlay": bool(OVERLAY_ONLY_RE.search(body)),
         })
     if not items:
-        raise ValueError("没有找到 `## 人物 · 名称` 这样的设定条目")
-    return {"form": meta.get("制作形态", "").rstrip("。"), "era": era, "items": items}
+        raise ValueError("Không tìm thấy `## Nhân vật · Tên` Mục tiêu cho một cài đặt như vậy")
+    return {"form": meta.get("Hình thức sản xuất", "").rstrip("。"), "era": era, "items": items}
 
 
 parse_visual_settings = parse_settings
@@ -422,14 +422,14 @@ parse_visual_settings = parse_settings
 SHOT_TITLE_RE = re.compile(r"^##[ \t\u3000]+\S+[ \t\u3000]*·[ \t\u3000]*([^\r\n]+)\r?$", re.MULTILINE)
 NOTE_RE = re.compile(r"^> ([^\r\n]+)\r?$", re.MULTILINE)
 BLOCKING_HEADING_RE = re.compile(
-    r"^场景站位[ \t\u3000]*·[ \t\u3000]*(\S+?)(?:[ \t\u3000]*·[ \t\u3000]*(.+))?$"
+    r"^Bố trí cảnh[ \t\u3000]*·[ \t\u3000]*(\S+?)(?:[ \t\u3000]*·[ \t\u3000]*(.+))?$"
 )
 BULLET_FIELD_RE = FIELD_RE
 REF_STATES = {
-    "t2v": "文生视频（不用参考图）",
-    "pending": "待补参考图",
-    "bound": "已写参考图",
-    "none": "未写参考图",
+    "t2v": "Văn bản thành video（Không dùng ảnh tham chiếu）",
+    "pending": "Ảnh tham chiếu cần bổ sung",
+    "bound": "Đã viếtẢnh tham chiếu",
+    "none": "Chưa viếtẢnh tham chiếu",
 }
 
 
@@ -469,15 +469,15 @@ def parse_storyboard(text: str) -> dict[str, Any]:
     for shot_id, section in check._sections(text, "SHOT").items():
         fields = check._fields(section, owner=shot_id, errors=[])
         title = SHOT_TITLE_RE.search(section)
-        framing = fields.get("景别/机位", "")
-        move = fields.get("运镜", "")
+        framing = fields.get("Cỡ cảnh/Vị trí máy", "")
+        move = fields.get("Chuyển động máy", "")
         scales = shot_scales(framing)
         scale = scales[0] if scales else ""
-        reference = fields.get("输入参考图", "")
+        reference = fields.get("Ảnh tham chiếu đầu vào", "")
         slots = _slots(reference)
-        scene = check.SCENE_ID_RE.search(fields.get("来源", ""))
-        basis_text = fields.get("出场设定", "").split(check.OFFSCREEN_PREFIX)[0]
-        seconds = check._declared_seconds(fields.get("时长", ""))
+        scene = check.SCENE_ID_RE.search(fields.get("Nguồn", ""))
+        basis_text = fields.get("Thiết kế xuất hiện", "").split(check.OFFSCREEN_PREFIX)[0]
+        seconds = check._declared_seconds(fields.get("Thời lượng", ""))
         shots.append({
             "id": shot_id,
             "n": _number(shot_id),
@@ -485,20 +485,20 @@ def parse_storyboard(text: str) -> dict[str, Any]:
             "scene": scene.group(0) if scene else "",
             "sec": seconds if seconds is not None else 0,
             "secDeclared": seconds is not None,
-            "purpose": fields.get("目的", ""),
+            "purpose": fields.get("Mục đích", ""),
             "framing": framing,
             "scale": scale,
             "close": any(item in CLOSE_SCALES for item in scales),
             "move": move,
             "moveKind": re.split(r"[；;，,]", move)[0].strip(),
-            "start": fields.get("起点", ""),
-            "action": fields.get("动作", ""),
-            "end": fields.get("终点", ""),
-            "sound": fields.get("声音", ""),
-            "screenText": fields.get("画面文字", ""),
+            "start": fields.get("Điểm đầu", ""),
+            "action": fields.get("Hành động", ""),
+            "end": fields.get("Điểm cuối", ""),
+            "sound": fields.get("Âm thanh", ""),
+            "screenText": fields.get("Chữ trên hình", ""),
             "imgs": [
                 {"id": ident, "name": name, "ctl": control}
-                for ident, name, control in check.IMG_RE.findall(fields.get("图片提示词项", ""))
+                for ident, name, control in check.IMG_RE.findall(fields.get("Mục prompt ảnh", ""))
             ],
             "refs": slots,
             "refState": _ref_state(reference, slots),
@@ -507,11 +507,11 @@ def parse_storyboard(text: str) -> dict[str, Any]:
                 {"cat": category, "name": name, "ctl": control}
                 for category, name, control in check.VISUAL_BASIS_ENTRY_RE.findall(basis_text)
             ],
-            "keyframe": check._copyable_prompt(section, "首帧提示词") or "",
-            "closing_keyframe": check._copyable_prompt(section, "尾帧提示词") or "",
+            "keyframe": check._copyable_prompt(section, "Prompt khung đầu") or "",
+            "closing_keyframe": check._copyable_prompt(section, "Prompt khung cuối") or "",
         })
     if not shots:
-        raise ValueError("没有找到 `## SHOT-EP001-001 · 标题` 这样的镜头")
+        raise ValueError("Không tìm thấy `## SHOT-EP001-001 · Tiêu đề` Một cảnh quay như vậy")
     return {
         "note": note.group(1).strip() if note else "",
         "blocking": parse_scene_blocking(text),
@@ -520,7 +520,7 @@ def parse_storyboard(text: str) -> dict[str, Any]:
 
 
 def parse_scene_blocking(text: str) -> list[dict[str, Any]]:
-    """`## 场景站位 · <scene> · <place>` blocks: the staging every shot of a scene inherits."""
+    """`## Bố trí cảnh · <scene> · <place>` blocks: the staging every shot of a scene inherits."""
 
     text = check._strip_html_comments(_normalize_text(text), preserve_copyable=True)
     blocks = []
@@ -544,7 +544,7 @@ def start_frame(shot: dict[str, Any]) -> Optional[str]:
     """The one picture a shot binds as its first frame, if any."""
 
     for slot in shot["refs"]:
-        if slot["kind"] == "REF" and slot["use"] == "起始帧":
+        if slot["kind"] == "REF" and slot["use"] == "Khung hình đầu":
             return str(slot["path"])
     return None
 
@@ -563,12 +563,12 @@ def parse_image_prompts(text: str) -> list[dict[str, Any]]:
         fields = check._fields(section, owner=match.group(1), errors=[])
         prompts.append({
             "id": match.group(1), "title": match.group(2).strip(),
-            "use": fields.get("用途", ""), "ref": fields.get("参考", ""),
+            "use": fields.get("Vai trò", ""), "ref": fields.get("Tham chiếu", ""),
             "prompt": check._copyable_prompt(section) or "",
         })
     if not prompts:
         if re.search(r"^#{2,4}[ \t\u3000]*IMG(?:-|\b)", text, re.MULTILINE):
-            raise ValueError("没有找到 `## IMG-… · 标题` 这样的图片提示词条目")
+            raise ValueError("Không tìm thấy `## IMG-… · Tiêu đề` Mục tiêu cho một lời nhắc nhở hình ảnh như vậy")
         return []
     return prompts
 
@@ -579,19 +579,19 @@ def parse_video_prompts(text: str) -> list[dict[str, Any]]:
     for motion_id, section in check._sections(text, "MOTION").items():
         fields = check._fields(section, owner=motion_id, errors=[])
         title = SHOT_TITLE_RE.search(section)
-        shot = re.search(r"SHOT-[A-Z0-9-]+", fields.get("分镜", ""))
+        shot = re.search(r"SHOT-[A-Z0-9-]+", fields.get("Phân cảnh", ""))
         prompts.append({
             "id": motion_id,
             "n": _number(motion_id),
             "title": title.group(1).strip() if title else "",
             "shot": shot.group(0) if shot else "",
-            "sec": check._declared_seconds(fields.get("时长", "")) or 0,
-            "mode": fields.get("生成方式", ""),
-            "chain": fields.get("动作过程", ""),
+            "sec": check._declared_seconds(fields.get("Thời lượng", "")) or 0,
+            "mode": fields.get("Cách tạo", ""),
+            "chain": fields.get("Diễn biến hành động", ""),
             "prompt": check._copyable_prompt(section) or "",
         })
     if not prompts:
-        raise ValueError("没有找到 `## MOTION-… · 标题` 这样的视频提示词条目")
+        raise ValueError("Không tìm thấy `## MOTION-… · Tiêu đề` Mục tiêu cho một lời nhắc nhở video như vậy")
     return prompts
 
 
@@ -607,15 +607,15 @@ def parse_video_groups(text: str) -> list[dict[str, Any]]:
             "id": group_id,
             "n": _number(group_id),
             "title": title.group(1).strip() if title else "",
-            "members": check._group_members(fields.get("成员", "")),
-            "sec": check._declared_seconds(fields.get("时长", "")) or 0,
+            "members": check._group_members(fields.get("Thành viên", "")),
+            "sec": check._declared_seconds(fields.get("Thời lượng", "")) or 0,
             "prompt": check._copyable_prompt(section) or "",
         })
     return groups
 
 
 def parse_music_prompts(text: str) -> list[dict[str, Any]]:
-    """`MUSIC-...` music / BGM prompt entries in 视频提示词.md, if any."""
+    """`MUSIC-...` music / BGM prompt entries in Prompt video.md, if any."""
 
     text = check._strip_html_comments(_normalize_text(text), preserve_copyable=True)
     entries = []
@@ -626,15 +626,15 @@ def parse_music_prompts(text: str) -> list[dict[str, Any]]:
             "id": music_id,
             "n": _number(music_id),
             "title": title.group(1).strip() if title else "",
-            "use": fields.get("用途", "") or fields.get("剧情作用", ""),
-            "range": fields.get("区间", "") or fields.get("铺乐区间", "") or fields.get("适用范围", ""),
-            "mood": fields.get("情绪与乐器", "") or fields.get("情绪", "") or fields.get("情绪起伏", ""),
-            "style": fields.get("风格", ""),
-            "instruments": fields.get("乐器", ""),
-            "tempo": fields.get("节奏", ""),
-            "avoid": fields.get("禁用", ""),
-            "notes": fields.get("备注", ""),
-            "sec": check._declared_seconds(fields.get("时长", "")) or 0,
+            "use": fields.get("Vai trò", "") or fields.get("Vai trò trong truyện", ""),
+            "range": fields.get("Khoảng", "") or fields.get("Khoảng thời gian giữa các cảnh", "") or fields.get("Phạm vi áp dụng", ""),
+            "mood": fields.get("Cảm xúc và nhạc cụ", "") or fields.get("Cảm xúc", "") or fields.get("Diễn biến cảm xúc", ""),
+            "style": fields.get("Phong cách", ""),
+            "instruments": fields.get("Nhạc cụ", ""),
+            "tempo": fields.get("Nhịp điệu", ""),
+            "avoid": fields.get("Loại trừ", ""),
+            "notes": fields.get("Ghi chú thêm", ""),
+            "sec": check._declared_seconds(fields.get("Thời lượng", "")) or 0,
             "prompt": check._copyable_prompt(section) or "",
         })
     return entries
@@ -664,7 +664,7 @@ def usable_groups(
     )
     motions = check._sections(clean_text, "MOTION")
     shot_of = {
-        motion_id: check._plain(check._fields(body, owner=motion_id, errors=[]).get("分镜", ""))
+        motion_id: check._plain(check._fields(body, owner=motion_id, errors=[]).get("Phân cảnh", ""))
         for motion_id, body in motions.items()
     }
     # Findings about the documents as a whole (unpaired shots, repeated
@@ -672,7 +672,7 @@ def usable_groups(
     whole = [
         finding
         for finding in findings
-        if finding.startswith(("分镜.md", "视频提示词.md"))
+        if finding.startswith(("Phân cảnh.md", "Prompt video.md"))
         and not re.search(r"\b(?:SHOT|MOTION|GROUP)-[A-Z0-9-]+", finding)
     ]
     board = documents.get(STORYBOARD)
@@ -685,7 +685,7 @@ def usable_groups(
     usable = []
     for group in parse_video_groups(clean_text):
         if whole:
-            problems.append(f"{VIDEO_PROMPTS}：{group['id']} 未并入复制队列（{whole[0]}），按逐镜显示")
+            problems.append(f"{VIDEO_PROMPTS}: {group['id']} Chưa được thêm vào hàng đợi sao chép（{whole[0]}）, Hiển thị theo từng khung hình")
             continue
         # The copy queue follows the MOTION order of this document; a group can
         # take its members' place only if they sit there consecutively, in order,
@@ -696,17 +696,17 @@ def usable_groups(
             range(places[0], places[0] + len(places))
         ):
             problems.append(
-                f"{VIDEO_PROMPTS}：{group['id']} 的成员在视频提示词里不相邻或顺序不对，按逐镜显示"
+                f"{VIDEO_PROMPTS}: {group['id']} Thành viên trong lời nhắc video không liền kề hoặc không theo thứ tự, Hiển thị theo từng khung hình"
             )
             continue
         unshot = [m for m in group["members"] if shots is not None and shot_of.get(m) not in shots]
         if unshot:
             problems.append(
-                f"{VIDEO_PROMPTS}：{group['id']} 的成员 {'、'.join(unshot)} 在分镜里没有对应镜头，按逐镜显示"
+                f"{VIDEO_PROMPTS}: {group['id']} Thành viên {'、'.join(unshot)} Không có cảnh quay tương ứng trong phân cảnh, Hiển thị theo từng khung hình"
             )
             continue
         if ids.count(group["id"]) > 1:
-            problems.append(f"{VIDEO_PROMPTS}：{group['id']} 标题重复，按逐镜显示")
+            problems.append(f"{VIDEO_PROMPTS}: {group['id']} Tiêu đề lặp lại, Hiển thị theo từng khung hình")
             continue
         names = {group["id"], *group["members"], *(shot_of.get(m, "") for m in group["members"])} - {""}
         about = [
@@ -715,8 +715,8 @@ def usable_groups(
             if any(re.search(rf"(?<![A-Z0-9-]){re.escape(name)}(?![A-Z0-9-])", finding) for name in names)
         ]
         if about or not group["members"]:
-            detail = about[0] if about else "没有成员"
-            problems.append(f"{VIDEO_PROMPTS}：{group['id']} 未并入复制队列（{detail}），按逐镜显示")
+            detail = about[0] if about else "Không tìm thấyThành viên"
+            problems.append(f"{VIDEO_PROMPTS}: {group['id']} Chưa được thêm vào hàng đợi sao chép（{detail}）, Hiển thị theo từng khung hình")
             continue
         usable.append(group)
     return usable
@@ -730,31 +730,31 @@ CUT_HEADING_RE = re.compile(r"^##[ \t\u3000]+(CUT-[^\s·]+)[ \t\u3000]*(?:·[ \t
 CUT_FIELD_RE = re.compile(
     rf"^[ \t\u3000]*[-*+][ \t\u3000]*({_FIELD_KEY_HEAD})[ \t\u3000]*(.*)$"
 )
-PICTURE_KEYS = {"亮度": "brightness", "饱和": "saturation", "色温": "warmth"}
-PICTURE_TERM_RE = re.compile(r"(亮度|饱和|色温)\s*([+-]?[0-9]*\.?[0-9]+)")
+PICTURE_KEYS = {"Độ sáng": "brightness", "Độ bão hòa": "saturation", "Nhiệt màu": "warmth"}
+PICTURE_TERM_RE = re.compile(r"(Độ sáng|Độ bão hòa|Nhiệt màu)\s*([+-]?[0-9]*\.?[0-9]+)")
 SOURCE_RE = re.compile(r"^((?:GROUP|MOTION|SHOT|IMG)-\S+)\s*·\s*(.+?)\s*$")
-MOVE_RE = re.compile(r"^(推近|拉远|左移|右移|上移|下移)\s*([0-9]+)\s*[%％]$")
-MOVE_RATE_RE = re.compile(r"^(推近|拉远|左移|右移|上移|下移)\s*([0-9]+(?:\.[0-9]+)?)\s*[%％]\s*[/／]\s*秒$")
+MOVE_RE = re.compile(r"^(Tiến máy|Lùi máy|Trượt trái|Trượt phải|Trượt lên|Trượt xuống)\s*([0-9]+)\s*[%％]$")
+MOVE_RATE_RE = re.compile(r"^(Tiến máy|Lùi máy|Trượt trái|Trượt phải|Trượt lên|Trượt xuống)\s*([0-9]+(?:\.[0-9]+)?)\s*[%％]\s*[/／]\s*giây$")
 BED_RE = re.compile(r"^\s*(?:(-?[0-9]+(?:\.[0-9]+)?)\s+)?(.+?)\s*$")
 VOICE_RE = re.compile(r"^\s*(-?[0-9]+(?:\.[0-9]+)?)\s+(.+?)\s*$")
 WINDOW_RE = re.compile(r"^\s*([0-9.]+)\s*[-–~]\s*([0-9.]+)\s*$")
 CUE_RE = re.compile(r"^\s*([0-9.]+)\s*[-–~]\s*([0-9.]+)\s+(.+?)\s*$")
-KEYWORDS_RE = re.compile(r"[（(]重点[：:]\s*(.+?)\s*[）)]\s*$")
-SCREEN_TEXT_STYLES = ("卡片", "系统面板", "任务面板", "角标", "字卡")
+KEYWORDS_RE = re.compile(r"[（(]Từ nhấn[：:]\s*(.+?)\s*[）)]\s*$")
+SCREEN_TEXT_STYLES = ("Thẻ", "Bảng hệ thống", "Bảng nhiệm vụ", "Nhãn góc", "Thẻ chữ")
 SCREEN_TEXT_RE = re.compile(
-    r"^\s*([0-9.]+)\s*[-–~]\s*([0-9.]+)\s+(" + "|".join(SCREEN_TEXT_STYLES) + r")\s+(.+?)\s*$"
+    r"^\s*([0-9.]+)\s*[-–~]\s*([0-9.]+)\s+(" + "|".join(sorted(SCREEN_TEXT_STYLES, key=len, reverse=True)) + r")\s+(.+?)\s*$"
 )
-COUNTDOWN_RE = re.compile(r"[（(]倒计时[：:]\s*([0-9]+(?:\.[0-9]+)?|接续)\s*[）)]\s*$")
-RARITY_RE = re.compile(r"[（(](传说|史诗|稀有)[）)]$")
+COUNTDOWN_RE = re.compile(r"[（(]Đếm ngược[：:]\s*([0-9]+(?:\.[0-9]+)?|Nối tiếp)\s*[）)]\s*$")
+RARITY_RE = re.compile(r"[（(](Huyền thoại|Sử thi|Hiếm)[）)]$")
 OPTIONS_RE = re.compile(
-    r"[（(]\s*((?:(?:起点|增益)[：:]|叠音(?=\s*(?:[；;）)]|$)))[^（）()]*)[）)]\s*$"
+    r"[（(]\s*((?:(?:Điểm đầu|Độ lợi)[：:]|Chồng âm(?=\s*(?:[；;）)]|$)))[^（）()]*)[）)]\s*$"
 )
-OPTION_RE = re.compile(r"^(起点|增益)[：:]\s*([+-]?[0-9]+(?:\.[0-9]+)?)\s*(?:dB)?$", re.I)
+OPTION_RE = re.compile(r"^(Điểm đầu|Độ lợi)[：:]\s*([+-]?[0-9]+(?:\.[0-9]+)?)\s*(?:dB)?$", re.I)
 NUMBERED_RE = {
-    "字幕": re.compile(r"^字幕(?:\s*(\d+))?$"),
-    "画面文字": re.compile(r"^画面文字(?:\s*(\d+))?$"),
-    "音效": re.compile(r"^音效(?:\s*(\d+))?$"),
-    "配音": re.compile(r"^配音(?:\s*(\d+))?$"),
+    "Phụ đề": re.compile(r"^Phụ đề(?:\s*(\d+))?$"),
+    "Chữ trên hình": re.compile(r"^Chữ trên hình(?:\s*(\d+))?$"),
+    "Hiệu ứng âm thanh": re.compile(r"^Hiệu ứng âm thanh(?:\s*(\d+))?$"),
+    "Lồng tiếng": re.compile(r"^Lồng tiếng(?:\s*(\d+))?$"),
 }
 
 
@@ -773,25 +773,25 @@ def _delivery(lines: list[str]) -> dict[str, Any]:
         if not match:
             continue
         name, value = _strip_emphasis(match.group(1)), match.group(2).strip()
-        if name == "成片目标时长":
+        if name == "Thời lượng phim mục tiêu":
             found = re.search(r"[0-9]+(?:\.[0-9]+)?", value)
             delivery["target"] = float(found.group(0)) if found else None
-        elif name == "交付响度":
+        elif name == "Độ lớn âm thanh bàn giao":
             found = re.search(r"-?[0-9]+(?:\.[0-9]+)?", value)
             delivery["lufs"] = float(found.group(0)) if found else None
-        elif name == "字幕":
-            delivery["burn"] = value != "无" and "不烧" not in value
-        elif name == "颗粒":
-            if value in {"无", "不加"}:
+        elif name == "Phụ đề":
+            delivery["burn"] = value != "Không" and "Bỏ phụ đề" not in value
+        elif name == "Hạt phim":
+            if value in {"Không", "Bỏ qua"}:
                 delivery["grain"] = None
             else:
                 found = re.search(r"[0-9]+(?:\.[0-9]+)?", value)
                 if found:
                     amount = float(found.group(0))
                     delivery["grain"] = amount if amount > 0 else None
-        elif name == "接镜匹配":
-            delivery["shot_match"] = value not in {"无", "关"}
-        elif name == "画幅与帧率":
+        elif name == "Khớp nối cảnh":
+            delivery["shot_match"] = value not in {"Không", "Tắt"}
+        elif name == "Tỷ lệ khung và tốc độ khung":
             size = re.search(r"([0-9]{2,5})\s*[×x*]\s*([0-9]{2,5})", value)
             if size:
                 delivery["frame"] = [int(size.group(1)), int(size.group(2))]
@@ -827,10 +827,10 @@ def _subtitles(fields: dict[str, str]) -> list[dict[str, Any]]:
         marked = KEYWORDS_RE.search(value)
         if not marked:
             return value.strip(), []
-        words = [word.strip() for word in marked.group(1).split("｜")]
+        words = [word.strip() for word in re.split(r"[|｜]", marked.group(1))]
         return value[: marked.start()].strip(), words
 
-    numbered, entries = _entries(fields, "字幕")
+    numbered, entries = _entries(fields, "Phụ đề")
     cues: list[dict[str, Any]] = []
     if numbered:
         for value in entries:
@@ -840,10 +840,10 @@ def _subtitles(fields: dict[str, str]) -> list[dict[str, Any]]:
             text, words = keywords(found.group(3))
             cues.append({"s": float(found.group(1)), "e": float(found.group(2)), "text": text, "keys": words})
         return cues
-    if not entries or entries[0].strip() == "无":
+    if not entries or entries[0].strip() == "Không":
         return []
     text, words = keywords(entries[0])
-    window = WINDOW_RE.match(fields.get("字幕时间", ""))
+    window = WINDOW_RE.match(fields.get("Thời gian phụ đề", ""))
     return [{
         "s": float(window.group(1)) if window else None,
         "e": float(window.group(2)) if window else None,
@@ -853,15 +853,15 @@ def _subtitles(fields: dict[str, str]) -> list[dict[str, Any]]:
 
 def _screen_texts(fields: dict[str, str]) -> list[dict[str, Any]]:
     texts = []
-    for value in _entries(fields, "画面文字")[1]:
-        if value.strip() == "无":
+    for value in _entries(fields, "Chữ trên hình")[1]:
+        if value.strip() == "Không":
             continue
         countdown: Optional[float] = None
         resume = False
         counted = COUNTDOWN_RE.search(value)
         if counted:
             value = value[: counted.start()]
-            if counted.group(1) == "接续":
+            if counted.group(1) == "Nối tiếp":
                 resume = True
             else:
                 countdown = float(counted.group(1))
@@ -869,7 +869,7 @@ def _screen_texts(fields: dict[str, str]) -> list[dict[str, Any]]:
         if not found:
             continue
         items, rarities = [], []
-        for raw in found.group(4).split("｜"):
+        for raw in re.split(r"[|｜]", found.group(4)):
             item = raw.strip()
             rare = RARITY_RE.search(item)
             cleaned = item[: rare.start()].strip() if rare else item
@@ -884,8 +884,8 @@ def _screen_texts(fields: dict[str, str]) -> list[dict[str, Any]]:
 
 def _sound_effects(fields: dict[str, str]) -> list[dict[str, Any]]:
     effects = []
-    for value in _entries(fields, "音效")[1]:
-        if value.strip() == "无":
+    for value in _entries(fields, "Hiệu ứng âm thanh")[1]:
+        if value.strip() == "Không":
             continue
         value, gain, offset, _ = _options(value)
         found = CUE_RE.match(value)
@@ -899,7 +899,7 @@ def _sound_effects(fields: dict[str, str]) -> list[dict[str, Any]]:
 
 
 def _options(value: str, *, allow_overlap: bool = False) -> tuple[str, float, float, bool]:
-    """Split 「（起点：<秒>；增益：<dB>；叠音）」 off a sound line: (rest, gain, 起点, 叠音)."""
+    """Split 「（Điểm đầu：<giây>；Độ lợi：<dB>；Chồng âm）」 off a sound line: (rest, gain, Điểm đầu, Chồng âm)."""
 
     stated = OPTIONS_RE.search(value)
     if not stated:
@@ -908,20 +908,20 @@ def _options(value: str, *, allow_overlap: bool = False) -> tuple[str, float, fl
     overlap = False
     for part in re.split(r"[；;]", stated.group(1)):
         token = part.strip()
-        if allow_overlap and token == "叠音":
+        if allow_overlap and token == "Chồng âm":
             overlap = True
             continue
         found = OPTION_RE.match(token)
         if not found:
             return value, 0.0, 0.0, False
         options[found.group(1)] = float(found.group(2))
-    return value[: stated.start()], options.get("增益", 0.0), options.get("起点", 0.0), overlap
+    return value[: stated.start()], options.get("Độ lợi", 0.0), options.get("Điểm đầu", 0.0), overlap
 
 
 def _voices(fields: dict[str, str]) -> list[dict[str, Any]]:
     voices = []
-    for value in _entries(fields, "配音")[1]:
-        if value.strip() == "无":
+    for value in _entries(fields, "Lồng tiếng")[1]:
+        if value.strip() == "Không":
             continue
         value, gain, offset, overlap = _options(value, allow_overlap=True)
         found = VOICE_RE.match(value)
@@ -939,31 +939,31 @@ def _voices(fields: dict[str, str]) -> list[dict[str, Any]]:
 
 
 def _bed(fields: dict[str, str]) -> Optional[dict[str, Any]]:
-    """A 「环境声」 line: where it starts in its cut and what loops; path None is 「无」."""
+    """A 「Âm thanh môi trường」 line: where it starts in its cut and what loops; path None is 「Không」."""
 
-    if "环境声" not in fields:
+    if "Âm thanh môi trường" not in fields:
         return None
-    value, gain, offset, _ = _options(fields["环境声"])
+    value, gain, offset, _ = _options(fields["Âm thanh môi trường"])
     found = BED_RE.match(value)
     if not found:
         return None
     path = found.group(2)
-    return {"s": float(found.group(1) or 0.0), "path": None if path == "无" else path, "gain": gain, "from": offset}
+    return {"s": float(found.group(1) or 0.0), "path": None if path == "Không" else path, "gain": gain, "from": offset}
 
 
 def _move(fields: dict[str, str], still: bool) -> Optional[dict[str, Any]]:
-    """A still's 「运镜」; 固定 when unwritten or unreadable, None on a video cut."""
+    """A still's 「Chuyển động máy」; Cố định when unwritten or unreadable, None on a video cut."""
 
     if not still:
         return None
-    written = fields.get("运镜", "").strip()
+    written = fields.get("Chuyển động máy", "").strip()
     paced = MOVE_RATE_RE.match(written)
     if paced:
         return {"kind": paced.group(1), "amount": 0, "rate": float(paced.group(2))}
     found = MOVE_RE.match(written)
     if found:
         return {"kind": found.group(1), "amount": int(found.group(2)), "rate": None}
-    return {"kind": "固定", "amount": 0, "rate": None}
+    return {"kind": "Cố định", "amount": 0, "rate": None}
 
 
 def _seconds(value: Optional[str]) -> Optional[float]:
@@ -974,13 +974,13 @@ def _seconds(value: Optional[str]) -> Optional[float]:
 
 
 def _picture(fields: dict[str, str]) -> Any:
-    if "画面" not in fields:
+    if "Hình ảnh" not in fields:
         return None
-    raw = fields["画面"].strip()
-    if not raw or raw == "无":
+    raw = fields["Hình ảnh"].strip()
+    if not raw or raw == "Không":
         return None
-    if raw == "不校":
-        return "不校"
+    if raw == "Giữ màu gốc":
+        return "Giữ màu gốc"
     parsed = {
         PICTURE_KEYS[label]: float(value)
         for label, value in PICTURE_TERM_RE.findall(raw)
@@ -1034,7 +1034,7 @@ def parse_cut_list(
             continue
         if current is None:
             preamble_field = CUT_FIELD_RE.match(raw)
-            if preamble_field and _strip_emphasis(preamble_field.group(1)) == "未采用镜头":
+            if preamble_field and _strip_emphasis(preamble_field.group(1)) == "Cú máy không dùng":
                 unused.extend(_split_unused_items(preamble_field.group(2)))
             preamble.append(raw)
             continue
@@ -1047,8 +1047,8 @@ def parse_cut_list(
     cursor = 0.0
     for item in pending:
         fields = item["fields"]
-        source = SOURCE_RE.match(fields.get("来源", ""))
-        start, end, declared = (_seconds(fields.get(name)) for name in ("入点", "出点", "时长"))
+        source = SOURCE_RE.match(fields.get("Nguồn", ""))
+        start, end, declared = (_seconds(fields.get(name)) for name in ("Điểm vào", "Điểm ra", "Thời lượng"))
         if source is None or start is None or end is None or declared is None:
             # The edit tool refuses this cut; the dashboard shows the rest.
             continue
@@ -1075,8 +1075,8 @@ def parse_cut_list(
         }
         if resolved_group_shots is not None:
             cut_entry["group_shots"] = resolved_group_shots
-        replay_raw = fields.get("重放", "").strip()
-        if replay_raw and replay_raw != "无":
+        replay_raw = fields.get("Phát lại", "").strip()
+        if replay_raw and replay_raw != "Không":
             cut_entry["replay"] = replay_raw
         picture_value = _picture(fields)
         if picture_value is not None:
@@ -1084,7 +1084,7 @@ def parse_cut_list(
         cuts.append(cut_entry)
         cursor += declared
     if not cuts:
-        raise ValueError("没有读到可用的 `## CUT-… · 标题` 段落（每段要有来源、入点、出点、时长）")
+        raise ValueError("Không tìm thấy mục phù hợp `## CUT-… · Tiêu đề` Đoạn văn（Mỗi đoạn cần có nguồn gốc、Điểm vào、Điểm ra、Thời lượng）")
     return {**_delivery(preamble), "unused": unused, "cuts": cuts, "seconds": round(cursor, 3)}
 
 
@@ -1093,18 +1093,18 @@ def parse_cut_list(
 # The review stage's suggested structure. Rule ids and the reviewer's internal
 # severity names stay on the server: the creator reads what to change.
 FINDING_RE = re.compile(r"^##[ \t\u3000]+(\S+) · (REV-[A-Za-z0-9-]+) · ([^\r\n]+)\r?$", re.MULTILINE)
-DELETED_HOOKS_RE = re.compile(r"^##[ \t\u3000]*被删的强钩子[ \t\u3000]*\r?$", re.MULTILINE)
+DELETED_HOOKS_RE = re.compile(r"^##[ \t\u3000]*Điểm thu hút đã lược bỏ[ \t\u3000]*\r?$", re.MULTILINE)
 SEVERITIES = {
-    "blocker": "must", "必须改": "must", "major": "should", "建议改": "should",
-    "minor": "could", "可以更好": "could",
+    "blocker": "must", "Bắt buộc sửa": "must", "major": "should", "Nên sửa": "should",
+    "minor": "could", "Có thể cải thiện": "could",
 }
 VERDICTS = {
-    "PASS": ("可以继续", "ok"),
-    "REVISE": ("需要修改", "bad"),
-    "APPROVE": ("可以继续", "ok"),
-    "APPROVE_WITH_NOTES": ("可以继续，有建议", "ok"),
-    "PROVISIONAL": ("待补材料复核", "warn"),
-    "REJECT": ("需要重做", "bad"),
+    "PASS": ("Có thể tiếp tục", "ok"),
+    "REVISE": ("Cần chỉnh sửa", "bad"),
+    "APPROVE": ("Có thể tiếp tục", "ok"),
+    "APPROVE_WITH_NOTES": ("Có thể tiếp tục，Có góp ý", "ok"),
+    "PROVISIONAL": ("Chờ bổ sung tư liệu", "warn"),
+    "REJECT": ("Cần làm lại", "bad"),
 }
 TARGET_RE = re.compile(r"SHOT-[A-Z0-9-]+|CUT-[A-Z0-9-]+|(?:[A-Za-z0-9]+-)+SC[0-9]+")
 
@@ -1120,16 +1120,16 @@ def parse_review(text: str) -> dict[str, Any]:
     for match in parts:
         body = _slice_until_h2(text, match.end())
         fields = {_strip_emphasis(key): value.strip() for key, value in FIELD_RE.findall(body)}
-        where = fields.get("位置", "")
+        where = fields.get("Vị trí", "")
         findings.append({
             "sev": SEVERITIES.get(match.group(1).casefold(), "could"),
             "id": match.group(2),
             "title": match.group(3).strip(),
             "where": where,
             "targets": list(dict.fromkeys(TARGET_RE.findall(where))),
-            "evidence": fields.get("证据", ""),
-            "impact": fields.get("影响", ""),
-            "fix": fields.get("修改要求", ""),
+            "evidence": fields.get("Bằng chứng", ""),
+            "impact": fields.get("Ảnh hưởng", ""),
+            "fix": fields.get("Yêu cầu chỉnh sửa", ""),
         })
     deleted_hooks: list[str] = []
     for hook_match in DELETED_HOOKS_RE.finditer(text):
@@ -1142,7 +1142,7 @@ def parse_review(text: str) -> dict[str, Any]:
             ).strip()
             if cleaned:
                 deleted_hooks.append(cleaned)
-    verdict = head.get("结论", "").strip()
+    verdict = head.get("Kết luận", "").strip()
     upper = verdict.upper()
     mapped = VERDICTS.get(upper)
     verdict_label = mapped[0] if mapped else verdict
@@ -1150,17 +1150,17 @@ def parse_review(text: str) -> dict[str, Any]:
         verdict_tone = mapped[1]
     elif not verdict:
         verdict_tone = "warn"
-    elif "可以继续" in verdict:
+    elif "Có thể tiếp tục" in verdict:
         verdict_tone = "ok"
-    elif "待补" in verdict:
+    elif "Cần bổ sung" in verdict:
         verdict_tone = "warn"
     else:
         verdict_tone = "bad"
     return {
-        "scope": head.get("范围", "").strip(),
+        "scope": head.get("Phạm vi", "").strip(),
         "verdict": verdict_label,
         "verdictTone": verdict_tone,
-        "independent": "独立" in head.get("复核方式", ""),
+        "independent": "Độc lập" in head.get("Cách kiểm tra lại", ""),
         "findings": findings,
         "deleted_hooks": deleted_hooks,
     }
@@ -1176,8 +1176,8 @@ def _attempt(
     try:
         return reader(text)
     except (ValueError, KeyError, IndexError, AttributeError, TypeError) as exc:
-        detail = str(exc) if isinstance(exc, ValueError) and str(exc) else "格式和约定不一致"
-        problems.append(f"{document} 没有按结构读出来：{detail}。下面按原文显示。")
+        detail = str(exc) if isinstance(exc, ValueError) and str(exc) else "Định dạng và quy tắc không nhất quán"
+        problems.append(f"{document} Chưa đọc theo cấu trúc: {detail}. Hiển thị theo bản gốc.")
         return None
 
 
@@ -1224,8 +1224,8 @@ def read_episode(episode_id: str, documents: dict[str, Optional[str]], review: O
     videos = _attempt(problems, VIDEO_PROMPTS, parse_video_prompts, documents.get(VIDEO_PROMPTS))
     groups = usable_groups(documents.get(VIDEO_PROMPTS), problems, documents) if videos else []
     if settings:
-        # `入画` is resolved the way the checker resolves it: every shot whose
-        # 出场设定 lists the entry. Without a storyboard there are none yet.
+        # `Trong hình` is resolved the way the checker resolves it: every shot whose
+        # Thiết kế xuất hiện lists the entry. Without a storyboard there are none yet.
         for item in settings["items"]:
             item_locks = item.get("locks") or ([item["lock"]] if item.get("lock") else [])
             for lock in item_locks:
@@ -1259,7 +1259,7 @@ def read_episode(episode_id: str, documents: dict[str, Optional[str]], review: O
         lambda raw: parse_cut_list(raw, motion_shots=motion_shots, group_shots=group_shots),
         documents.get(CUT_LIST),
     )
-    parsed_review = _attempt(problems, "审查意见", parse_review, review)
+    parsed_review = _attempt(problems, "Nhận xét thẩm định", parse_review, review)
     return {
         "id": episode_id,
         "title": episode_title(script),
@@ -1299,7 +1299,7 @@ def search_entries(episode: dict[str, Any]) -> list[dict[str, Any]]:
         rows.append({"g": group, "w": who, "t": title, "x": extra, "ep": ep, "view": view, "arg": arg, **more})
 
     for shot in (episode.get("board") or {}).get("shots", []):
-        add("镜头", f"{shot['n']} {shot['scale']}".strip(), shot["title"],
+        add("Cú máy", f"{shot['n']} {shot['scale']}".strip(), shot["title"],
             " ".join([shot["purpose"], shot["framing"], shot["move"], shot["start"], shot["action"],
                       shot["end"], shot["sound"], shot["screenText"],
                       shot.get("keyframe", ""), shot.get("closing_keyframe", "")]),
@@ -1308,12 +1308,12 @@ def search_entries(episode: dict[str, Any]) -> list[dict[str, Any]]:
         short = _number(scene["id"])
         for block in scene["blocks"]:
             if block["k"] == "line":
-                add("台词", block["who"], block["text"], "", "script", scene["id"], line=block["text"])
+                add("Lời thoại", block["who"], block["text"], "", "script", scene["id"], line=block["text"])
             elif block["k"] == "tag":
-                group = {"画面文字": "画面文字", "SFX": "音效"}.get(block["tag"], "剧本")
+                group = {"Chữ trên hình": "Chữ trên hình", "SFX": "Hiệu ứng âm thanh"}.get(block["tag"], "Kịch bản")
                 add(group, f"SC{short}", block["text"], "", "script", scene["id"], line=block["text"])
             else:
-                add("剧本动作", f"SC{short}", block["text"], "", "script", scene["id"])
+                add("Hành động trong kịch bản", f"SC{short}", block["text"], "", "script", scene["id"])
     for item in (episode.get("settings") or {}).get("items", []):
         item_locks = item.get("locks") or ([item["lock"]] if item.get("lock") else [])
         lock_terms = [
@@ -1323,26 +1323,26 @@ def search_entries(episode: dict[str, Any]) -> list[dict[str, Any]]:
             for part in (lk.get("id", ""), lk.get("name", ""), lk.get("surface", ""))
             if part
         ]
-        add("设定", item["cat"], item["name"],
+        add("Thiết kế", item["cat"], item["name"],
             " ".join([*item["desc"], *item["fields"].values(), *item["designators"], *lock_terms]),
             "settings", item["name"])
     group_of = {member: group["id"] for group in episode.get("videoGroups") or [] for member in group["members"]}
     known_shots = {shot["id"] for shot in (episode.get("board") or {}).get("shots", [])}
     for group in episode.get("videoGroups") or []:
-        add("提示词", group["id"], group["title"], group["prompt"], "prompts", "video", id=group["id"])
+        add("Prompt", group["id"], group["title"], group["prompt"], "prompts", "video", id=group["id"])
     for prompt in episode.get("videoPrompts") or []:
         if prompt["id"] in group_of and prompt["shot"] in known_shots:
             # Its own card is folded into the group's; the shot drawer still shows it.
-            add("提示词", prompt["id"], prompt["title"], prompt["prompt"], "board", prompt["shot"])
+            add("Prompt", prompt["id"], prompt["title"], prompt["prompt"], "board", prompt["shot"])
         elif prompt["id"] in group_of:
-            add("提示词", prompt["id"], prompt["title"], prompt["prompt"], "prompts", "video", id=group_of[prompt["id"]])
+            add("Prompt", prompt["id"], prompt["title"], prompt["prompt"], "prompts", "video", id=group_of[prompt["id"]])
         else:
-            add("提示词", prompt["id"], prompt["title"], prompt["prompt"], "prompts", "video", id=prompt["id"])
+            add("Prompt", prompt["id"], prompt["title"], prompt["prompt"], "prompts", "video", id=prompt["id"])
     for prompt in episode.get("imagePrompts") or []:
-        add("提示词", prompt["id"], prompt["title"], prompt["prompt"] + " " + prompt["use"],
+        add("Prompt", prompt["id"], prompt["title"], prompt["prompt"] + " " + prompt["use"],
             "prompts", "image", id=prompt["id"])
     for music in episode.get("musicPrompts") or []:
-        add("配乐", music["id"], music["title"],
+        add("Nhạc nền", music["id"], music["title"],
             " ".join(
                 part
                 for part in (
@@ -1360,17 +1360,17 @@ def search_entries(episode: dict[str, Any]) -> list[dict[str, Any]]:
             ),
             "prompts", "video", id=music["id"])
     for finding in (episode.get("review") or {}).get("findings", []):
-        label = {"must": "必须改", "should": "建议改", "could": "可以更好"}[finding["sev"]]
-        add("审查", label, finding["title"],
+        label = {"must": "Bắt buộc sửa", "should": "Nên sửa", "could": "Có thể cải thiện"}[finding["sev"]]
+        add("Thẩm định", label, finding["title"],
             " ".join([finding["evidence"], finding["impact"], finding["fix"], " ".join(finding["targets"])]),
             "review", finding["id"])
     for hook in (episode.get("review") or {}).get("deleted_hooks", []):
-        add("审查", "被删的强钩子", hook, "", "review", "deleted-hooks")
+        add("Thẩm định", "Điểm thu hút đã lược bỏ", hook, "", "review", "deleted-hooks")
     for cut in (episode.get("cutlist") or {}).get("cuts", []):
         for sub in cut["subs"]:
-            add("剪辑", cut["id"], sub["text"], cut["title"], "film", "", cut=cut["id"])
+            add("Dựng phim", cut["id"], sub["text"], cut["title"], "film", "", cut=cut["id"])
         for text in cut["texts"]:
-            add("剪辑", cut["id"], "｜".join(text["items"]), text["style"], "film", "", cut=cut["id"])
+            add("Dựng phim", cut["id"], "｜".join(text["items"]), text["style"], "film", "", cut=cut["id"])
     return rows
 
 

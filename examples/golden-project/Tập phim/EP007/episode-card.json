@@ -1,0 +1,60 @@
+{
+  "episode_id": "EP007",
+  "contract_authority": {
+    "mode": "development_projection",
+    "source_ref": {
+      "owner": "short-drama-develop",
+      "artifact": "Phát triển dự án/Dàn ý từng tập.jsonl",
+      "record_id": "EP007"
+    },
+    "projected_fields": [
+      "/incoming_state",
+      "/objective",
+      "/opposition",
+      "/turn",
+      "/local_dramatic_result",
+      "/outgoing_pressure",
+      "/handoff_state"
+    ]
+  },
+  "execution_plan": {
+    "viewpoint_and_audience_alignment": "Camera quay quanh hai phong bì trên quầy, Hộp sắt và tiền giấy 10 tệ, Quá trình thanh toán của cả ba người được ghi lại đầy đủ.",
+    "opening_action_carrier": "Chen You'an tách rõ ràng thu nhập cá nhân và tiền hỗ trợ",
+    "turn_carrier": "Lương Phong đề xuất đặt tờ tiền 10 tệ đầu tiên vào một nơi riêng“Giấy nhận thanh toán”.",
+    "payoff_carrier": "Hoàn thành việc lựa chọn nhân vật chính, Và nhân vật trong tập đầu tiên cũng quay lại tham gia theo quy tắc.",
+    "outgoing_pressure_carrier": "Thông tin của Chu Hải Bình được thay đổi thành đã nhận, Tiền từ hộp sắt cá nhân chuyển sang mục đích sử dụng chung.",
+    "scene_jobs": [
+      {
+        "scene_id": "EP007-SC001",
+        "agenda_collision": "Không có quy tắc nào được công khai, Việc nhận tiền vẫn có thể được hiểu là chủ cửa hàng thu hồi nợ cũ.",
+        "dramatic_result": "Cả ba người tạo ra một bản ghi riêng, Chỉ sử dụng phiếu nhận thanh toán cho khách hàng lạ.",
+        "external_pressure": "medium: Tiền mặt được đưa ra, Lương Phong gõ cửa và vào, Cần phải có ranh giới rõ ràng về việc sử dụng tiền ngay lập tức",
+        "emotional_load": "high: Các khoản nợ cũ từ 12 năm đã được chuyển thành phiếu trao đổi, thuộc về ba thế hệ",
+        "visible_change": "Thông tin của Chu Hải Bình được thay đổi thành đã nhận, Tiền từ hộp sắt cá nhân chuyển sang mục đích sử dụng chung.",
+        "source_contract_fields": [
+          "/objective",
+          "/opposition",
+          "/turn"
+        ]
+      }
+    ],
+    "production_requirements": [
+      "Các từ khóa phải được giữ nguyên để có thể đọc, Hình dạng chữ cuối cùng có thể được hoàn thiện sau."
+    ],
+    "causal_escalation_realization": [
+      {
+        "visible_choice_carrier": "Trần Dư An lấy hai phong bì trống và tách tiền thu của quán và phiếu trao đổi, Đặt cả tiền của Chu Hải Bình và 10 tệ của Lương Phong vào“Giấy nhận thanh toán”Hộp thư.",
+        "visible_countermove_carrier": "Không có quy tắc nào được công khai, Việc nhận tiền vẫn có thể được hiểu là chủ cửa hàng thu hồi nợ cũ.",
+        "visible_state_change_carrier": "Cả ba người tạo ra một bản ghi riêng, Chỉ sử dụng phiếu nhận thanh toán cho khách hàng lạ."
+      }
+    ]
+  },
+  "speaker_roster": [
+    "Trần Dư An",
+    "Chu Hải Bình",
+    "Lương Phong"
+  ],
+  "source_refs": [],
+  "open_questions": [],
+  "creator_status": "accepted"
+}

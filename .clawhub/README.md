@@ -1,22 +1,13 @@
-# ClawHub distribution
+# Danh mục phát hành của dự án nguồn
 
-This directory is the source of truth for publishing this repository's product skills to ClawHub. `publish.json` enumerates every product skill; no workflow may infer publishable entries by scanning directories.
+Danh mục `publish.json` thuộc kho `zenstory-ai/drama-skills`. Các tên hiển thị, chủ sở hữu, quyền, phiên bản và dấu kiểm gói tại đó ghi nhận bản phân phối của dự án nguồn. Quy trình phát hành và đối soát ClawHub của nguồn chỉ chạy trong chính kho ấy. Bộ tiếng Việt cài trực tiếp từ các thư mục trong `skills/`. Xem [hướng dẫn cài đặt](../README.md).
 
-## Rights
+## Quyền và nội dung gói
 
-On 2026-10-03, the zenstory organization creator recorded that they created the organization and that the other contributors agreed to MIT-0 distribution of these skill packages. The source repository license is unchanged. The packager must preserve applicable notices and, when a skill does not carry its own license file, copy the repository-root `LICENSE` into the package as `LICENSE`. This record authorizes packaging; it does not authorize changing an existing ClawHub owner or creating a replacement identity for an existing entry.
+Ngày 03/10/2026, người lập tổ chức ZenStory ghi nhận việc thành lập tổ chức và sự đồng ý của các tác giả đối với phân phối gói kỹ năng theo MIT-0. Mã nguồn mang giấy phép của kho. Khi một kỹ năng chưa có bản giấy phép riêng, công cụ đóng gói sao chép `LICENSE` từ thư mục gốc. Chủ sở hữu của các mục đã phát hành được ghi theo từng mục.
 
-## Package closure and fingerprint
+Trường `path` xác định gốc của mỗi gói. Các mẫu `include` chỉ lấy tệp trong phạm vi đó. Từng gói độc lập chứa hướng dẫn, tài liệu tham khảo, script, mẫu và thông tin cho agent. Danh mục được đối chiếu qua đường dẫn, SHA-256 và kích thước tệp gốc. `packageDigest` khóa danh sách tệp theo đường dẫn. Dấu của ClawHub v0.23.3 phụ thuộc thứ tự `localeCompare()` trong JavaScript, nên phải kiểm tra và ghi bằng cùng runtime. Bản phát hành có byte hoặc phiên bản gói đồng hành thay đổi phải có phiên bản và dấu mới.
 
-Each `include` pattern is relative to that skill's `path`. Paths may not escape the skill directory, follow symlinks, or pull repository-development scripts into a runtime package. `**/*` intentionally includes the skill-local `SKILL.md`, references, scripts, agents, templates, and other runtime assets.
+## Hồ sơ triển khai của nguồn
 
-The canonical packager adds the root license only when needed. Cross-platform integrity uses the exact `{path, sha256, size}` file inventory with original bytes. ClawHub v0.23.3 computes its fingerprint using JavaScript `path.localeCompare()` sorting, so the pinned CLI dry run and write must run on the same runtime. Neither digest includes the publish mode. `packageDigest` locks path-sorted canonical JSON `{path, sha256, size}` records; update the explicit version and regenerate the lock with the pinned central `clawhub_release.py lock` command whenever package bytes or exact companion versions change.
-
-## Cold start and normal operation
-
-`bootstrapSha` pins the first authorized source snapshot so the initial upload does not wait for a future release. Manual bootstrap, stable releases, and the weekly Monday reconciliation schedule (`17 3 * * 1`, matching `publish-clawhub.yml`) all call the same central writer. Identical owner/slug/version/fingerprint tuples are no-ops; the workflow must fail rather than overwrite a different fingerprint at the same version.
-
-New entries begin at the explicit `1.0.0` semver baseline; known existing entries retain an owner-qualified current/target version instead of being reset. Before the first write, the organization-level dry run reconciles every version with the existing ClawHub identity. `publisher: worldwonderer` is also subject to owner-qualified resolution before a write.
-
-`supportedRuntimes` remains empty until that exact package has been exercised on the runtime; publication alone is not runtime verification. `runtimeDependsOn` records declared host/binary prerequisites but is not a verification claim.
-
+`bootstrapSha` chỉ ảnh nguồn đã được duyệt ban đầu. Phát hành từ tag, đối soát định kỳ và khởi tạo đều dùng một quy trình ghi trung tâm, đối chiếu chủ sở hữu, slug, phiên bản và dấu nội dung. Mục mới bắt đầu từ `1.0.0`. Mục đã tồn tại tiếp tục theo chủ sở hữu và phiên bản trong danh mục. `runtimeDependsOn` mô tả điều kiện thực thi. `supportedRuntimes` chỉ ghi môi trường đã chạy thử chính gói đó.

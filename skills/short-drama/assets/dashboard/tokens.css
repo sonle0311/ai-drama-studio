@@ -90,9 +90,8 @@
   --zs-scrim: rgba(8, 20, 49, 0.32);
 
   /* type */
-  --zs-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    "Segoe UI", system-ui, sans-serif;
-  --zs-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+  --zs-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --zs-serif: Georgia, "Noto Serif", "Times New Roman", serif;
   --zs-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
   --zs-text-10: 10.5px;
   --zs-text-11: 11.5px;

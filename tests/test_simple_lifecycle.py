@@ -28,7 +28,7 @@ class SimpleLifecycleTests(unittest.TestCase):
         root = Path(directory) / "project"
         project_tool.initialize_project(
             root,
-            title="轻量短剧",
+            title="轻量Phim ngắn",
             language="zh-CN",
             aspect_ratio="9:16",
             suite_root=SKILL,
@@ -41,7 +41,7 @@ class SimpleLifecycleTests(unittest.TestCase):
         return root
 
     def write_episode_file(
-        self, root: Path, relative: str = "剧集/EP001/剧本.md", text: str = "# 第一集\n"
+        self, root: Path, relative: str = "Tập phim/EP001/Kịch bản.md", text: str = "# 第一集\n"
     ) -> Path:
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -59,7 +59,7 @@ class SimpleLifecycleTests(unittest.TestCase):
             self.assertNotIn("current_checkpoint", project_tool.project_status(root))
             self.assertNotIn("active_transaction", state)
             self.assertNotIn("blocked_transactions", state)
-            for relative in ("输入", "项目开发", "设定集", "剧集", "交付", "创作者决策", "审查"):
+            for relative in ("Đầu vào", "Phát triển dự án", "Hồ sơ thiết kế", "Tập phim", "Bàn giao", "Quyết định sáng tác", "Thẩm định"):
                 self.assertTrue((root / relative).is_dir(), relative)
             self.assertFalse((root / ".short-drama/transactions").exists())
 
@@ -68,7 +68,7 @@ class SimpleLifecycleTests(unittest.TestCase):
             root = Path(directory) / "project"
             result = project_tool.initialize_project(
                 root,
-                title="一分钟短剧",
+                title="一分钟Phim ngắn",
                 language="zh-CN",
                 aspect_ratio="9:16",
                 episode_count=1,
@@ -110,7 +110,7 @@ class SimpleLifecycleTests(unittest.TestCase):
             self.assertFalse(hasattr(project_tool, removed_api), removed_api)
 
     def test_cli_prints_readable_chinese_and_survives_a_non_utf8_stdout(self) -> None:
-        # 创作者在终端里直接读 init/status 的输出；控制台编码不了中文时退成转义，JSON 仍可解析。
+        # 创作者在终端里直接读 init/status 的输出；Chi phối台编码不了tiếng Trung时退成转义，JSON 仍可解析。
         for encoding, readable in (("utf-8", True), ("ascii", False)):
             with self.subTest(encoding=encoding), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory) / "项目"
@@ -132,11 +132,11 @@ class SimpleLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             for relative in (
-                "剧集/EP001/storyboard /shots.jsonl",
-                "剧集/EP001/storyboard./shots.jsonl",
-                "剧集/EP001/CON.json",
-                "剧集/EP001/notes\nextra.md",
-                "剧集/EP001/a:b.json",
+                "Tập phim/EP001/storyboard /shots.jsonl",
+                "Tập phim/EP001/storyboard./shots.jsonl",
+                "Tập phim/EP001/CON.json",
+                "Tập phim/EP001/notes\nextra.md",
+                "Tập phim/EP001/a:b.json",
             ):
                 with self.subTest(relative=relative):
                     with self.assertRaisesRegex(ValueError, "unsafe project-relative path"):
@@ -151,13 +151,13 @@ class SimpleLifecycleTests(unittest.TestCase):
                     root,
                     episode="EP001",
                     includes=[
-                        "剧集/EP001/notes.md",
-                        "剧集/EP001/NOTES.md",
+                        "Tập phim/EP001/notes.md",
+                        "Tập phim/EP001/NOTES.md",
                     ],
                 )
 
-            composed = "剧集/EP001/caf\N{LATIN SMALL LETTER E WITH ACUTE}.md"
-            decomposed = "剧集/EP001/cafe\N{COMBINING ACUTE ACCENT}.md"
+            composed = "Tập phim/EP001/caf\N{LATIN SMALL LETTER E WITH ACUTE}.md"
+            decomposed = "Tập phim/EP001/cafe\N{COMBINING ACUTE ACCENT}.md"
             with self.assertRaisesRegex(
                 project_tool.NonPortablePathError, "portable aliases"
             ):
@@ -173,7 +173,7 @@ class SimpleLifecycleTests(unittest.TestCase):
                         project_tool.build_delivery_package(
                             root,
                             episode=bad_episode,
-                            includes=["剧集/EP001/剧本.md"],
+                            includes=["Tập phim/EP001/Kịch bản.md"],
                         )
                     with self.assertRaisesRegex(ValueError, "EP001-style"):
                         project_tool.verify_delivery_package(root, episode=bad_episode)
@@ -181,28 +181,28 @@ class SimpleLifecycleTests(unittest.TestCase):
     def test_package_rejects_cross_episode_includes_and_omissions(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            self.write_episode_file(root, "剧集/EP002/剧本.md", "# 第二集\n")
+            self.write_episode_file(root, "Tập phim/EP002/Kịch bản.md", "# 第二集\n")
             with self.assertRaisesRegex(ValueError, "belong to EP001"):
                 project_tool.build_delivery_package(
                     root,
                     episode="EP001",
-                    includes=["剧集/EP002/剧本.md"],
+                    includes=["Tập phim/EP002/Kịch bản.md"],
                 )
 
-            self.write_episode_file(root, "剧集/EP001/剧本.md", "# 第一集\n")
+            self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md", "# 第一集\n")
             with self.assertRaisesRegex(ValueError, "belong to EP001"):
                 project_tool.build_delivery_package(
                     root,
                     episode="EP001",
-                    includes=["剧集/EP001/剧本.md"],
-                    omissions={"剧集/EP002/notes.md": "not requested"},
+                    includes=["Tập phim/EP001/Kịch bản.md"],
+                    omissions={"Tập phim/EP002/notes.md": "not requested"},
                 )
 
     def test_package_writes_the_same_bytes_it_hashed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             initial = b"# first version\n"
-            source = self.write_episode_file(root, "剧集/EP001/剧本.md", "")
+            source = self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md", "")
             source.write_bytes(initial)
             real_sha256_bytes = project_tool.sha256_bytes
 
@@ -217,36 +217,36 @@ class SimpleLifecycleTests(unittest.TestCase):
                 result = project_tool.build_delivery_package(
                     root,
                     episode="EP001",
-                    includes=["剧集/EP001/剧本.md"],
+                    includes=["Tập phim/EP001/Kịch bản.md"],
                 )
-            delivered = root / result["delivery_root"] / "artifacts/剧集/EP001/剧本.md"
+            delivered = root / result["delivery_root"] / "artifacts/Tập phim/EP001/Kịch bản.md"
             self.assertEqual(delivered.read_bytes(), initial)
 
     def test_package_and_verify_selected_text(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            self.write_episode_file(root, "剧集/EP001/剧本.md")
+            self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md")
             result = project_tool.build_delivery_package(
                 root,
                 episode="EP001",
-                includes=["剧集/EP001/剧本.md"],
+                includes=["Tập phim/EP001/Kịch bản.md"],
             )
             delivery = root / result["delivery_root"]
             self.assertTrue((delivery / "manifest.json").is_file())
             self.assertTrue((delivery / "checksums.sha256").is_file())
-            self.assertTrue((delivery / "artifacts/剧集/EP001/剧本.md").is_file())
+            self.assertTrue((delivery / "artifacts/Tập phim/EP001/Kịch bản.md").is_file())
             verified = project_tool.verify_delivery_package(root, episode="EP001")
             self.assertEqual(verified, {"episode": "EP001", "status": "verified", "problems": []})
 
     def test_verify_detects_tamper_and_unlisted_addition(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            self.write_episode_file(root, "剧集/EP001/剧本.md")
+            self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md")
             result = project_tool.build_delivery_package(
-                root, episode="EP001", includes=["剧集/EP001/剧本.md"]
+                root, episode="EP001", includes=["Tập phim/EP001/Kịch bản.md"]
             )
             delivery = root / result["delivery_root"]
-            (delivery / "artifacts/剧集/EP001/剧本.md").write_text(
+            (delivery / "artifacts/Tập phim/EP001/Kịch bản.md").write_text(
                 "tampered", encoding="utf-8"
             )
             (delivery / "extra.md").write_text("extra", encoding="utf-8")
@@ -258,12 +258,12 @@ class SimpleLifecycleTests(unittest.TestCase):
     def test_verify_checks_manifest_file_hashes_even_if_checksums_are_rewritten(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            self.write_episode_file(root, "剧集/EP001/剧本.md")
+            self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md")
             result = project_tool.build_delivery_package(
-                root, episode="EP001", includes=["剧集/EP001/剧本.md"]
+                root, episode="EP001", includes=["Tập phim/EP001/Kịch bản.md"]
             )
             delivery = root / result["delivery_root"]
-            artifact = delivery / "artifacts/剧集/EP001/剧本.md"
+            artifact = delivery / "artifacts/Tập phim/EP001/Kịch bản.md"
             artifact.write_text("laundered bytes", encoding="utf-8")
             members = [delivery / "manifest.json", artifact]
             checksums = "".join(
@@ -287,9 +287,9 @@ class SimpleLifecycleTests(unittest.TestCase):
             package = external / "EP001"
             package.mkdir(parents=True)
             (package / "checksums.sha256").write_text("", encoding="utf-8")
-            (root / "交付").rmdir()
+            (root / "Bàn giao").rmdir()
             try:
-                (root / "交付").symlink_to(external, target_is_directory=True)
+                (root / "Bàn giao").symlink_to(external, target_is_directory=True)
             except OSError as exc:
                 self.skipTest(f"symlink creation is unavailable: {exc}")
 
@@ -301,40 +301,40 @@ class SimpleLifecycleTests(unittest.TestCase):
     def test_package_replaces_a_previous_package_as_one_directory(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            self.write_episode_file(root, "剧集/EP001/剧本.md", "# 第一集\n")
+            self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md", "# 第一集\n")
             project_tool.build_delivery_package(
-                root, episode="EP001", includes=["剧集/EP001/剧本.md"]
+                root, episode="EP001", includes=["Tập phim/EP001/Kịch bản.md"]
             )
-            self.write_episode_file(root, "剧集/EP001/剧本.md", "# 第一集\n第二版\n")
+            self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md", "# 第一集\n第二版\n")
             project_tool.build_delivery_package(
-                root, episode="EP001", includes=["剧集/EP001/剧本.md"]
+                root, episode="EP001", includes=["Tập phim/EP001/Kịch bản.md"]
             )
-            delivered = root / "交付/EP001/artifacts/剧集/EP001/剧本.md"
+            delivered = root / "Bàn giao/EP001/artifacts/Tập phim/EP001/Kịch bản.md"
             self.assertIn("第二版", delivered.read_text(encoding="utf-8"))
-            self.assertFalse(any((root / "交付").glob(".EP001.*.old")))
+            self.assertFalse(any((root / "Bàn giao").glob(".EP001.*.old")))
 
     def test_package_records_explicit_omissions(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            self.write_episode_file(root, "剧集/EP001/剧本.md")
+            self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md")
             project_tool.build_delivery_package(
                 root,
                 episode="EP001",
-                includes=["剧集/EP001/剧本.md"],
-                omissions={"剧集/EP001/notes.md": "not requested"},
+                includes=["Tập phim/EP001/Kịch bản.md"],
+                omissions={"Tập phim/EP001/notes.md": "not requested"},
             )
-            manifest = json.loads((root / "交付/EP001/manifest.json").read_text(encoding="utf-8"))
+            manifest = json.loads((root / "Bàn giao/EP001/manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(
                 manifest["omitted"],
-                [{"reason": "not requested", "source": "剧集/EP001/notes.md"}],
+                [{"reason": "not requested", "source": "Tập phim/EP001/notes.md"}],
             )
 
     def test_status_never_exposes_hashes_or_creative_text(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            self.write_episode_file(root, "剧集/EP001/剧本.md", "秘密台词")
+            self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md", "秘密Lời thoại")
             serialized = json.dumps(project_tool.project_status(root), ensure_ascii=False)
-            self.assertNotIn("秘密台词", serialized)
+            self.assertNotIn("秘密Lời thoại", serialized)
             self.assertIsNone(re.search(r"[0-9a-f]{64}", serialized))
 
     def test_coordinated_edit_rejects_an_old_version(self) -> None:
@@ -378,7 +378,7 @@ class SimpleLifecycleTests(unittest.TestCase):
                 encoding="utf-8",
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.write_episode_file(root, "剧集/EP001/剧本.md", "# 第一集\n")
+            self.write_episode_file(root, "Tập phim/EP001/Kịch bản.md", "# 第一集\n")
             commands = [
                 [
                     "configure",
@@ -397,7 +397,7 @@ class SimpleLifecycleTests(unittest.TestCase):
                 ],
                 ["status", str(root)],
                 ["export", str(root), "--out", str(out)],
-                ["package", str(root), "--episode", "EP001", "--include", "剧集/EP001/剧本.md"],
+                ["package", str(root), "--episode", "EP001", "--include", "Tập phim/EP001/Kịch bản.md"],
                 ["verify", str(root), "--episode", "EP001"],
             ]
             for command in commands:
@@ -470,7 +470,7 @@ class SimpleLifecycleTests(unittest.TestCase):
             self.assertEqual(fmt["aspect_ratio"], "16:9")
             with self.assertRaisesRegex(ValueError, "positive integer"):
                 project_tool.configure_project(root, episode_count=0)
-            for bad in ("16/9", "0:9", "横屏"):
+            for bad in ("16/9", "0:9", "Khung ngang"):
                 with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "width:height"):
                     project_tool.configure_project(root, aspect_ratio=bad)
             self.assertEqual(project_tool.project_status(root)["format"]["aspect_ratio"], "16:9")
@@ -603,11 +603,11 @@ class SimpleLifecycleTests(unittest.TestCase):
                     self.assertEqual(manifest.read_bytes(), before)
 
             project_tool.configure_project(
-                root, rhythm_profile={"form": "国漫二次元", "first_hook_seconds": 5}
+                root, rhythm_profile={"form": "Hoạt hình Trung Quốc 2D", "first_hook_seconds": 5}
             )
             self.assertEqual(
                 project_tool.project_status(root)["rhythm_profile"],
-                {"form": "国漫二次元", "first_hook_seconds": 5},
+                {"form": "Hoạt hình Trung Quốc 2D", "first_hook_seconds": 5},
             )
             project_tool.configure_project(root, rhythm_profile={"form": "anime"})
             self.assertEqual(
@@ -661,22 +661,22 @@ class SimpleLifecycleTests(unittest.TestCase):
     def test_project_discovery_languages_and_windows_portability_guards(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            self.assertEqual(project_tool.find_project(root / "剧集"), root.resolve())
+            self.assertEqual(project_tool.find_project(root / "Tập phim"), root.resolve())
             status = project_tool.project_status(root)
             self.assertEqual(status["language"], "zh-CN")
-            self.assertEqual(status["prompt_language"], "en")
-            for bad_path in ("剧集/EP001/\x1fname.md", "剧集/EP001/\x7fname.md", "剧集/EP001/a\nb.md"):
+            self.assertEqual(status["prompt_language"], "vi-VN")
+            for bad_path in ("Tập phim/EP001/\x1fname.md", "Tập phim/EP001/\x7fname.md", "Tập phim/EP001/a\nb.md"):
                 with self.subTest(bad_path=repr(bad_path)):
                     self.assertFalse(project_tool._is_portable_windows_path(bad_path))
 
 
 class CreatorExportTests(unittest.TestCase):
     DOCUMENTS = (
-        "剧本.md",
-        "视觉设定.md",
-        "分镜.md",
-        "图片提示词.md",
-        "视频提示词.md",
+        "Kịch bản.md",
+        "Thiết kế hình ảnh.md",
+        "Phân cảnh.md",
+        "Prompt ảnh.md",
+        "Prompt video.md",
     )
 
     def make_project(self, directory: str, *, episodes: tuple[str, ...] = ("EP001",)) -> Path:
@@ -689,16 +689,16 @@ class CreatorExportTests(unittest.TestCase):
             suite_root=SKILL,
         )
         for episode in episodes:
-            episode_root = root / "剧集" / episode
+            episode_root = root / "Tập phim" / episode
             episode_root.mkdir(parents=True)
             for name in self.DOCUMENTS:
                 (episode_root / name).write_text(f"# {episode} {name}\n", encoding="utf-8")
-            media = episode_root / "制作成果"
+            media = episode_root / "Kết quả sản xuất"
             media.mkdir()
             (media / f"SHOT-{episode}-001.mp4").write_bytes(b"rendered bytes")
-        inputs = root / "输入"
+        inputs = root / "Đầu vào"
         inputs.mkdir(exist_ok=True)
-        (inputs / "私有素材.txt").write_text("private source\n", encoding="utf-8")
+        (inputs / "私有Tư liệu.txt").write_text("private source\n", encoding="utf-8")
         return root
 
     def test_export_copies_current_documents_and_produced_media(self) -> None:
@@ -710,9 +710,9 @@ class CreatorExportTests(unittest.TestCase):
             self.assertEqual(result["missing_documents"], {})
             for episode in ("EP001", "EP002"):
                 for name in self.DOCUMENTS:
-                    self.assertTrue((out / "剧集" / episode / name).is_file())
+                    self.assertTrue((out / "Tập phim" / episode / name).is_file())
                 self.assertTrue(
-                    (out / "剧集" / episode / "制作成果" / f"SHOT-{episode}-001.mp4").is_file()
+                    (out / "Tập phim" / episode / "Kết quả sản xuất" / f"SHOT-{episode}-001.mp4").is_file()
                 )
             self.assertTrue((out / "short-drama.json").is_file())
 
@@ -722,7 +722,7 @@ class CreatorExportTests(unittest.TestCase):
             out = Path(directory) / "handover"
             project_tool.build_creator_export(root, out=out)
             copied = {path.relative_to(out).as_posix() for path in out.rglob("*") if path.is_file()}
-            self.assertFalse(any(name.startswith("输入/") for name in copied), copied)
+            self.assertFalse(any(name.startswith("Đầu vào/") for name in copied), copied)
             self.assertFalse(any(".short-drama" in name for name in copied), copied)
 
     def test_export_manifest_does_not_assert_approval(self) -> None:
@@ -766,23 +766,23 @@ class CreatorExportTests(unittest.TestCase):
                 root, out=out, episodes=["EP002"], include_media=False
             )
             self.assertEqual(result["episodes"], ["EP002"])
-            self.assertFalse((out / "剧集/EP001").exists())
-            self.assertFalse((out / "剧集/EP002/制作成果").exists())
-            self.assertTrue((out / "剧集/EP002/剧本.md").is_file())
+            self.assertFalse((out / "Tập phim/EP001").exists())
+            self.assertFalse((out / "Tập phim/EP002/Kết quả sản xuất").exists())
+            self.assertTrue((out / "Tập phim/EP002/Kịch bản.md").is_file())
 
     def test_export_reports_documents_the_project_has_not_written_yet(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            (root / "剧集/EP001/视频提示词.md").unlink()
+            (root / "Tập phim/EP001/Prompt video.md").unlink()
             out = Path(directory) / "handover"
             result = project_tool.build_creator_export(root, out=out)
-            self.assertEqual(result["missing_documents"], {"EP001": ["视频提示词.md"]})
-            self.assertFalse((out / "剧集/EP001/视频提示词.md").exists())
+            self.assertEqual(result["missing_documents"], {"EP001": ["Prompt video.md"]})
+            self.assertFalse((out / "Tập phim/EP001/Prompt video.md").exists())
 
     def test_export_refuses_a_destination_inside_the_project(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            for candidate in (root, root / "交付/handover"):
+            for candidate in (root, root / "Bàn giao/handover"):
                 with self.subTest(destination=str(candidate)):
                     with self.assertRaises(ValueError):
                         project_tool.build_creator_export(root, out=candidate)
@@ -800,7 +800,7 @@ class CreatorExportTests(unittest.TestCase):
                         )
             self.assertTrue(keepsake.is_file())
             self.assertTrue((root / "short-drama.json").is_file())
-            self.assertTrue((root / "剧集/EP001/剧本.md").is_file())
+            self.assertTrue((root / "Tập phim/EP001/Kịch bản.md").is_file())
 
     def test_export_refuses_a_destination_spelled_as_the_same_directory(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -809,7 +809,7 @@ class CreatorExportTests(unittest.TestCase):
             os.symlink(root, alias, target_is_directory=True)
             with self.assertRaises(ValueError):
                 project_tool.build_creator_export(root, out=alias, overwrite=True)
-            self.assertTrue((root / "剧集/EP001/剧本.md").is_file())
+            self.assertTrue((root / "Tập phim/EP001/Kịch bản.md").is_file())
 
     def test_export_only_overwrites_a_directory_it_produced(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -829,13 +829,13 @@ class CreatorExportTests(unittest.TestCase):
     def test_export_manifest_names_what_it_actually_left_behind(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            (root / "设定集").mkdir(exist_ok=True)
-            (root / "设定集/角色圣经.md").write_text("# 角色圣经\n", encoding="utf-8")
+            (root / "Hồ sơ thiết kế").mkdir(exist_ok=True)
+            (root / "Hồ sơ thiết kế/Vai diễn圣经.md").write_text("# Vai diễn圣经\n", encoding="utf-8")
             out = Path(directory) / "handover"
             result = project_tool.build_creator_export(root, out=out)
             manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-            self.assertIn("设定集", manifest["excluded"])
-            self.assertIn("输入", manifest["excluded"])
+            self.assertIn("Hồ sơ thiết kế", manifest["excluded"])
+            self.assertIn("Đầu vào", manifest["excluded"])
             self.assertEqual(result["excluded"], manifest["excluded"])
             self.assertEqual(
                 manifest["selection"],
@@ -863,7 +863,7 @@ class CreatorExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             try:
-                (root / "剧集/EP001/制作成果/bad\nname.mp4").write_bytes(b"v")
+                (root / "Tập phim/EP001/Kết quả sản xuất/bad\nname.mp4").write_bytes(b"v")
             except OSError:
                 self.skipTest("this filesystem rejects newlines in filenames")
             out = Path(directory) / "handover"
@@ -874,10 +874,10 @@ class CreatorExportTests(unittest.TestCase):
     def test_export_fails_closed_on_a_symlinked_media_directory(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory, episodes=("EP001", "EP002"))
-            media = root / "剧集/EP002/制作成果"
+            media = root / "Tập phim/EP002/Kết quả sản xuất"
             shutil.rmtree(media)
             try:
-                media.symlink_to(root / "剧集/EP001/制作成果", target_is_directory=True)
+                media.symlink_to(root / "Tập phim/EP001/Kết quả sản xuất", target_is_directory=True)
             except (OSError, NotImplementedError):
                 self.skipTest("this platform cannot create symlinks")
             out = Path(directory) / "handover"
@@ -888,11 +888,11 @@ class CreatorExportTests(unittest.TestCase):
     def test_export_reports_names_that_cannot_be_unpacked_on_windows(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            (root / "剧集/EP001/制作成果/con.mp4").write_bytes(b"v")
+            (root / "Tập phim/EP001/Kết quả sản xuất/con.mp4").write_bytes(b"v")
             out = Path(directory) / "handover"
             result = project_tool.build_creator_export(root, out=out)
             self.assertEqual(
-                result["windows_unsafe_paths"], ["剧集/EP001/制作成果/con.mp4"]
+                result["windows_unsafe_paths"], ["Tập phim/EP001/Kết quả sản xuất/con.mp4"]
             )
 
     def test_export_refuses_an_existing_destination_without_overwrite(self) -> None:
@@ -902,11 +902,11 @@ class CreatorExportTests(unittest.TestCase):
             project_tool.build_creator_export(root, out=out)
             with self.assertRaises(FileExistsError):
                 project_tool.build_creator_export(root, out=out)
-            (out / "剧集/EP001/剧本.md").write_text("# 已改\n", encoding="utf-8")
+            (out / "Tập phim/EP001/Kịch bản.md").write_text("# 已改\n", encoding="utf-8")
             project_tool.build_creator_export(root, out=out, overwrite=True)
             self.assertEqual(
-                (out / "剧集/EP001/剧本.md").read_text(encoding="utf-8"),
-                "# EP001 剧本.md\n",
+                (out / "Tập phim/EP001/Kịch bản.md").read_text(encoding="utf-8"),
+                "# EP001 Kịch bản.md\n",
             )
 
     def test_export_rejects_unknown_or_malformed_episode_ids(self) -> None:
@@ -923,7 +923,7 @@ class CreatorExportTests(unittest.TestCase):
             root = self.make_project(directory)
             secret = Path(directory) / "outside.md"
             secret.write_text("outside the project\n", encoding="utf-8")
-            document = root / "剧集/EP001/剧本.md"
+            document = root / "Tập phim/EP001/Kịch bản.md"
             document.unlink()
             try:
                 document.symlink_to(secret)
@@ -966,12 +966,12 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
         root = Path(directory) / "project"
         project_tool.initialize_project(
             root,
-            title="轻量短剧",
+            title="轻量Phim ngắn",
             language="zh-CN",
             aspect_ratio="9:16",
             suite_root=SKILL,
         )
-        screenplay = root / "剧集/EP001/screenplay.md"
+        screenplay = root / "Tập phim/EP001/screenplay.md"
         screenplay.parent.mkdir(parents=True, exist_ok=True)
         screenplay.write_text("# 第一集\n", encoding="utf-8")
         digest = hashlib.sha256(screenplay.read_bytes()).hexdigest()
@@ -979,11 +979,11 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
         state = json.loads(state_path.read_text(encoding="utf-8"))
         state["artifacts"]["EP001:script"] = {
             "owner": "short-drama-write",
-            "outputs": ["剧集/EP001/screenplay.md"],
+            "outputs": ["Tập phim/EP001/screenplay.md"],
             "inputs": {},
             "acceptance": {
                 "decision": decision,
-                "outputs": {"剧集/EP001/screenplay.md": digest},
+                "outputs": {"Tập phim/EP001/screenplay.md": digest},
             },
             "review": review,
         }
@@ -993,7 +993,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
     def test_dashboard_path_and_fd_readers_agree_on_live_hash_drift(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_tracked_project(directory)
-            screenplay = root / "剧集/EP001/screenplay.md"
+            screenplay = root / "Tập phim/EP001/screenplay.md"
             state_path = root / ".short-drama/state.json"
 
             def both() -> tuple[str, str]:
@@ -1045,7 +1045,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
                     "native_duration_seconds": {"min": 4, "max": 15},
                     "supported_generation_modes": ["text", "first_frame", "reference"],
                 },
-                rhythm_profile={"form": "水墨笔触", "first_hook_seconds": 4.5},
+                rhythm_profile={"form": "Nét vẽ thủy mặc", "first_hook_seconds": 4.5},
             )
             status = result["status"]
             self.assertEqual(status["title"], "终版剧名")
@@ -1062,7 +1062,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             )
             self.assertEqual(
                 status["rhythm_profile"],
-                {"form": "水墨笔触", "first_hook_seconds": 4.5},
+                {"form": "Nét vẽ thủy mặc", "first_hook_seconds": 4.5},
             )
             self.assertEqual(
                 status["video_model_profile"]["target_video_model"], "studio-video-v2"
@@ -1095,7 +1095,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             self.assertEqual(
                 updated["rhythm_profile"],
                 {
-                    "form": "水墨笔触",
+                    "form": "Nét vẽ thủy mặc",
                     "first_hook_seconds": 4.5,
                     "target_avg_shot_seconds": 5.0,
                 },
@@ -1106,10 +1106,10 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             outside = Path(directory) / "outside.md"
             outside.write_text("# secret\n", encoding="utf-8")
             root = Path(directory) / "creator-first"
-            episode_dir = root / "剧集/EP001"
+            episode_dir = root / "Tập phim/EP001"
             episode_dir.mkdir(parents=True)
-            (episode_dir / "剧本.md").write_text("# 第一集\n", encoding="utf-8")
-            (episode_dir / "视觉设定.md").write_text("# 视觉设定\n", encoding="utf-8")
+            (episode_dir / "Kịch bản.md").write_text("# 第一集\n", encoding="utf-8")
+            (episode_dir / "Thiết kế hình ảnh.md").write_text("# Thiết kế hình ảnh\n", encoding="utf-8")
             (root / ".short-drama").mkdir(parents=True, exist_ok=True)
             (root / ".short-drama/internal.json").write_text("{}", encoding="utf-8")
 
@@ -1124,11 +1124,11 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             packaged = json.loads(cli.stdout)
             self.assertEqual(
                 [entry["source"] for entry in packaged["files"]],
-                ["剧集/EP001/剧本.md", "剧集/EP001/视觉设定.md"],
+                ["Tập phim/EP001/Kịch bản.md", "Tập phim/EP001/Thiết kế hình ảnh.md"],
             )
             verified = project_tool.verify_delivery_package(root, episode="EP001")
             self.assertEqual(verified["status"], "verified")
-            self.assertFalse((root / "交付/EP001/artifacts/.short-drama").exists())
+            self.assertFalse((root / "Bàn giao/EP001/artifacts/.short-drama").exists())
 
             with self.assertRaises(ValueError):
                 project_tool.build_delivery_package(
@@ -1139,7 +1139,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
                     root, episode="EP001", includes=[".short-drama/internal.json"]
                 )
 
-            link_path = episode_dir / "分镜.md"
+            link_path = episode_dir / "Phân cảnh.md"
             try:
                 link_path.symlink_to(outside)
             except OSError:
@@ -1155,7 +1155,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
                 with self.subTest(bad_ratio=bad_ratio), self.assertRaises(ValueError):
                     project_tool.initialize_project(
                         Path(directory) / f"bad-{bad_ratio.replace(':', '-')}",
-                        title="坏画幅",
+                        title="坏Tỷ lệ khung",
                         language="zh-CN",
                         aspect_ratio=bad_ratio,
                         suite_root=SKILL,
@@ -1232,7 +1232,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             self.assertEqual(status["artifacts"].get("EP001:script"), "revise")
             packaged = project_tool.build_delivery_package(root, episode="EP001")
             self.assertIn(
-                "剧集/EP001/screenplay.md",
+                "Tập phim/EP001/screenplay.md",
                 [item["source"] for item in packaged["files"]],
             )
 
@@ -1340,19 +1340,19 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             )
 
             # Write a real scene and one shot referencing a missing IMG and missing MOTION.
-            ep_dir = root / "剧集/EP001"
-            (ep_dir / "剧本.md").write_text(
-                "# EP001 · 试拍\n\n## EP001-SC001 内 · 走廊 · 夜\n\n许棠推门。\n\n## EP001-SC002 外 · 天台 · 夜\n\n风吹衣角。\n",
+            ep_dir = root / "Tập phim/EP001"
+            (ep_dir / "Kịch bản.md").write_text(
+                "# EP001 · 试拍\n\n## EP001-SC001 Nội · 走廊 · Đêm\n\n许棠推门。\n\n## EP001-SC002 Ngoại · 天台 · Đêm\n\n风吹衣角。\n",
                 encoding="utf-8",
             )
-            (ep_dir / "分镜.md").write_text(
-                "# EP001 分镜\n\n"
+            (ep_dir / "Phân cảnh.md").write_text(
+                "# EP001 Phân cảnh\n\n"
                 "## SHOT-EP001-001 · 推门\n"
-                "- 来源：EP001-SC001\n"
-                "- 时长：3s\n"
-                "- 图片提示词项：IMG-XT-SHEET《许棠设定图》（控制：人物外貌）\n"
-                "- 输入参考图：无（文生视频）。\n"
-                "- 出场设定：无\n",
+                "- Nguồn：EP001-SC001\n"
+                "- Thời lượng：3s\n"
+                "- Mục prompt ảnh：IMG-XT-SHEET《许棠Thiết kế图》（Chi phối：Nhân vậtNgoại hình）\n"
+                "- Ảnh tham chiếu đầu vào：Không（Văn bản thành video）。\n"
+                "- Thiết kế xuất hiện：Không\n",
                 encoding="utf-8",
             )
             second = subprocess.run(
@@ -1379,9 +1379,9 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             project_tool.initialize_project(
                 golden_root, title="样例", language="zh-CN", aspect_ratio="9:16", suite_root=SKILL
             )
-            shutil.copytree(SUITE / "examples/creator-first/EP001", golden_root / "剧集/EP001")
+            shutil.copytree(SUITE / "examples/creator-first/EP001", golden_root / "Tập phim/EP001")
             before = {
-                name: (golden_root / "剧集/EP001" / name).read_bytes()
+                name: (golden_root / "Tập phim/EP001" / name).read_bytes()
                 for name in project_tool.CREATOR_DOCUMENTS
             }
             clean = project_tool.scaffold_episode(golden_root, episode="EP001", suite_root=SKILL)
@@ -1390,7 +1390,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             self.assertEqual(clean["checker_errors"], [])
             self.assertEqual(clean["checker_warnings"], [])
             for name, raw in before.items():
-                self.assertEqual((golden_root / "剧集/EP001" / name).read_bytes(), raw)
+                self.assertEqual((golden_root / "Tập phim/EP001" / name).read_bytes(), raw)
 
     def test_export_manifest_direct_verify_security_and_package_deprecation_notice(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -1398,7 +1398,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             project_tool.initialize_project(
                 root, title="导出校验", language="zh-CN", aspect_ratio="9:16", suite_root=SKILL
             )
-            ep_dir = root / "剧集/EP001"
+            ep_dir = root / "Tập phim/EP001"
             ep_dir.mkdir(parents=True)
             for name in project_tool.CREATOR_DOCUMENTS:
                 (ep_dir / name).write_text(f"# EP001 {name}\n", encoding="utf-8")
@@ -1429,7 +1429,7 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             self.assertEqual(ver_payload["episodes"], ["EP001"])
 
             # Detect tampered file + unexpected file.
-            script_copy = out / "剧集/EP001/剧本.md"
+            script_copy = out / "Tập phim/EP001/Kịch bản.md"
             original_script = script_copy.read_bytes()
             script_copy.write_text("# tampered\n", encoding="utf-8")
             (out / "extra.txt").write_text("sneaky\n", encoding="utf-8")
@@ -1443,8 +1443,8 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
             self.assertEqual(tampered.returncode, 1)
             tampered_payload = json.loads(tampered.stdout)
             self.assertEqual(tampered_payload["status"], "tampered")
-            self.assertTrue(any("checksum mismatch" in p for p in tampered_payload["problems"]))
-            self.assertTrue(any("unexpected export file" in p for p in tampered_payload["problems"]))
+            self.assertTrue(any("mã kiểm tra" in p and script_copy.name in p for p in tampered_payload["problems"]))
+            self.assertTrue(any("extra.txt" in p for p in tampered_payload["problems"]))
 
             # Symlink rejection inside export directory and on export root.
             script_copy.write_bytes(original_script)
@@ -1504,7 +1504,8 @@ class ActiveConfigureAndDashboardContractTests(unittest.TestCase):
                 encoding="utf-8",
             )
             self.assertEqual(pkg.returncode, 0, pkg.stderr)
-            self.assertIn("DEPRECATION", pkg.stderr)
+            self.assertIn("lệnh cũ", pkg.stderr)
+            self.assertIn("project_tool.py export", pkg.stderr)
             self.assertEqual(json.loads(pkg.stdout)["episode"], "EP001")
 
 

@@ -97,7 +97,7 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
         cls.project = workspace / "creator"
         make_creator_project(cls.project)
         for number in range(3, 9):
-            (cls.project / f"剧集/EP{number:03d}").mkdir()
+            (cls.project / f"Tập phim/EP{number:03d}").mkdir()
         cls.start(workspace)
 
     @classmethod
@@ -121,16 +121,16 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
         self.assertEqual(
             todos.evaluate_all("nodes => nodes.map((node) => node.dataset.ep)"), ["EP001", "EP002", "EP003"]
         )
-        expect(todos.first).to_contain_text("必须改")
-        # Series status badge derives from actual episode progress instead of staying stuck on 创作中.
-        expect(page.locator(".hero-t .eyebrow")).to_have_text("全剧 · 需要修改")
+        expect(todos.first).to_contain_text("bắt buộc sửa")
+        # Series status badge derives from actual episode progress instead of staying stuck on Đang thực hiện.
+        expect(page.locator(".hero-t .eyebrow")).to_have_text("Toàn phim · Cần chỉnh sửa")
         rows.nth(1).click()
         page.wait_for_function("() => location.hash === '#/EP002'")
 
     def test_creator_first_overview_avoids_redundant_status_fetch_and_shows_cut_only_duration(self) -> None:
-        episode = self.project / "剧集/EP004"
-        (episode / "剪辑单.md").write_text(STILL_CUT_LIST, encoding="utf-8")
-        self.addCleanup(lambda: (episode / "剪辑单.md").unlink())
+        episode = self.project / "Tập phim/EP004"
+        (episode / "Danh sách dựng.md").write_text(STILL_CUT_LIST, encoding="utf-8")
+        self.addCleanup(lambda: (episode / "Danh sách dựng.md").unlink())
         status_requests: list[str] = []
         context = self.browser.new_context(
             viewport={"width": 1440, "height": 900}, reduced_motion="reduce"
@@ -150,11 +150,11 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
     def test_copy_to_assistant_puts_a_request_on_the_clipboard_instead_of_producing(self) -> None:
         page = self.open()
         page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=self.origin)
-        page.locator("#nextSteps .todo").first.get_by_role("button", name="复制给助手").click()
-        expect(page.locator("#toast")).to_contain_text("已复制")
+        page.locator("#nextSteps .todo").first.get_by_role("button", name="Sao chép cho trợ lý").click()
+        expect(page.locator("#toast")).to_contain_text("Đã sao chép")
         self.assertEqual(
             page.evaluate("() => navigator.clipboard.readText()"),
-            "请按 EP001 的审查意见，先改必须改的 1 条（REV-001）。",
+            "Hãy sửa trước 1 mục bắt buộc của EP001 (REV-001) theo nhận xét thẩm định.",
         )
 
     def test_the_stage_bar_is_the_episodes_progress(self) -> None:
@@ -162,15 +162,15 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
         tabs = page.locator("#stagebar .tab")
         self.assertEqual(
             tabs.evaluate_all("nodes => nodes.map((node) => node.querySelector('.lbl').textContent)"),
-            ["概况", "剧本", "设定", "分镜", "提示词", "成片", "审查"],
+            ["Tổng quan", "Kịch bản", "Thiết kế", "Phân cảnh", "Prompt", "Phim hoàn chỉnh", "Thẩm định"],
         )
-        expect(page.locator('#stagebar [data-stage="board"] .meta')).to_have_text("22 镜")
+        expect(page.locator('#stagebar [data-stage="board"] .meta')).to_have_text("22 cú máy")
         expect(page.locator('#stagebar [data-stage="review"] .dot')).to_have_class("dot warn")
         page.locator('#stagebar [data-stage="script"]').click()
         page.wait_for_function("() => location.hash === '#/EP001/script'")
         expect(page.locator('#stagebar [aria-current="page"]')).to_have_attribute("data-stage", "script")
         self.go(page, "#/EP002")
-        expect(page.locator('#stagebar [data-stage="board"] .meta')).to_have_text("未写")
+        expect(page.locator('#stagebar [data-stage="board"] .meta')).to_have_text("Chưa viết")
 
     def test_rhythm_strip_is_proportional_and_metrics_follow_the_profile(self) -> None:
         page = self.open(route="#/EP001/board")
@@ -183,10 +183,10 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
         expect(page.locator(".sb .cl")).to_have_count(11)
         cards = page.locator("#boardMetrics .gauge")
         # A target without a tolerance is reported as a distance, not judged.
-        expect(cards.nth(0)).to_contain_text(re.compile(r"目标 60 秒 · (多|少) [\d.]+ 秒"))
+        expect(cards.nth(0)).to_contain_text(re.compile(r"Mục tiêu 60 giây · (dài hơn|ngắn hơn) [\d.]+ giây"))
         expect(cards.nth(0).locator(".status")).to_have_count(0)
         expect(cards.nth(2)).to_contain_text("50%")
-        expect(cards.nth(3)).to_contain_text("留意")
+        expect(cards.nth(3)).to_contain_text("Lưu ý")
         # The one bound start frame is shown; the others are shot-size diagrams.
         expect(page.locator(".shot .thumb img")).to_have_count(1)
 
@@ -196,7 +196,7 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
         page.wait_for_function("() => location.hash === '#/EP001/board/SHOT-EP001-004'")
         drawer = page.locator("#inspector")
         expect(drawer).to_be_visible()
-        expect(drawer.locator(".ins-head .t")).to_have_text("没有针眼的手")
+        expect(drawer.locator(".ins-head .t")).to_have_text("Bàn tay không dấu kim")
         expect(page.locator(".sb.sel")).to_have_attribute("data-shot", "SHOT-EP001-004")
         page.keyboard.press("ArrowRight")
         page.wait_for_function("() => location.hash === '#/EP001/board/SHOT-EP001-005'")
@@ -209,44 +209,44 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
         page = self.open(route="#/EP001/script")
         expect(page.locator(".slug")).to_have_count(2)
         expect(page.locator(".dlg")).to_have_count(12)
-        expect(page.locator(".dlg.vo").first).to_contain_text("上辈子，我死在病床上。")
+        expect(page.locator(".dlg.vo").first).to_contain_text("Kiếp trước, tôi chết trên giường bệnh.")
         expect(page.locator(".onscreen")).to_have_count(5)
         # A line links to a shot only where the cut list quotes it as a subtitle.
-        quoted = page.locator('.dlg[data-line="都听见了。新媒体这摊子，本来就是空白。"] .shotref')
+        quoted = page.locator('.dlg[data-line="Cậu nghe hết rồi đấy. Mảng truyền thông mới của ta vẫn trắng tay."] .shotref')
         expect(quoted).to_have_attribute("href", "#/EP001/board/SHOT-EP001-002")
-        expect(page.locator('.dlg[data-line="空白才好。"] .shotref')).to_have_count(0)
+        expect(page.locator('.dlg[data-line="Trắng tay càng hay."] .shotref')).to_have_count(0)
         expect(page.locator('.dlg .shotref[href$="SHOT-EP001-001"]')).to_have_count(1)
         page.locator(".slug .go").first.click()
         page.wait_for_function("() => location.hash === '#/EP001/board?scene=EP001-SC001'")
         expect(page.locator(".shot")).to_have_count(13)
         expect(page.locator(".blocking-card")).to_have_count(1)
-        expect(page.locator('.blocking-card[data-scene="EP001-SC001"] dd').first).to_contain_text("办公桌")
+        expect(page.locator('.blocking-card[data-scene="EP001-SC001"] dd').first).to_contain_text("Bàn làm việc")
         page.locator(".shot").first.click()
-        expect(page.locator("#insBlocking")).to_contain_text("机位侧")
+        expect(page.locator("#insBlocking")).to_contain_text("Phía đặt máy")
 
     def test_settings_cards_show_locks_and_filter_the_storyboard(self) -> None:
         page = self.open(route="#/EP001/settings")
-        card = page.locator('.asset[data-entry="江晨"]')
+        card = page.locator('.asset[data-entry="Giang Thần"]')
         expect(card.locator(".lock .surface")).to_have_text("pine-green lapel service jacket")
         expect(card.locator(".pstrip i")).to_have_count(22)
         expect(card.locator(".pstrip i.lk")).to_have_count(11)
-        expect(page.locator(".era .p")).to_have_text("当下（2020 年代）")
-        card.get_by_role("link", name="在分镜里筛出").click()
+        expect(page.locator(".era .p")).to_have_text("Hiện tại (thập niên 2020)")
+        card.get_by_role("link", name="Lọc trong phân cảnh").click()
         page.wait_for_function("() => location.hash.startsWith('#/EP001/board?entity=')")
-        expect(page.locator(".filter-note")).to_contain_text("江晨")
+        expect(page.locator(".filter-note")).to_contain_text("Giang Thần")
         expect(page.locator(".shot")).to_have_count(13)
 
     def test_prompts_copy_verbatim_and_count_what_was_copied(self) -> None:
         page = self.open(route="#/EP001/prompts/video")
         page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=self.origin)
-        source = (EXAMPLE / "视频提示词.md").read_text(encoding="utf-8").split("\n")
-        first = source[source.index("### 可复制提示词") + 1][2:]
+        source = (EXAMPLE / "Prompt video.md").read_text(encoding="utf-8").split("\n")
+        first = source[source.index("### Prompt có thể sao chép") + 1][2:]
         expect(page.locator("#copyProgress")).to_have_text("0 / 22")
-        page.locator(".copybar").get_by_role("button", name="复制下一条").click()
+        page.locator(".copybar").get_by_role("button", name="Sao chép mục kế tiếp").click()
         expect(page.locator("#copyProgress")).to_have_text("1 / 22")
         self.assertEqual(page.evaluate("() => navigator.clipboard.readText()"), first)
         expect(page.locator('.pcard[data-key="MOTION-EP001-001"]')).to_have_class(re.compile(r"\bcopied\b"))
-        page.get_by_role("button", name="清除标记").click()
+        page.get_by_role("button", name="Xóa đánh dấu").click()
         expect(page.locator("#copyProgress")).to_have_text("0 / 22")
 
     def test_film_view_lays_the_cut_list_on_a_timeline(self) -> None:
@@ -260,18 +260,18 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
         self.assertAlmostEqual(widths[1] / widths[2], 2, delta=0.1)
         page.locator("#r-CUT-EP001-002").click()
         expect(page.locator("#r-CUT-EP001-002")).to_have_class(re.compile(r"\bon\b"))
-        expect(page.locator("#nowCut")).to_contain_text("四个号，四个粉")
-        # Clips come only from 来源: SHOT-002 has a file named after it, and still waits.
+        expect(page.locator("#nowCut")).to_contain_text("Bốn tài khoản, bốn người theo dõi")
+        # Clips come only from Nguồn: SHOT-002 has a file named after it, and still waits.
         self.go(page, "#/EP001/film/clips")
         tiles = page.locator("[data-shot-tile]")
         self.assertEqual(tiles.evaluate_all("nodes => nodes.filter((node) => node.dataset.hasClip === '1').map((node) => node.dataset.shotTile)"), ["SHOT-EP001-001"])
 
     def test_film_view_marks_still_cuts_and_lays_voice_lines_on_their_own_track(self) -> None:
-        episode = self.project / "剧集/EP003"
-        (episode / "剪辑单.md").write_text(STILL_CUT_LIST, encoding="utf-8")
-        (episode / "制作成果/images").mkdir(parents=True)
-        (episode / "制作成果/images/002.png").write_bytes(PIXEL)
-        self.addCleanup(lambda: (episode / "剪辑单.md").unlink())
+        episode = self.project / "Tập phim/EP003"
+        (episode / "Danh sách dựng.md").write_text(STILL_CUT_LIST, encoding="utf-8")
+        (episode / "Kết quả sản xuất/images").mkdir(parents=True)
+        (episode / "Kết quả sản xuất/images/002.png").write_bytes(PIXEL)
+        self.addCleanup(lambda: (episode / "Danh sách dựng.md").unlink())
         page = self.open(route="#/EP003/film")
         expect(page.locator(".tl-cut")).to_have_count(3)
         self.assertEqual(
@@ -285,19 +285,19 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
         # The last cut's line is a J-cut: it is heard before its picture starts.
         cut_left = page.locator(".tl-cut").nth(2).evaluate("node => node.getBoundingClientRect().left")
         self.assertLess(lefts[-1], cut_left)
-        expect(page.locator("#r-CUT-EP001-002")).to_contain_text("静帧 · 推近 2.5%/秒")
+        expect(page.locator("#r-CUT-EP001-002")).to_contain_text("Ảnh tĩnh · Tiến máy 2.5%/giây")
         expect(page.locator("#r-CUT-EP001-002")).to_contain_text("S_room.mp3")
-        expect(page.locator("#r-CUT-EP001-003")).to_contain_text("静帧 · 固定")
+        expect(page.locator("#r-CUT-EP001-003")).to_contain_text("Ảnh tĩnh · Cố định")
         expect(page.locator("#r-CUT-EP001-002")).to_contain_text("L02.mp3")
 
     def test_review_findings_link_to_where_they_are(self) -> None:
         page = self.open(route="#/EP001/review")
         finding = page.locator("#f-REV-001")
-        expect(finding).to_contain_text("先给周薄森半拍停顿")
+        expect(finding).to_contain_text("Cho Chu Bạc Sâm ngừng nửa nhịp trước")
         self.assertNotIn("STY-14", page.locator("#view").inner_text())
-        finding.get_by_role("link", name="镜 011").click()
+        finding.get_by_role("link", name="cú máy 011").click()
         page.wait_for_function("() => location.hash === '#/EP001/board/SHOT-EP001-011'")
-        expect(page.locator("#inspector .refstate.must")).to_contain_text("空白才好")
+        expect(page.locator("#inspector .refstate.must")).to_contain_text("Trắng tay càng hay")
         self.go(page, "#/EP001/review")
         page.locator('[data-rf="could"]').click()
         expect(page.locator(".finding")).to_have_count(1)
@@ -306,44 +306,44 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
         page = self.open(route="#/EP001/board")
         page.keyboard.press("Control+k")
         expect(page.locator("#palette")).to_be_visible()
-        page.fill("#palq", "空白才好")
+        page.fill("#palq", "Trắng tay càng hay")
         expect(page.locator(".pal-item").first).to_be_visible()
-        expect(page.locator(".pal-item mark").first).to_have_text("空白才好")
-        page.locator(".pal-item", has_text="江晨").first.click()
+        expect(page.locator(".pal-item mark").first).to_have_text("Trắng tay càng hay")
+        page.locator(".pal-item", has_text="Giang Thần").first.click()
         page.wait_for_function("() => location.hash === '#/EP001/script/EP001-SC001'")
-        expect(page.locator(".dlg.hl")).to_contain_text("空白才好")
+        expect(page.locator(".dlg.hl")).to_contain_text("Trắng tay càng hay")
         page.keyboard.press("/")
         page.locator('[data-scope="series"]').click()
-        page.fill("#palq", "空白才好")
+        page.fill("#palq", "Trắng tay càng hay")
         expect(page.locator(".pal-item .w", has_text="EP002").first).to_be_visible()
 
     def test_editing_saves_markdown_and_refuses_to_overwrite_a_newer_file(self) -> None:
         page = self.open(route="#/EP001/board/SHOT-EP001-011")
-        page.get_by_role("link", name="在分镜.md 里编辑这一镜").click()
-        expect(page.locator("#editState")).to_have_text("已载入")
+        page.get_by_role("link", name="Sửa cú máy trong Phân cảnh.md").click()
+        expect(page.locator("#editState")).to_have_text("Đã tải")
         editor = page.locator("#editor")
         caret = editor.evaluate("node => node.value.slice(node.selectionStart, node.selectionStart + 18)")
         self.assertEqual(caret, "## SHOT-EP001-011 ")
-        path = self.project / "剧集/EP001/分镜.md"
+        path = self.project / "Tập phim/EP001/Phân cảnh.md"
         original = path.read_text(encoding="utf-8")
         self.addCleanup(path.write_text, original, encoding="utf-8")
-        editor.evaluate("node => { node.value = node.value.replace('## SHOT-EP001-011 · 冷茶', '## SHOT-EP001-011 · 凉茶'); node.dispatchEvent(new Event('input')); }")
-        path.write_text(original + "\n<!-- 别处的修改 -->\n", encoding="utf-8")
+        editor.evaluate("node => { node.value = node.value.replace('## SHOT-EP001-011 · Trà lạnh', '## SHOT-EP001-011 · Trà nguội'); node.dispatchEvent(new Event('input')); }")
+        path.write_text(original + "\n<!-- thay đổi bên ngoài -->\n", encoding="utf-8")
         page.keyboard.press("Control+s")
         expect(page.locator("#saveError")).to_have_attribute("data-conflict", "1")
-        self.assertIn("别处的修改", path.read_text(encoding="utf-8"))
+        self.assertIn("thay đổi bên ngoài", path.read_text(encoding="utf-8"))
         page.once("dialog", lambda dialog: dialog.accept())
-        page.get_by_role("button", name="载入最新版本").click()
-        expect(page.locator("#editState")).to_have_text("已载入")
-        editor.evaluate("node => { node.value = node.value.replace('## SHOT-EP001-011 · 冷茶', '## SHOT-EP001-011 · 凉茶'); node.dispatchEvent(new Event('input')); }")
-        page.get_by_role("button", name="保存").click()
-        expect(page.locator("#editState")).to_contain_text("已保存")
+        page.get_by_role("button", name="Tải phiên bản mới nhất").click()
+        expect(page.locator("#editState")).to_have_text("Đã tải")
+        editor.evaluate("node => { node.value = node.value.replace('## SHOT-EP001-011 · Trà lạnh', '## SHOT-EP001-011 · Trà nguội'); node.dispatchEvent(new Event('input')); }")
+        page.get_by_role("button", name="Lưu").click()
+        expect(page.locator("#editState")).to_contain_text("Đã lưu")
         saved = path.read_text(encoding="utf-8")
-        self.assertIn("## SHOT-EP001-011 · 凉茶", saved)
-        self.assertIn("别处的修改", saved)
+        self.assertIn("## SHOT-EP001-011 · Trà nguội", saved)
+        self.assertIn("thay đổi bên ngoài", saved)
         # The structured view reads the saved Markdown.
         self.go(page, "#/EP001/board/SHOT-EP001-011")
-        expect(page.locator("#inspector .ins-head .t")).to_have_text("凉茶")
+        expect(page.locator("#inspector .ins-head .t")).to_have_text("Trà nguội")
 
     def test_phone_width_keeps_every_view_inside_the_screen(self) -> None:
         page = self.open(390, 844)
@@ -370,7 +370,7 @@ class CreatorDeskBrowserTests(Browser, unittest.TestCase):
 class DeliveryGroupBrowserTests(Browser, unittest.TestCase):
     """A multi-shot group is copied once, in sequence, instead of its members."""
 
-    GROUP_BODY = "镜头1：攥紧的茶杯。镜头2：穿 pine-green lapel service jacket 的四个号四个粉。"
+    GROUP_BODY = "Cú máy 1: bàn tay siết chặt tách trà. Cú máy 2: người mặc pine-green lapel service jacket."
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -378,11 +378,11 @@ class DeliveryGroupBrowserTests(Browser, unittest.TestCase):
         workspace = Path(cls.temporary.name)
         project = workspace / "grouped"
         make_creator_project(project)
-        video = project / "剧集/EP001/视频提示词.md"
+        video = project / "Tập phim/EP001/Prompt video.md"
         video.write_text(
             video.read_text(encoding="utf-8")
-            + "\n## GROUP-EP001-01 · 低头到手\n- 成员：MOTION-EP001-003、MOTION-EP001-004\n"
-            + f"- 时长：5s\n\n### 可复制提示词\n> {cls.GROUP_BODY}\n",
+            + "\n## GROUP-EP001-01 · Từ cúi đầu đến bàn tay\n- Thành viên: MOTION-EP001-003, MOTION-EP001-004\n"
+            + f"- Thời lượng: 5s\n\n### Prompt có thể sao chép\n> {cls.GROUP_BODY}\n",
             encoding="utf-8",
         )
         cls.start(workspace)
@@ -418,17 +418,17 @@ class MusicPromptsBrowserTests(Browser, unittest.TestCase):
         workspace = Path(cls.temporary.name)
         project = workspace / "with-music"
         make_creator_project(project)
-        video = project / "剧集/EP001/视频提示词.md"
+        video = project / "Tập phim/EP001/Prompt video.md"
         video.write_text(
             video.read_text(encoding="utf-8")
-            + '\n## MUSIC-EP001-01 · 监控室悬疑铺底<img id="pwn" src="x">\n'
-            + '- 区间：SHOT-EP001-001 至 SHOT-EP001-006<img id="pwn2" src="x">\n'
-            + "- 剧情作用：压低环境焦躁感，烘托断电前的紧张对峙\n"
-            + "- 情绪与乐器：冷峻克制、低频脉冲合成器、轻拨大提琴\n"
-            + "- 风格：暗黑极简悬疑\n"
-            + "- 禁用：人声哼唱、欢快鼓点\n"
-            + "- 时长：22s\n\n"
-            + "### 可复制提示词\n"
+            + '\n## MUSIC-EP001-01 · Nhạc hồi hộp trong phòng giám sát<img id="pwn" src="x">\n'
+            + '- Khoảng: SHOT-EP001-001 đến SHOT-EP001-006<img id="pwn2" src="x">\n'
+            + "- Vai trò trong truyện: Giữ nhịp phòng trực căng thẳng trước khi mất điện\n"
+            + "- Cảm xúc và nhạc cụ: Lạnh và tiết chế, synth trầm, cello gảy nhẹ\n"
+            + "- Phong cách: Hồi hộp, tối giản\n"
+            + "- Loại trừ: Tiếng ngân nga, trống vui nhộn\n"
+            + "- Thời lượng: 22s\n\n"
+            + "### Prompt có thể sao chép\n"
             + f"> {cls.MUSIC_PROMPT_BODY}\n",
             encoding="utf-8",
         )
@@ -444,17 +444,17 @@ class MusicPromptsBrowserTests(Browser, unittest.TestCase):
         page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=self.origin)
 
         # Tab counter, dedicated section, copybar progress, and anchor card.
-        expect(page.locator('.seg a[aria-current="page"]')).to_contain_text("视频 22 · 配乐 1")
-        expect(page.locator("#musicPromptsSection h3")).to_have_text("成片配乐")
+        expect(page.locator('.seg a[aria-current="page"]')).to_contain_text("Video 22 · Nhạc nền 1")
+        expect(page.locator("#musicPromptsSection h3")).to_have_text("Nhạc nền phim")
         expect(page.locator("#copyProgress")).to_have_text("0 / 23")
 
         card = page.locator("#p-MUSIC-EP001-01")
         expect(card).to_be_visible()
-        expect(card).to_contain_text("监控室悬疑铺底")
-        expect(card).to_contain_text("情绪与乐器：冷峻克制、低频脉冲合成器、轻拨大提琴")
-        expect(card).to_contain_text("风格：暗黑极简悬疑")
-        expect(card).to_contain_text("禁用：人声哼唱、欢快鼓点")
-        expect(card).to_contain_text("22 秒")
+        expect(card).to_contain_text("Nhạc hồi hộp trong phòng giám sát")
+        expect(card).to_contain_text("Cảm xúc và nhạc cụ: Lạnh và tiết chế, synth trầm, cello gảy nhẹ")
+        expect(card).to_contain_text("Phong cách: Hồi hộp, tối giản")
+        expect(card).to_contain_text("Loại trừ: Tiếng ngân nga, trống vui nhộn")
+        expect(card).to_contain_text("22 giây")
 
         # XSS guard: raw HTML/script payloads stay text, never elements or executed scripts.
         self.assertEqual(page.locator("#pwn, #pwn2").count(), 0)
@@ -467,14 +467,14 @@ class MusicPromptsBrowserTests(Browser, unittest.TestCase):
         expect(page.locator("#copyProgress")).to_have_text("1 / 23")
         self.assertEqual(page.evaluate("() => navigator.clipboard.readText()"), self.MUSIC_PROMPT_BODY)
         expect(card).to_have_class(re.compile(r"\bcopied\b"))
-        page.get_by_role("button", name="清除标记").click()
+        page.get_by_role("button", name="Xóa đánh dấu").click()
         expect(page.locator("#copyProgress")).to_have_text("0 / 23")
 
-        # Navigate away and jump back via Cmd/Ctrl+K search matching - 情绪与乐器：.
+        # Navigate away and jump back via Cmd/Ctrl+K search matching - Cảm xúc và nhạc cụ: .
         self.go(page, "#/EP001/board")
         page.keyboard.press("Control+k")
         expect(page.locator("#palette")).to_be_visible()
-        page.fill("#palq", "轻拨大提琴")
+        page.fill("#palq", "cello gảy nhẹ")
         hit = page.locator(".pal-item", has_text="MUSIC-EP001-01").first
         expect(hit).to_be_visible()
         hit.click()
@@ -511,20 +511,20 @@ class PlainProjectBrowserTests(Browser, unittest.TestCase):
         workspace = Path(cls.temporary.name)
         project = workspace / "alpha"
         make_project(project, "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMN")
-        (project / "带注释.md").write_text(
-            "# 带注释\n\n"
-            "<!-- 改编取舍：\n     番号一律虚构。 -->\n\n"
-            "第一段正文。\n\n"
-            "第二段正文 <!-- 行内备注 --> 后半句。\n\n"
-            "```md\n<!-- 代码块里的注释要保留 -->\n```\n\n"
-            "嵌套 <!<!-- 内层 -->-- 外层 --> 之后。\n\n"
-            "<!-- 跨行备注\n     第二行 --> 终止符后面的正文。\n\n"
-            "<!-- 注释里的围栏\n```md\n围栏里的内容不该出现\n```\n-->\n\n"
-            "围栏之后的正文。\n\n"
-            "<!-- 这条没有闭合\n还有一行\n",
+        (project / "Bản có ghi chú.md").write_text(
+            "# Bản có ghi chú\n\n"
+            "<!-- Lựa chọn chuyển thể: \n     Các phiên hiệu đều hư cấu. -->\n\n"
+            "Đoạn văn đầu.\n\n"
+            "Đoạn văn thứ hai <!-- ghi chú giữa dòng --> phần cuối câu.\n\n"
+            "```md\n<!-- Giữ chú thích trong khối mã -->\n```\n\n"
+            "Lồng nhau <!<!-- phần trong -->-- phần ngoài --> đoạn sau.\n\n"
+            "<!-- ghi chú nhiều dòng\n     dòng thứ hai --> văn bản sau dấu kết thúc.\n\n"
+            "<!-- rào mã trong chú thích\n```md\nnội dung ẩn trong rào mã\n```\n-->\n\n"
+            "văn bản sau rào mã.\n\n"
+            "<!-- chú thích chưa đóng\ncòn một dòng\n",
             encoding="utf-8",
         )
-        make_project(workspace / "empty", "空项目")
+        make_project(workspace / "empty", "Dự án trống")
         cls.start(workspace)
 
     @classmethod
@@ -533,17 +533,17 @@ class PlainProjectBrowserTests(Browser, unittest.TestCase):
         cls.temporary.cleanup()
 
     def test_creator_notes_in_markdown_comments_stay_out_of_the_reading_view(self) -> None:
-        page = self.open(route=f"#/file?path={quote('带注释.md')}")
+        page = self.open(route=f"#/file?path={quote('Bản có ghi chú.md')}")
         body = page.locator("[data-raw] .doc")
-        expect(body).to_contain_text("第一段正文。")
+        expect(body).to_contain_text("Đoạn văn đầu.")
         text = body.inner_text()
-        for kept in ("第一段正文。", "第二段正文", "后半句", "嵌套", "之后。", "代码块里的注释要保留",
-                     "终止符后面的正文。", "围栏之后的正文。", "这条没有闭合", "还有一行"):
+        for kept in ("Đoạn văn đầu.", "Đoạn văn thứ hai", "phần cuối câu", "Lồng nhau", "đoạn sau.", "Giữ chú thích trong khối mã",
+                     "văn bản sau dấu kết thúc.", "văn bản sau rào mã.", "chú thích chưa đóng", "còn một dòng"):
             self.assertIn(kept, text)
-        for dropped in ("改编取舍", "番号一律虚构", "行内备注", "外层", "跨行备注", "第二行",
-                        "围栏里的内容不该出现", "注释里的围栏"):
+        for dropped in ("Lựa chọn chuyển thể", "Các phiên hiệu đều hư cấu", "ghi chú giữa dòng", "phần ngoài", "ghi chú nhiều dòng", "dòng thứ hai",
+                        "nội dung ẩn trong rào mã", "rào mã trong chú thích"):
             self.assertNotIn(dropped, text)
-        self.assertEqual(text.count("嵌套"), 1)
+        self.assertEqual(text.count("Lồng nhau"), 1)
 
     def test_long_project_title_never_creates_horizontal_page_scroll(self) -> None:
         page = self.open()
@@ -554,12 +554,12 @@ class PlainProjectBrowserTests(Browser, unittest.TestCase):
 
     def test_projects_switch_and_an_empty_one_says_what_to_do(self) -> None:
         page = self.open()
-        value = page.locator("#projectSelect option", has_text="空项目").get_attribute("value")
+        value = page.locator("#projectSelect option", has_text="Dự án trống").get_attribute("value")
         page.select_option("#projectSelect", value)
-        expect(page.locator(".matrix-wrap, .empty").first).to_contain_text("还没有分集")
+        expect(page.locator(".matrix-wrap, .empty").first).to_contain_text("Chưa có tập")
         expect(page.locator("#view")).to_have_attribute("data-state", "ready")
 
-    def test_invalid_projects_payload_shows_creator_safe_chinese_error(self) -> None:
+    def test_invalid_projects_payload_shows_creator_safe_vietnamese_error(self) -> None:
         context = self.browser.new_context(viewport={"width": 861, "height": 650})
         self.addCleanup(context.close)
         page = context.new_page()
@@ -568,7 +568,7 @@ class PlainProjectBrowserTests(Browser, unittest.TestCase):
             lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps({"projects": None})),
         )
         page.goto(self.url)
-        expect(page.locator("#notices")).to_contain_text("无效")
+        expect(page.locator("#notices")).to_contain_text("không hợp lệ")
         self.assertNotIn("Cannot read properties", page.locator("#notices").inner_text())
 
 
@@ -584,12 +584,12 @@ class PlantedMarkupBrowserTests(Browser, unittest.TestCase):
         workspace = Path(cls.temporary.name)
         project = workspace / "creator"
         make_creator_project(project)
-        episode = project / "剧集/EP001"
+        episode = project / "Tập phim/EP001"
         # Free-text fields only: IDs, durations and sources stay parseable, so each view renders its structure.
-        free = "运镜|起点|终点|目的|景别/机位|声音|动作|画面文字|用途|外观特征|提示词名称|本集造型|连戏锁|时代背景|生成方式|动作过程"
-        for path in [*episode.glob("*.md"), *project.glob("审查/*.md")]:
+        free = "Chuyển động máy|Điểm đầu|Điểm cuối|Mục đích|Cỡ cảnh/Vị trí máy|Âm thanh|Hành động|Chữ trên hình|Vai trò|Đặc điểm ngoại hình|Tên dùng trong prompt|Tạo hình trong tập|Khóa liên tục|Bối cảnh thời đại|Cách tạo|Diễn biến hành động"
+        for path in [*episode.glob("*.md"), *project.glob("Thẩm định/*.md")]:
             text = path.read_text(encoding="utf-8")
-            text = re.sub(rf"^(## .+ · .+|- (?:{free})：.+|[^#\-\n\[].+)$", lambda m: m.group(1) + cls.MARK, text, flags=re.M)
+            text = re.sub(rf"^(## .+ · .+|- (?:{free})[:：]\s*.+|[^#\-\n\[].+)$", lambda m: m.group(1) + cls.MARK, text, flags=re.M)
             path.write_text(text, encoding="utf-8")
         cls.start(workspace)
 
@@ -612,9 +612,9 @@ class PlantedMarkupBrowserTests(Browser, unittest.TestCase):
         expect(page.locator(".shot")).to_have_count(22)
         expect(page.locator("#view")).to_contain_text('<img id="pwn"')
         self.go(page, "#/EP001/prompts/video")
-        expect(page.locator("#view")).to_contain_text('文生视频<img id="pwn"')
+        expect(page.locator("#view")).to_contain_text('Văn bản thành video<img id="pwn"')
         page.keyboard.press("/")
-        page.fill("#palq", "没有针眼")
+        page.fill("#palq", "không dấu kim")
         expect(page.locator(".pal-item").first).to_be_visible()
         self.assertEqual(page.locator("#pwn").count(), 0)
 

@@ -1,6 +1,6 @@
 interface:
-  display_name: "短剧创作经验提炼"
-  short_description: "从授权短剧材料中提炼创作经验，并按规则等级验证与维护公开规则"
-  default_prompt: "使用 $short-drama-knowhow 从维护者明确授权的只读项目材料中提炼或修订短剧创作经验，完成脱敏核查并按规则等级执行对应验证后再合入公开文档。"
+  display_name: "Đúc kết kinh nghiệm làm phim ngắn"
+  short_description: "Tổng hợp kinh nghiệm từ tư liệu được phép dùng và kiểm chứng quy tắc sáng tác."
+  default_prompt: "Dùng $short-drama-knowhow để nghiên cứu tư liệu mà người bảo trì đã cấp quyền đọc, loại bỏ dấu hiệu nhận dạng nguồn và kiểm chứng đề xuất trước khi đưa vào hướng dẫn công khai."
 policy:
   allow_implicit_invocation: false

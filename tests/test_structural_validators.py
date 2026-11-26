@@ -346,7 +346,7 @@ class SpokenDurationTests(unittest.TestCase):
         target_seconds: float | None = None,
     ) -> dict[str, Any]:
         source = (
-            "# EP001\n\n## EP001-SC001 内 · 值班室 · 夜\n\n" + body
+            "# EP001\n\n## EP001-SC001 Nội · 值班室 · Đêm\n\n" + body
         ).encode("utf-8")
         blocks, review = duration_estimate.parse_script_blocks(
             source,
@@ -397,8 +397,8 @@ class SpokenDurationTests(unittest.TestCase):
     def test_tags_that_are_not_speech_still_carry_no_duration(self) -> None:
         report = self.measure(
             "[SFX] 远处传来一声短促汽笛。\n\n"
-            "[画面文字] 票面日期：11月6日\n\n"
-            "[连续性] 钥匙交到左手。\n"
+            "[Chữ trên hình] 票面日期：11月6日\n\n"
+            "[Tính liên tục] 钥匙交到左手。\n"
         )
         self.assertEqual(report["counts"]["dialogue_lines"], 0)
         self.assertEqual(report["counts"]["production_tag_lines"], 3)
@@ -413,11 +413,11 @@ class SpokenDurationTests(unittest.TestCase):
 
         report = self.measure(
             "[SFX] 远处传来一声短促汽笛。\n\n"
-            "[画面文字] 票面日期：11月6日\n\n"
+            "[Chữ trên hình] 票面日期：11月6日\n\n"
             "葛晴：开门。\n"
         )
         self.assertEqual(
-            report["untimed"]["tag_lines"], {"画面文字": 1, "SFX": 1}
+            report["untimed"]["tag_lines"], {"Chữ trên hình": 1, "SFX": 1}
         )
         # The whole body is read, carrier included: 票面日期11月6日.
         self.assertEqual(report["counts"]["on_screen_text_characters"], 9)
@@ -427,7 +427,7 @@ class SpokenDurationTests(unittest.TestCase):
         project = json.loads(json.dumps(self.PROJECT))
         project["format"]["pacing"]["on_screen_text_characters_per_second"] = 2.5
         report = self.measure(
-            "[画面文字] 票面日期：11月6日\n\n[SFX] 汽笛。\n", project=project
+            "[Chữ trên hình] 票面日期：11月6日\n\n[SFX] 汽笛。\n", project=project
         )
         self.assertEqual(report["on_screen_text_seconds"], 3.6)
         self.assertEqual(report["seconds"], 3.6)
@@ -442,8 +442,8 @@ class SpokenDurationTests(unittest.TestCase):
         """
 
         cases = {
-            "[画面文字] 已授予：演唱　导演\n": 7,
-            "[画面文字] 暂停营业（设备维修，请走东门）\n": 12,
+            "[Chữ trên hình] 已授予：演唱　导演\n": 7,
+            "[Chữ trên hình] 暂停营业（设备维修，请走东门）\n": 12,
         }
         for body, expected in cases.items():
             with self.subTest(body=body):
@@ -453,7 +453,7 @@ class SpokenDurationTests(unittest.TestCase):
                 )
 
     def test_an_off_screen_line_may_carry_a_performance_cue(self) -> None:
-        """`[OS] 角色（提示）：台词` uses the dialogue grammar, cue and all.
+        """`[OS] Vai diễn（提示）：Lời thoại` uses the dialogue grammar, cue and all.
 
         The index used to reject it as a voice tag with no speaker while the
         estimate accepted it, so the two disagreed about the same line.
@@ -465,7 +465,7 @@ class SpokenDurationTests(unittest.TestCase):
         self.assertEqual(report["counts"]["voiced_characters"], 2)
 
     def test_one_action_paragraph_is_one_paragraph_however_many_lines(self) -> None:
-        """`screenplay-format.md` lets an action paragraph run several lines.
+        """`dinh-dang-kich-ban.md` lets an action paragraph run several lines.
 
         Counting per line inflated every such paragraph by its own line count,
         at 2.5 seconds a line.
@@ -478,7 +478,7 @@ class SpokenDurationTests(unittest.TestCase):
     def test_a_colon_line_is_never_guessed_into_dialogue(self) -> None:
         """The index checks the speaker against the roster instead of guessing.
 
-        `screenplay-format.md` §3.2 is explicit that the tooling does not infer a
+        `dinh-dang-kich-ban.md` §3.2 is explicit that the tooling does not infer a
         speaker from a colon prefix. The private parser did, and turned an action
         paragraph into three characters of speech. The index refuses either
         reading and raises it for review, so nothing is billed on a guess.
@@ -492,7 +492,7 @@ class SpokenDurationTests(unittest.TestCase):
     def test_a_comment_is_not_production_content(self) -> None:
         """A Markdown comment matched the dialogue grammar and billed as speech."""
 
-        report = self.measure("<!-- 待确认：这一段的转场是否保留。 -->\n")
+        report = self.measure("<!-- 待确认：这一段的Chuyển cảnh是否保留。 -->\n")
         self.assertEqual(report["counts"]["dialogue_lines"], 0)
         self.assertEqual(report["counts"]["dialogue_characters"], 0)
         self.assertEqual(report["counts"]["action_paragraphs"], 0)
@@ -504,7 +504,7 @@ class SpokenDurationTests(unittest.TestCase):
         is left and staying silent would report a short episode as a fact.
         """
 
-        report = self.measure("[VO] 没有说话人的一行字\n")
+        report = self.measure("[VO] Không tìm thấy说话人的一行字\n")
         self.assertIn("incomplete", report)
         self.assertEqual(report["incomplete"]["source_issue_count"], 1)
         self.assertEqual(report["incomplete"]["index_review_status"], "review_required")
@@ -618,7 +618,7 @@ class SpokenDurationTests(unittest.TestCase):
 
 class VoiceSheetCheckTests(unittest.TestCase):
     SCREENPLAY = (
-        "## EP001-SC001 内 · 值班室 · 夜\n\n"
+        "## EP001-SC001 Nội · 值班室 · Đêm\n\n"
         "他推开门。\n\n"
         "葛晴（压着嗓子）：你把本子放下。\n"
     )
@@ -697,7 +697,7 @@ class VoiceSheetCheckTests(unittest.TestCase):
         self.assertIn("VOICE_SOURCE_IS_NOT_DIALOGUE", codes(result["findings"]))
 
     VOICE_OVER = (
-        "## EP001-SC001 内 · 值班室 · 夜\n\n"
+        "## EP001-SC001 Nội · 值班室 · Đêm\n\n"
         "他推开门。\n\n"
         "葛晴（压着嗓子）：你把本子放下。\n\n"
         "[VO] 葛晴：我那时还不知道，本子是空的。\n"

@@ -1,93 +1,40 @@
-# AGENTS.md
+# Làm việc trong kho Drama Skills Việt
 
-短剧技能套件：一组把小说或创意做成短剧、漫剧的 agent skill，覆盖拆原著、写剧本、视觉设定、
-分镜、图片与视频提示词、生产、剪辑、审查和本地创作台（Dashboard）。本文件是 agent 改这个
-仓库时的约定；细则与理由见 [CONTRIBUTING.md](CONTRIBUTING.md)、[DESIGN.md](DESIGN.md) 和
-`.agents/notes/`。
+Bộ kỹ năng chuyển ý tưởng hoặc tác phẩm nguồn thành phim ngắn, từ đọc nguyên tác, viết kịch bản, thiết kế, phân cảnh và soạn prompt đến sản xuất, dựng, thẩm định và quản lý trên Dashboard cục bộ. Đọc [hướng dẫn đóng góp](CONTRIBUTING.md) trước khi sửa. Khi thay Dashboard trong `skills/short-drama/assets/dashboard/` hoặc `skills/short-drama/scripts/dashboard_server.py`, đọc thêm [quy ước thiết kế](DESIGN.md).
 
-## 仓库结构
+## Bố cục
 
-- `skills/*`：面向创作者的技能，每个目录是独立安装单元（`SKILL.md`、`references/`、
-  `scripts/` 等）。`skills/short-drama` 负责项目初始化、跨阶段路由和 Dashboard。
-- `src/_shared/` 与 `tools/sync_shared.py`：跨技能共享纯逻辑的权威源码及构建期同步工具，
-  按标记区回填进独立技能脚本，保持运行时零跨目录依赖。
-- `maintainers/skills/short-drama-knowhow`：维护者专用技能，故意不放在 `skills/`，不要移动。
-- `tests/`：unittest 测试（含 `tests/remotion-typecheck/` 独立 Remotion TypeScript 类型检查）；
-  `evaluations/`：主工作流评估与人工实跑做法；`examples/`：合成示例。
-- `pyproject.toml`：`ruff` 规则与 `py39` 目标版本配置；`.release/policy.json`：发布策略；
-  `.clawhub/`：ClawHub 分发清单，说明见 `.clawhub/README.md`。
+- Mỗi thư mục trong `skills/` là một gói cài độc lập. `short-drama` khởi tạo dự án, điều phối giữa các giai đoạn và mở Dashboard.
+- `src/_shared/` chứa mã nguồn dùng chung. `tools/sync_shared.py` đồng bộ các vùng có đánh dấu vào script để từng kỹ năng chạy độc lập.
+- Kỹ năng dành riêng cho người bảo trì ở `maintainers/skills/short-drama-knowhow/`. Giữ nó ngoài danh sách kỹ năng của người làm phim.
+- `tests/` chứa unittest và bộ kiểm tra kiểu Remotion TypeScript độc lập. `evaluations/` chứa bài đánh giá và hướng dẫn chạy thủ công. `examples/` chứa ví dụ hư cấu.
+- Xem cấu hình Ruff/Python trong `pyproject.toml`, quy tắc phát hành trong `.release/policy.json` và thông tin đóng gói ClawHub trong [.clawhub/README.md](.clawhub/README.md).
 
-## 改动前
+## Hợp đồng cần giữ
 
-- 读 CONTRIBUTING.md；改创作台（`skills/short-drama/assets/dashboard/`、
-  `skills/short-drama/scripts/dashboard_server.py`）先读 DESIGN.md。
-- 非平凡改动先搜决策笔记，见下文「重要改动必须留笔记」。
+1. Đặt tài nguyên của từng kỹ năng trong chính thư mục kỹ năng đó. Liên kết Markdown tương đối phải ở trong phạm vi gói sau khi phân giải. Điều phối sang kỹ năng khác bằng tên, chẳng hạn `short-drama-review`.
+2. Viết kiến thức và cách làm trong `SKILL.md` hoặc `references/`. Chỉ chặn bằng lỗi khi điều kiện có thể xác định chắc chắn, như mã trùng, đường dẫn vượt phạm vi, liên kết tượng trưng, sai phép cộng thời lượng, thiếu trường bắt buộc hoặc thiếu xác nhận gửi tác vụ. Kiểm tra nội dung, tên gọi ở nhiều ngôn ngữ và sắc thái diễn xuất cần cảnh báo hoặc đọc theo ngữ cảnh.
+3. Phân biệt `structural_invariant` (điều kiện cấu trúc bắt buộc), `reviewed_invariant` (điều kiện người duyệt phải thẩm định), `craft_default` (cách làm mặc định) và `taste_option` (lựa chọn thẩm mỹ). Số chữ và tỷ lệ phân cảnh là công cụ sáng tác tùy ngữ cảnh.
+4. Mỗi loại tài liệu có một kỹ năng chịu trách nhiệm. Ghi rõ khi tác giả tự kiểm. Kết luận thẩm định phải do bước thẩm định đưa ra.
+5. Chỉ đưa dữ liệu tổng hợp vào ví dụ. Tài liệu riêng, định danh nội bộ, URL riêng, mã tác vụ, phương tiện do nhà cung cấp trả về, danh sách từ khóa riêng, kết quả quét và dấu nhận diện nguồn thuộc về môi trường riêng của người sáng tác hoặc bảo trì.
+6. Kiểm thử hành vi qua đầu vào và đầu ra. Tránh kiểm thử mới chỉ khẳng định tài liệu hoặc mã nguồn chứa một chuỗi.
+7. Script phân phối trong `skills/*/scripts/` dùng thư viện chuẩn tương thích Python 3.9. Giữ `MINIMUM_PYTHON` đồng bộ với cả hai README.
+8. Dashboard dùng máy chủ thư viện chuẩn Python và HTML/CSS/JS thuần. Giữ truy cập loopback, kiểm tra Host/Origin, ràng buộc đường dẫn, từ chối symlink, lưu nguyên tử và phát hiện sửa đồng thời. Hiển thị dữ liệu dự án như văn bản. Mỗi thao tác máy chủ cần kiểm thử hàm và HTTP.
 
-## 硬规则
+## Kiểm tra
 
-1. **技能自包含**：改一个技能，改动只落在它自己的目录。技能内 Markdown 相对链接解析后必须
-   仍在本目录（`tests/test_installation_resolution.py` 检查）；跨技能只按技能名路由
-   （如 `short-drama-review`），不链对方的文件。
-2. **知识与做法优先（硬门禁 vs 软门禁）**：新能力先写进 `SKILL.md` 工作流或 `references/`；
-   脚本遵循**软门禁原则**——只有 100% 确定性的机械/安全检查（ID 存在性与唯一性、本地文件路径与
-   符号链接安全、时长算术加总、下游必需字段、付费/外发确认令牌）设为硬阻断 `ERROR`
-   （对应 `structural_invariant`）；其余一切启发式检查、跨语种提示词名称提醒、语义保真或正文锁词
-   核查一律做成**软门禁**（脚本输出 `WARNING` 提醒 Agent 重点复核而不粗暴报错，或交由
-   `short-drama-review` 按 `reviewed_invariant` 结合上下文审定），不把创作判断写成规则代码。
-3. **规则分级**：每条规范归入 `structural_invariant`（100% 确定性硬门禁，脚本阻断） /
-   `reviewed_invariant`（需结合上下文与语义审定的内容底线，由审稿或脚本软 `WARNING` 提醒把关） /
-   `craft_default` / `taste_option`；不得把统一的字数、比例、数量配方设为质量门槛。
-4. **所有权与审查分离**：每个产物只有一个负责技能；修订不能冒充审查 verdict，自检要如实标注。
-5. **来源边界**：不得提交非公开项目内容、内部标识、私有网址、供应商任务或媒体文件，
-   示例一律合成改写；私有词表、扫描命中和私有来源指纹不得提交或写入公共日志。
-6. **测试证明行为，不钉死文案**：不得新增只断言文档或源码包含/不包含某个字符串的测试。
-7. **Python 下限 3.9**：`skills/*/scripts/*.py` 不得使用高于下限的标准库 API；下限同时写在
-   各脚本的 `MINIMUM_PYTHON` 与两份 README，测试核对三处一致。
-8. **创作台**：只用 Python 标准库服务端与原生 HTML/CSS/JS，不加依赖；仅回环访问、Host/Origin
-   校验、路径约束、拒绝符号链接、原子保存与并发编辑保护都不得去掉；不把项目 HTML 注入 DOM；
-   每个 server action 要有单元与 HTTP 测试。
-
-## 验证
-
-每次改动后必跑：
-
-```bash
+```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 ruff check --no-cache .
 python3 tools/sync_shared.py --check
 ```
 
-- 改了 `skills/*/scripts/` 时，按 CONTRIBUTING.md「Python 版本下限」在 3.9 解释器上再跑一次；
-  改了 `src/_shared/` 需先跑 `python3 tools/sync_shared.py --write` 再校验。
-- CI（`.github/workflows/ci.yml`）按改动路径门控并统一汇总至 `ci-gate`：纯文档 PR 走快速
-  `docs-checks` 契约检查；代码 PR 与 `main` 推送另跑 Python 3.9/3.14 测试矩阵（含
-  `FFMPEG_REQUIRED=1` fail-closed 媒体测试）、按 `pyproject.toml` 配置的固定版本 `ruff` 与
-  覆盖 Python 3.9 下限及 3.10+ 的严格 `mypy`、Remotion TypeScript 类型检查
-  （`tests/remotion-typecheck/`）、Dashboard 真实浏览器回归（`tests.test_dashboard_browser`，
-  需 Playwright）和 Windows 回归。
-- 发布候选另跑 `python3 -m unittest tests.test_workflow_evaluation`，并按
-  [evaluations/README.md](evaluations/README.md) 在固定提交上人工实跑一次。
-- 受保护发布检查（仓库外私有词表、fail-closed）见 CONTRIBUTING.md；普通开发不能声称已做过。
+Khi sửa mã dùng chung, chạy `python3 tools/sync_shared.py --write` trước. Khi sửa script dùng cho người sáng tác, chạy lại trên Python 3.9 theo [hướng dẫn đóng góp](CONTRIBUTING.md). CI phân loại thay đổi theo đường dẫn, gom kết quả vào `ci-gate`; nhánh kiểm tra mã chạy Python 3.9 và 3.14, media với `FFMPEG_REQUIRED=1`, Ruff/mypy, TypeScript, Chromium/Playwright và hồi quy Windows. Ứng viên phát hành cần chạy `python3 -m unittest tests.test_workflow_evaluation` và làm một lượt thủ công trên commit cố định theo [hướng dẫn đánh giá](evaluations/README.md). Cổng phát hành dùng danh sách từ riêng nằm ngoài kho. Chỉ ghi nhận đã qua cổng khi thực sự chạy bộ kiểm tra riêng.
 
-## 版本与发布
+## Phiên bản và ghi chú quyết định
 
-- 版本号遵循语义化版本，只写在根目录 `VERSION`（`.release/policy.json` 的 `versionFiles`
-  唯一一项）。ClawHub 各技能的版本在 `.clawhub/publish.json` 单独维护，何时更新见
-  `.clawhub/README.md`。
-- `CHANGELOG.md`：待发布改动写进 `## [Unreleased]`；版本节为 `## [X.Y.Z] - YYYY-MM-DD`，
-  小节只用 `Added` / `Changed` / `Deprecated` / `Removed` / `Fixed` / `Security`，正文中文；
-  底部每个版本一行 compare 链接；历史小节不回头改写。归类判据见 CONTRIBUTING.md「更新日志」。
-- 发版走 PR：`release: vX.Y.Z — 主题`，改 `VERSION` 与 CHANGELOG；合并后在 main 上打
-  `vX.Y.Z` tag，由 `.github/workflows/release.yml` 建 Source release 并交接 ClawHub。
-  打 tag 是单独的发布操作，只在维护者明确要求时做。
-- 提交信息沿用 `feat(edit): …`、`fix: …`、`docs(readme): …` 的格式，描述用中文，说明
-  哪个技能的哪类知识或确定性工作变了。
-
-## 重要改动必须留笔记
-
-决策笔记放在 `.agents/notes/{proposed,implemented,rejected}/{feature,bug-fix,simplification,architecture,process,testing}/yyyy-mm-dd-topic.md`，沿用 DeepSeek Harness 的 agent-notes 约定（方法见 <https://github.com/czm15053/write-notes-like-deepseek>）。正文中文，小节标题保留英文。
-
-1. 非平凡改动（改了行为、架构、跨文件或跨 skill 契约、流程与工具链、测试策略、落盘格式）动手前，先在 `.agents/notes/` 里搜同主题旧笔记：有归属就地更新事实；没有就先写 `proposed/`，落地时随同代码改动在同一次提交里转 `implemented/`。纯机械改动（排版、改名、版本号、不改行为的补丁、常规 CRUD）直接提交，不写。
-2. 笔记开头是 `# Agent Note: <标题>`、空行、`Status: <状态>`。每篇必有 `## Problem`、`## Decision`（现在时，只写已落地事实）或 `## Proposal`、`## Alternatives considered`（每个被否方案先写它最强的理由再写为何不用，没考虑过的不要编）、`## Consequences`（收益和代价都写）。
-3. 禁止把一篇笔记改写成相反的决定：事实（路径、名字、默认值）就地改；决定翻转就另开一篇并互链。
-4. 不建 `INDEX.md`，目录位置就是状态；检索用 `rg --hidden .agents/notes/`。
+- Áp dụng phiên bản ngữ nghĩa. `VERSION` là nguồn duy nhất cho phiên bản kho. Từng kỹ năng trong danh mục ClawHub có phiên bản phân phối riêng tại `.clawhub/publish.json`.
+- Thay đổi chờ phát hành nằm trong `## [Unreleased]` của `CHANGELOG.md`. Mục phát hành dùng `## [X.Y.Z] - YYYY-MM-DD`. Các nhóm là `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. Theo quy ước lịch sử của dự án, ghi nội dung nhật ký và mô tả commit bằng tiếng Trung. Bổ sung đường dẫn so sánh cho từng phiên bản và giữ nguyên phần lịch sử.
+- Phát hành qua PR đặt tên `release: vX.Y.Z — chủ đề`. Đổi `VERSION` và nhật ký trong PR. Chỉ tạo tag `vX.Y.Z` trên main khi người duy trì yêu cầu rõ. Commit dùng kiểu `feat(edit): …`, `fix: …`, `docs(readme): …`.
+- Trước khi đổi hành vi, kiến trúc, hợp đồng liên tệp, định dạng lưu, kiểm thử hoặc công cụ, tìm ghi chú bằng `rg --hidden .agents/notes/`. Cập nhật sự kiện trong ghi chú hiện có nếu cùng quyết định. Với quyết định mới, tạo ghi chú trong `proposed/` rồi chuyển sang `implemented/` cùng thay đổi. Nếu đảo ngược một quyết định, lập ghi chú mới và liên kết hai chiều. Chỉnh sửa cơ học thông thường không cần ghi chú.
+- Lưu theo `.agents/notes/{proposed,implemented,rejected}/{feature,bug-fix,simplification,architecture,process,testing}/yyyy-mm-dd-topic.md`. Tiêu đề bắt đầu bằng `# Agent Note: …`, sau dòng trống là `Status: …`. Giữ các đề mục `Problem`, `Decision` hoặc `Proposal`, `Alternatives considered` và `Consequences` bằng tiếng Anh, nội dung bằng tiếng Trung theo quy ước của kho. Mô tả đúng quyết định đã thực hiện, lợi ích lẫn chi phí. Ghi lý do thực tế cho những phương án đã cân nhắc. Tìm ghi chú theo cây thư mục. [Phương pháp ghi chép gốc](https://github.com/czm15053/write-notes-like-deepseek)

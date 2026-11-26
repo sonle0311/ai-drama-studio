@@ -2,10 +2,10 @@
 
 Exercises all active creator-Markdown scripts against a single episode carrying
 HTML comments outside code fences, emphasized bullet field keys, trailing and
-interleaved non-entry ``## `` headings, compact/``内外`` scene headings, clock
+interleaved non-entry ``## `` headings, compact/``Nội/Ngoại`` scene headings, clock
 action prefixes, multi-word Latin ``[VO]`` speakers, unitless shot durations,
-and quoted scene IDs inside ``来源``. Also verifies that every rule ID and tier
-referenced across skills resolves consistently to ``stage-contract.md``.
+and quoted scene IDs inside ``Nguồn``. Also verifies that every rule ID and tier
+referenced across skills resolves consistently to ``trach-nhiem-va-quy-tac.md``.
 """
 
 from __future__ import annotations
@@ -58,241 +58,241 @@ SCREENPLAY_MD = """\
 # EP001 · 夜班读数
 
 <!--
-## EP001-SC999 内 · 假场次 · 夜
-幽灵：这段注释里的假场次与假台词绝不能进入任何解析器。
+## EP001-SC999 Nội · 假Cảnh · Đêm
+幽灵：这段注释里的假Cảnh与假Lời thoại绝不能进入任何解析器。
 -->
 
-人物：许棠、Dr. Lin
+Nhân vật：许棠、Dr. Lin
 
-## EP001-SC001 内·监控室·夜
+## EP001-SC001 Nội·监控室·Đêm
 
 12:00，操作台指示灯忽然熄灭。
 
 许棠：是谁关了电闸？
 
-##  EP001-SC002 内外 · 走廊 · 夜
+##  EP001-SC002 Nội/Ngoại · 走廊 · Đêm
 
 冷白应急灯照亮半开放连廊，雨水打在北端玻璃防火门外。
 
 [VO] Dr. Lin (low voice)：记录第二次读数。
 
-## EP001-SC003 外·天台·夜
+## EP001-SC003 Ngoại·天台·Đêm
 
 狂风吹动天台铁门。
 """
 
 SETTINGS_MD = """\
-# EP001 视觉设定
+# EP001 Thiết kế hình ảnh
 
-- **制作形态**：写实竖屏短剧，9:16。
-- **时代背景**：当下（2020 年代）；设备：液晶监视器；制服：深灰工装夹克；照明：冷白应急灯。
+- **Hình thức sản xuất**：写实Khung dọcPhim ngắn，9:16。
+- **Bối cảnh thời đại**：当下（2020 年代）；设备：液晶监视器；制服：深灰工装夹克；照明：冷白应急灯。
 
 <!--
-## 人物 · 幽灵
-- 外观特征：绝不该被解析出来的注释人物。
+## Nhân vật · 幽灵
+- Đặc điểm ngoại hình：绝不该被解析出来的注释Nhân vật。
 -->
 
-## 人物 · 许棠
+## Nhân vật · 许棠
 
 - 26 岁东亚女性，行事干脆。
-- **外观特征**：齐耳短黑发、深灰工装夹克。
-- **提示词名称**：Xutang
-- **角色声线**：冷清女中音；不允许娇嗔气声
-- **连戏锁**：LOCK-XUTANG-JACKET《许棠深灰工装》（镜头：SHOT-EP001-001；图片提示词项：IMG-XUTANG-SHEET）· 锁定词：charcoal utility jacket
+- **Đặc điểm ngoại hình**：齐耳短黑发、深灰工装夹克。
+- **Tên dùng trong prompt**：Xutang
+- **Chất giọng nhân vật**：冷清女中音；不允许娇嗔气声
+- **Khóa liên tục**：LOCK-XUTANG-JACKET《许棠深灰工装》（Cú máy：SHOT-EP001-001；Mục prompt ảnh：IMG-XUTANG-SHEET）· Cụm từ cố định：charcoal utility jacket
 
-## 人物 · Dr. Lin
+## Nhân vật · Dr. Lin
 
-- 42 岁男性研究员（本集仅画外音）。
-- **外观特征**：银边眼镜、白大褂。
-- **提示词名称**：无
-* *角色声线*: 沉稳低男中音；不允许激昂喊叫
+- 42 岁男性研究员（Tập này仅Thuyết minh ngoài hình）。
+- **Đặc điểm ngoại hình**：银边眼镜、白大褂。
+- **Tên dùng trong prompt**：Không
+* *Chất giọng nhân vật*: 沉稳低男中音；不允许激昂喊叫
 
-## 地点 · 监控室
+## Bối cảnh · 监控室
 
 - 紧凑监控隔间，一排液晶监视器。
-- **外观特征**：黑色操作台、液晶监视器阵列、冷蓝余光。
+- **Đặc điểm ngoại hình**：黑色操作台、液晶监视器阵列、冷蓝余光。
 
-## 地点 · 走廊
+## Bối cảnh · 走廊
 
-- 半开放连廊，一侧通向室外雨夜。
-- **外观特征**：水泥墙面、头顶冷白应急灯、玻璃防火门。
+- 半开放连廊，一侧通向室外Đêm mưa。
+- **Đặc điểm ngoại hình**：水泥墙面、头顶冷白应急灯、玻璃防火门。
 
-## 备注
+## Ghi chú thêm
 
-- **外观特征**：本段属于自由备注章节，不应并入「走廊」设定条目。
+- **Đặc điểm ngoại hình**：本段属于自由Ghi chú thêmChương truyện，不应并入「走廊」Thiết kế条目。
 """
 
 IMAGE_PROMPTS_MD = """\
-# EP001 图片提示词
+# EP001 Prompt ảnh
 
 <!--
-## IMG-DECOY · 假设定板
-- 参考：REF-BROKEN
+## IMG-DECOY · 假Thiết kế板
+- Tham chiếu：REF-BROKEN
 -->
 
-## IMG-XUTANG-SHEET · 许棠角色板
+## IMG-XUTANG-SHEET · 许棠Vai diễn板
 
-- **用途**：固定许棠五官脸型与深灰工装夹克。
-- **参考**：无外部参考；三视图保持同一脸型与服装细节。
+- **Vai trò**：Cố định许棠五官脸型与深灰工装夹克。
+- **Tham chiếu**：Không có tham chiếu ngoài；三视图保持同一脸型与Trang phụcChi tiết。
 
-### 可复制提示词
+### Prompt có thể sao chép
 > 9:16 character turnaround sheet of Xutang, a 26-year-old East Asian woman with chin-length short black hair wearing a charcoal utility jacket, front and side views on neutral grey backdrop, no text.
 
-## 导出说明
+## 导出Ghi chú
 
-> 本段导出说明属于独立二级标题，不应拼入 IMG-XUTANG-SHEET 的可复制提示词。
+> 本段导出Ghi chú属于Độc lập二级Tiêu đề，不应拼入 IMG-XUTANG-SHEET 的Prompt có thể sao chép。
 """
 
 STORYBOARD_MD = """\
-# EP001 分镜
+# EP001 Phân cảnh
 
-- **未拍场次**：EP001-SC003（理由：顺延至下集冷开场）
+- **Cảnh không quay**：EP001-SC003（Lý do：顺延至下集冷开场）
 
 <!--
-## SHOT-EP001-999 · 假镜头
-- 时长：99s
+## SHOT-EP001-999 · 假Cú máy
+- Thời lượng：99s
 -->
 
-## 场景站位 · EP001-SC001 · 监控室
+## Bố trí cảnh · EP001-SC001 · 监控室
 
 - **方位约定**：黑色操作台在北侧，隔间门在南侧。
-- **人物落位**：许棠站操作台前朝北。
+- **Nhân vật落位**：许棠站操作台前朝北。
 
 ## SHOT-EP001-001 · 电闸熄灭
 
-- **来源**：EP001-SC001「12:00，操作台指示灯忽然熄灭。许棠：是谁关了电闸？屏幕闪过 EP001-SC003」
-- **时长**：4
-- **景别**：近景
-- **运镜**：固定
-- **出场设定**：《视觉设定.md》·人物「许棠」（控制：外貌、服装）；《视觉设定.md》·地点「监控室」（控制：空间布局、光线）
-- **输入参考图**：无（文生首帧）。
-- **画面与动作**：操作台指示灯骤灭，许棠抬头追问“是谁关了电闸？”。
+- **Nguồn**：EP001-SC001「12:00，操作台指示灯忽然熄灭。许棠：是谁关了电闸？屏幕闪过 EP001-SC003」
+- **Thời lượng**：4
+- **Cỡ cảnh**：Cận cảnh
+- **Chuyển động máy**：Cố định
+- **Thiết kế xuất hiện**：《Thiết kế hình ảnh.md》·Nhân vật「许棠」（Chi phối：Ngoại hình、Trang phục）；《Thiết kế hình ảnh.md》·Bối cảnh「监控室」（Chi phối：Bố trí không gian、Ánh sáng）
+- **Ảnh tham chiếu đầu vào**：Không（文生Khung đầu）。
+- **Hình ảnh与Hành động**：操作台指示灯骤灭，许棠抬头追问“是谁关了电闸？”。
 
-### 首帧提示词
+### Prompt khung đầu
 > 9:16 medium close-up of Xutang in a charcoal utility jacket standing before a black control console with dark LCD monitors in a compact control room, cold blue residual glow on her face, no text.
 
-## 场景站位 · EP001-SC002 · 走廊
+## Bố trí cảnh · EP001-SC002 · 走廊
 
 - **方位约定**：连廊南北向延伸，玻璃防火门在北端。
-- **人物落位**：空镜无人物入画。
+- **Nhân vật落位**：空镜无Nhân vậtTrong hình。
 
 ## SHOT-EP001-002 · 走廊读数
 
-- **来源**：EP001-SC002「[VO] Dr. Lin (low voice)：记录第二次读数。」
-- **时长**：3
-- **景别**：中景
-- **运镜**：缓慢前推
-- **出场设定**：《视觉设定.md》·地点「走廊」（控制：空间布局、应急灯光）
-- **输入参考图**：无（文生首帧）。
-- **画面与动作**：冷白应急灯照亮空荡连廊，画外传来 Dr. Lin 的记录声。
+- **Nguồn**：EP001-SC002「[VO] Dr. Lin (low voice)：记录第二次读数。」
+- **Thời lượng**：3
+- **Cỡ cảnh**：Trung cảnh
+- **Chuyển động máy**：缓慢前推
+- **Thiết kế xuất hiện**：《Thiết kế hình ảnh.md》·Bối cảnh「走廊」（Chi phối：Bố trí không gian、应急灯光）
+- **Ảnh tham chiếu đầu vào**：Không（文生Khung đầu）。
+- **Hình ảnh与Hành động**：冷白应急灯照亮空荡连廊，Ngoài hình传来 Dr. Lin 的记录声。
 
-### 首帧提示词
+### Prompt khung đầu
 > 9:16 medium shot down a semi-open concrete corridor lit by cold-white overhead emergency light toward a glass fire door against rain outside, no people, no text.
 """
 
 VIDEO_PROMPTS_MD = """\
-# EP001 视频提示词
+# EP001 Prompt video
 
 <!--
 ## MOTION-EP001-999 · 假动态
-- 分镜：SHOT-EP001-999
-- 时长：99
+- Phân cảnh：SHOT-EP001-999
+- Thời lượng：99
 -->
 
 ## MOTION-EP001-001 · 电闸熄灭
 
-- **分镜**：SHOT-EP001-001
-- **时长**：4
-- **生成方式**：文生视频
-- **输入参考图**：无（文生视频）。
-- **开场画面**：Xutang in a charcoal utility jacket stands before a black control console with LCD monitors in a dark control room.
-- **起始帧**：指示灯刚灭，许棠扶住黑色操作台。
-- **动作过程**：指示灯熄灭 → 许棠猛抬头环顾并低声发问
-- **终点**：许棠目光停在门边暗处。
+- **Phân cảnh**：SHOT-EP001-001
+- **Thời lượng**：4
+- **Cách tạo**：Văn bản thành video
+- **Ảnh tham chiếu đầu vào**：Không（Văn bản thành video）。
+- **Hình ảnh mở đầu**：Xutang in a charcoal utility jacket stands before a black control console with LCD monitors in a dark control room.
+- **Khung hình đầu**：指示灯刚灭，许棠扶住黑色操作台。
+- **Diễn biến hành động**：指示灯熄灭 → 许棠猛抬头环顾并低声发问
+- **Điểm cuối**：许棠目光停在门边暗处。
 
-### 可复制提示词
+### Prompt có thể sao chép
 > Xutang in a charcoal utility jacket stands before a black control console with LCD monitors in a dark control room. Indicator lights go dark; she looks up sharply and asks in Chinese, “是谁关了电闸？”. Static camera. No subtitles, no text.
 
 ## MOTION-EP001-002 · 走廊读数
 
 <!--
 ## MOTION-EP001-002 · 旧版草稿
-- 输入参考图：REF-BROKEN
+- Ảnh tham chiếu đầu vào：REF-BROKEN
 -->
-- **分镜**：SHOT-EP001-002
-- **时长**：3
-- **生成方式**：文生视频
-* *输入参考图*: 无（文生视频）。
-- **开场画面**：Empty semi-open concrete corridor lit by cold-white overhead emergency light with a glass fire door ahead.
-- **起始帧**：冷白应急灯亮着，半开放连廊空无一人。
-- **动作过程**：镜头沿走廊缓慢前推 → 画外男声沉稳播报读数
-- **终点**：镜头逼近北端玻璃防火门。
+- **Phân cảnh**：SHOT-EP001-002
+- **Thời lượng**：3
+- **Cách tạo**：Văn bản thành video
+* *Ảnh tham chiếu đầu vào*: Không（Văn bản thành video）。
+- **Hình ảnh mở đầu**：Empty semi-open concrete corridor lit by cold-white overhead emergency light with a glass fire door ahead.
+- **Khung hình đầu**：冷白应急灯亮着，半开放连廊空无一人。
+- **Diễn biến hành động**：Cú máy沿走廊缓慢前推 → Ngoài hình男声沉稳播报读数
+- **Điểm cuối**：Cú máy逼近北端玻璃防火门。
 
-### 可复制提示词
+### Prompt có thể sao chép
 > Empty semi-open concrete corridor lit by cold-white overhead emergency light with a glass fire door ahead. Slow push-in along the corridor while an off-screen calm male voice-over says in Chinese, “记录第二次读数。”. No subtitles, no text.
 
-## 生产批次备注
+## 生产批次Ghi chú thêm
 
-> 本段批次备注属于独立二级标题，不应拼入 MOTION-EP001-002 的可复制提示词。
+> 本段批次Ghi chú thêm属于Độc lập二级Tiêu đề，不应拼入 MOTION-EP001-002 的Prompt có thể sao chép。
 """
 
 CUT_LIST_MD = """\
-# EP001 剪辑单
+# EP001 Danh sách dựng
 
-- **成片目标时长**：7.00 秒
-- **交付响度**：-14 LUFS
-- **画幅与帧率**：1080×1920 30fps
-- **颗粒**：2
-- **接镜匹配**：开
+- **Thời lượng phim mục tiêu**：7.00 giây
+- **Độ lớn âm thanh bàn giao**：-14 LUFS
+- **Tỷ lệ khung và tốc độ khung**：1080×1920 30fps
+- **Hạt phim**：2
+- **Khớp nối cảnh**：开
 
 <!--
-## CUT-EP001-999 · 假剪辑段
-- 来源：MOTION-EP001-999 · 剧集/EP001/制作成果/ghost.mp4
-- 入点：0.00
-- 出点：99.00
-- 时长：99.00
+## CUT-EP001-999 · 假Dựng phimđoạn
+- Nguồn：MOTION-EP001-999 · Tập phim/EP001/Kết quả sản xuất/ghost.mp4
+- Điểm vào：0.00
+- Điểm ra：99.00
+- Thời lượng：99.00
 -->
 
 ## CUT-EP001-001 · 电闸熄灭
 
-- **来源**：MOTION-EP001-001 · 剧集/EP001/制作成果/shot-001.mp4
-- **入点**：0.00
-- **出点**：4.00
-- **时长**：4.00
-- **字幕**：是谁关了电闸？
+- **Nguồn**：MOTION-EP001-001 · Tập phim/EP001/Kết quả sản xuất/shot-001.mp4
+- **Điểm vào**：0.00
+- **Điểm ra**：4.00
+- **Thời lượng**：4.00
+- **Phụ đề**：是谁关了电闸？
 
 ## CUT-EP001-002 · 走廊读数
 
-- **来源**：MOTION-EP001-002 · 剧集/EP001/制作成果/shot-002.mp4
-- **入点**：0.00
-- **出点**：3.00
-- **时长**：3.00
-- **字幕**：记录第二次读数。
+- **Nguồn**：MOTION-EP001-002 · Tập phim/EP001/Kết quả sản xuất/shot-002.mp4
+- **Điểm vào**：0.00
+- **Điểm ra**：3.00
+- **Thời lượng**：3.00
+- **Phụ đề**：记录第二次读数。
 
-## 导出备注
+## 导出Ghi chú thêm
 
-- **时长**：999.00
+- **Thời lượng**：999.00
 """
 
 REVIEW_MD = """\
-# EP001 审查报告
+# EP001 Thẩm định报告
 
-- **结论**：PROVISIONAL
-- **范围**：分镜与提示词联审
+- **Kết luận**：PROVISIONAL
+- **Phạm vi**：Phân cảnh与Prompt联审
 
 <!--
 ## blocker · REV-EP001-999 · 假阻断项
-- 修改要求：注释里的假条目不应进入审查结果
+- Yêu cầu chỉnh sửa：注释里的假条目不应进入Thẩm địnhKết quả
 -->
 
-## major · REV-EP001-001 · 走廊尾帧光比待实拍复核
+## major · REV-EP001-001 · 走廊Khung cuối光比待Quay người thật复核
 
 - **规则**：SHT-10
-- **位置**：分镜.md · SHOT-EP001-002
-- **证据**：前推终点靠近玻璃防火门时需确认雨夜反光不遮挡门框细节。
-- **修改要求**：补齐走廊尾帧光比核验
+- **Vị trí**：Phân cảnh.md · SHOT-EP001-002
+- **Bằng chứng**：前推Điểm cuối靠近玻璃防火门时需确认Đêm mưa反光不遮挡门框Chi tiết。
+- **Yêu cầu chỉnh sửa**：补齐走廊Khung cuối光比核验
 
-## 被删的强钩子
+## Điểm thu hút đã lược bỏ
 
 - 原稿集尾天台铁门硬断（EP001-SC003）已顺延至 EP002 冷开场。
 """
@@ -314,21 +314,21 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
             ),
             encoding="utf-8",
         )
-        self.episode = self.project / "剧集/EP001"
+        self.episode = self.project / "Tập phim/EP001"
         self.episode.mkdir(parents=True)
-        (self.episode / "剧本.md").write_text(SCREENPLAY_MD, encoding="utf-8")
-        (self.episode / "视觉设定.md").write_text(SETTINGS_MD, encoding="utf-8")
-        (self.episode / "图片提示词.md").write_text(IMAGE_PROMPTS_MD, encoding="utf-8")
-        (self.episode / "分镜.md").write_text(STORYBOARD_MD, encoding="utf-8")
-        (self.episode / "视频提示词.md").write_text(VIDEO_PROMPTS_MD, encoding="utf-8")
-        (self.episode / "剪辑单.md").write_text(CUT_LIST_MD, encoding="utf-8")
-        media_dir = self.episode / "制作成果"
+        (self.episode / "Kịch bản.md").write_text(SCREENPLAY_MD, encoding="utf-8")
+        (self.episode / "Thiết kế hình ảnh.md").write_text(SETTINGS_MD, encoding="utf-8")
+        (self.episode / "Prompt ảnh.md").write_text(IMAGE_PROMPTS_MD, encoding="utf-8")
+        (self.episode / "Phân cảnh.md").write_text(STORYBOARD_MD, encoding="utf-8")
+        (self.episode / "Prompt video.md").write_text(VIDEO_PROMPTS_MD, encoding="utf-8")
+        (self.episode / "Danh sách dựng.md").write_text(CUT_LIST_MD, encoding="utf-8")
+        media_dir = self.episode / "Kết quả sản xuất"
         media_dir.mkdir()
         (media_dir / "shot-001.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
         (media_dir / "shot-002.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
-        review_dir = self.project / "审查"
+        review_dir = self.project / "Thẩm định"
         review_dir.mkdir()
-        (review_dir / "EP001-审查.md").write_text(REVIEW_MD, encoding="utf-8")
+        (review_dir / "EP001-Thẩm định.md").write_text(REVIEW_MD, encoding="utf-8")
 
     def tearDown(self) -> None:
         self._tmpdir.cleanup()
@@ -350,7 +350,7 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
             view_scene_ids,
             ["EP001-SC001", "EP001-SC002", "EP001-SC003"],
         )
-        self.assertEqual(view_sp["scenes"][1]["space"], "内外")
+        self.assertEqual(view_sp["scenes"][1]["space"], "Nội/Ngoại")
         view_dialogue = [
             (block["who"], block.get("tag") or "on_camera")
             for scene in view_sp["scenes"]
@@ -401,16 +401,16 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
         self.assertEqual(
             setting_names,
             [
-                ("人物", "许棠"),
-                ("人物", "Dr. Lin"),
-                ("地点", "监控室"),
-                ("地点", "走廊"),
+                ("Nhân vật", "许棠"),
+                ("Nhân vật", "Dr. Lin"),
+                ("Bối cảnh", "监控室"),
+                ("Bối cảnh", "走廊"),
             ],
         )
         corridor = next(
             item for item in view_settings["items"] if item["name"] == "走廊"
         )
-        self.assertNotIn("自由备注章节", json.dumps(corridor, ensure_ascii=False))
+        self.assertNotIn("自由Ghi chú thêmChương truyện", json.dumps(corridor, ensure_ascii=False))
         xutang = next(
             item for item in view_settings["items"] if item["name"] == "许棠"
         )
@@ -432,21 +432,21 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
         # 4. Prompt copyable blocks exclude trailing non-entry ## sections in both views and production_tool.
         img_prompt, img_bindings = production_tool._extract_markdown_source_defaults(
             self.project,
-            source="剧集/EP001/图片提示词.md",
+            source="Tập phim/EP001/Prompt ảnh.md",
             source_entry="IMG-XUTANG-SHEET",
         )
         self.assertEqual(img_bindings, [])
         self.assertIn("charcoal utility jacket", img_prompt)
-        self.assertNotIn("导出说明", img_prompt)
+        self.assertNotIn("导出Ghi chú", img_prompt)
 
         vid_prompt, vid_bindings = production_tool._extract_markdown_source_defaults(
             self.project,
-            source="剧集/EP001/视频提示词.md",
+            source="Tập phim/EP001/Prompt video.md",
             source_entry="MOTION-EP001-002",
         )
         self.assertEqual(vid_bindings, [])
         self.assertIn("记录第二次读数", vid_prompt)
-        self.assertNotIn("批次备注", vid_prompt)
+        self.assertNotIn("批次Ghi chú thêm", vid_prompt)
 
         view_imgs = creator_views.parse_image_prompts(IMAGE_PROMPTS_MD)
         self.assertEqual([item["id"] for item in view_imgs], ["IMG-XUTANG-SHEET"])
@@ -460,7 +460,7 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
         self.assertEqual(view_vids[1]["prompt"], vid_prompt)
 
         # 5. Cut list and quote-stripped scene coverage align between edit_tool and creator_views.
-        delivery, cuts, unused = edit_tool.parse_cut_list(self.episode / "剪辑单.md")
+        delivery, cuts, unused = edit_tool.parse_cut_list(self.episode / "Danh sách dựng.md")
         self.assertEqual([cut.cut_id for cut in cuts], ["CUT-EP001-001", "CUT-EP001-002"])
         self.assertAlmostEqual(delivery.target_seconds or 0.0, 7.0)
         self.assertAlmostEqual(delivery.grain or 0.0, 2.0)
@@ -486,23 +486,23 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
         self.assertEqual(view_cuts["grain"], 2.0)
         self.assertTrue(view_cuts["shot_match"])
 
-        # 6. Review verdict PROVISIONAL, 修改要求, HTML comment stripping, and 被删的强钩子 align.
+        # 6. Review verdict PROVISIONAL, Yêu cầu chỉnh sửa, HTML comment stripping, and Điểm thu hút đã lược bỏ align.
         view_rev = creator_views.parse_review(REVIEW_MD)
-        self.assertEqual(view_rev["verdict"], "待补材料复核")
+        self.assertEqual(view_rev["verdict"], "Chờ bổ sung tư liệu")
         self.assertEqual(view_rev["verdictTone"], "warn")
         self.assertEqual(
             [item["id"] for item in view_rev["findings"]],
             ["REV-EP001-001"],
         )
-        self.assertEqual(view_rev["findings"][0]["fix"], "补齐走廊尾帧光比核验")
+        self.assertEqual(view_rev["findings"][0]["fix"], "补齐走廊Khung cuối光比核验")
         self.assertEqual(len(view_rev["deleted_hooks"]), 1)
         self.assertIn("EP001-SC003", view_rev["deleted_hooks"][0])
 
     def test_fenced_html_comments_stay_intact_across_comment_strippers(self) -> None:
         sample = (
-            "# 标题\n"
+            "# Tiêu đề\n"
             "<!--\n"
-            "## SHOT-EP001-999 · 注释镜头\n"
+            "## SHOT-EP001-999 · 注释Cú máy\n"
             "-->\n"
             "```markdown\n"
             "<!-- 代码围栏内的注释必须原样保留 -->\n"
@@ -529,10 +529,10 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
     def test_crlf_bom_cast_opus_group_and_inline_backtick_parity(self) -> None:
         # 1. Inline backtick `<!--` never swallows subsequent sections across all 4 strippers.
         backtick_sample = (
-            "# 标题\r\n"
-            "说明：请勿手写裸 `<!--` 起始符。\r\n"
-            "## SHOT-EP001-001 · 真镜头\r\n"
-            "- 时长：4s（含半拍停顿）\r\n"
+            "# Tiêu đề\r\n"
+            "Ghi chú：请勿手写裸 `<!--` Khởi đầu符。\r\n"
+            "## SHOT-EP001-001 · 真Cú máy\r\n"
+            "- Thời lượng：4s（含半拍停顿）\r\n"
         )
         for name, stripper in (
             ("creator_markdown_check", creator_check._strip_html_comments),
@@ -542,11 +542,11 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
             with self.subTest(script=name):
                 cleaned = stripper(backtick_sample)
                 self.assertIn("SHOT-EP001-001", cleaned)
-                self.assertIn("时长：4s", cleaned)
+                self.assertIn("Thời lượng：4s", cleaned)
 
         # 2. End-to-end CRLF + UTF-8 BOM + scene-head cast + known ASCII-colon speaker
-        #    + curly quotes in 来源 + .opus voice ref + GROUP-* across all 7 scripts.
-        voice_dir = self.project / "输入/声音"
+        #    + curly quotes in Nguồn + .opus voice ref + GROUP-* across all 7 scripts.
+        voice_dir = self.project / "Đầu vào/Âm thanh"
         voice_dir.mkdir(parents=True)
         opus_bytes = (
             b"OggS\x00\x02"
@@ -554,126 +554,126 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
             + b"\x01\x13OpusHead\x01\x02\x38\x01\x80\xbb\x00\x00\x00\x00\x00"
         )
         (voice_dir / "xutang.opus").write_bytes(opus_bytes)
-        (self.episode / "制作成果/group-01.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
+        (self.episode / "Kết quả sản xuất/group-01.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
 
         def to_bom_crlf(text: str) -> bytes:
             return ("\ufeff" + text.replace("\r\n", "\n").replace("\n", "\r\n")).encode("utf-8")
 
         screenplay_r4 = (
             "# EP001·夜班读数<!-- 场记尾注 -->\n\n"
-            "## EP001-SC001 内 · 监控室 · 夜\n"
-            "人物：许棠（女主、值班员）、Dr. Lin（顾问/研究员）。\n"
+            "## EP001-SC001 Nội · 监控室 · Đêm\n"
+            "Nhân vật：许棠（女主、值班员）、Dr. Lin（顾问/研究员）。\n"
             "许棠：是谁关了电闸？\n\n"
             "Dr. Lin: Hold the line.\n\n"
-            "## EP001-SC002 外 · 天台 · 夜\n\n"
+            "## EP001-SC002 Ngoại · 天台 · Đêm\n\n"
             "狂风吹动天台铁门。\n"
         )
         settings_r4 = (
-            "# EP001 视觉设定\n\n"
-            "- **制作形态**：写实竖屏短剧，9:16。\n"
-            "- **时代背景**：当下（2020 年代）；设备：液晶监视器；制服：深灰工装夹克；照明：冷白应急灯。\n\n"
-            "## 人物 · 许棠\n\n"
-            "- **外观特征**：齐耳短黑发、深灰工装夹克。\n"
-            "- **提示词名称**：Xutang\n"
-            "- **角色声线**：冷清女中音；不允许娇嗔气声\n"
-            "- **声音参考**：输入/声音/xutang.opus（用途：音色；控制：音色、音区；不得控制：情绪、录音混响；状态：创作者已说明）\n"
-            "- **连戏锁**：LOCK-XUTANG-JACKET《许棠深灰工装》（镜头：入画；图片提示词项：IMG-XUTANG-SHEET）· 锁定词：charcoal utility jacket\n\n"
-            "## 人物 · Dr. Lin\n\n"
-            "- **外观特征**：银边眼镜、白大褂。\n"
-            "- **提示词名称**：Dr. Lin\n"
-            "- **角色声线**：沉稳低男中音；不允许激昂喊叫\n\n"
-            "## 地点 · 监控室\n\n"
-            "- **外观特征**：黑色操作台、液晶监视器阵列、冷蓝余光。\n"
+            "# EP001 Thiết kế hình ảnh\n\n"
+            "- **Hình thức sản xuất**：写实Khung dọcPhim ngắn，9:16。\n"
+            "- **Bối cảnh thời đại**：当下（2020 年代）；设备：液晶监视器；制服：深灰工装夹克；照明：冷白应急灯。\n\n"
+            "## Nhân vật · 许棠\n\n"
+            "- **Đặc điểm ngoại hình**：齐耳短黑发、深灰工装夹克。\n"
+            "- **Tên dùng trong prompt**：Xutang\n"
+            "- **Chất giọng nhân vật**：冷清女中音；不允许娇嗔气声\n"
+            "- **Giọng tham chiếu**：Đầu vào/Âm thanh/xutang.opus（Vai trò：Âm sắc；Chi phối：Âm sắc、音区；Không được chi phối：Cảm xúc、录音混响；状态：创作者已Ghi chú）\n"
+            "- **Khóa liên tục**：LOCK-XUTANG-JACKET《许棠深灰工装》（Cú máy：Trong hình；Mục prompt ảnh：IMG-XUTANG-SHEET）· Cụm từ cố định：charcoal utility jacket\n\n"
+            "## Nhân vật · Dr. Lin\n\n"
+            "- **Đặc điểm ngoại hình**：银边眼镜、白大褂。\n"
+            "- **Tên dùng trong prompt**：Dr. Lin\n"
+            "- **Chất giọng nhân vật**：沉稳低男中音；不允许激昂喊叫\n\n"
+            "## Bối cảnh · 监控室\n\n"
+            "- **Đặc điểm ngoại hình**：黑色操作台、液晶监视器阵列、冷蓝余光。\n"
         )
         storyboard_r4 = (
-            "# EP001 分镜\n\n"
-            "- **未拍场次**：EP001-SC002（理由：顺延至下集冷开场）\n\n"
+            "# EP001 Phân cảnh\n\n"
+            "- **Cảnh không quay**：EP001-SC002（Lý do：顺延至下集冷开场）\n\n"
             "## SHOT-EP001-001 · 电闸熄灭\n\n"
-            "- **来源**：EP001-SC001 “许棠：是谁关了电闸？屏幕闪过 EP001-SC002”\n"
-            "- **时长**：4s（含半拍停顿）\n"
-            "- **景别**：近景\n"
-            "- **运镜**：固定\n"
-            "- **出场设定**：《视觉设定.md》·人物「许棠」（控制：外貌、服装）；《视觉设定.md》·地点「监控室」（控制：空间布局）\n"
-            "- **输入参考图**：无（文生首帧）。\n"
-            "- **画面与动作**：许棠抬头追问是谁关了电闸。\n\n"
-            "### 首帧提示词\n"
+            "- **Nguồn**：EP001-SC001 “许棠：是谁关了电闸？屏幕闪过 EP001-SC002”\n"
+            "- **Thời lượng**：4s（含半拍停顿）\n"
+            "- **Cỡ cảnh**：Cận cảnh\n"
+            "- **Chuyển động máy**：Cố định\n"
+            "- **Thiết kế xuất hiện**：《Thiết kế hình ảnh.md》·Nhân vật「许棠」（Chi phối：Ngoại hình、Trang phục）；《Thiết kế hình ảnh.md》·Bối cảnh「监控室」（Chi phối：Bố trí không gian）\n"
+            "- **Ảnh tham chiếu đầu vào**：Không（文生Khung đầu）。\n"
+            "- **Hình ảnh与Hành động**：许棠抬头追问是谁关了电闸。\n\n"
+            "### Prompt khung đầu\n"
             "> 9:16 medium close-up of Xutang in a charcoal utility jacket before dark LCD monitors in a compact control room, no text.\n\n"
             "## SHOT-EP001-002 · 顾问回应\n\n"
-            "- **来源**：EP001-SC001 “Dr. Lin: Hold the line.”\n"
-            "- **时长**：3s\n"
-            "- **景别**：近景\n"
-            "- **运镜**：缓慢前推\n"
-            "- **出场设定**：《视觉设定.md》·人物「Dr. Lin」（控制：外貌）；《视觉设定.md》·地点「监控室」（控制：空间布局）\n"
-            "- **输入参考图**：无（文生首帧）。\n"
-            "- **画面与动作**：Dr. Lin 沉声回应稳住阵脚。\n\n"
-            "### 首帧提示词\n"
+            "- **Nguồn**：EP001-SC001 “Dr. Lin: Hold the line.”\n"
+            "- **Thời lượng**：3s\n"
+            "- **Cỡ cảnh**：Cận cảnh\n"
+            "- **Chuyển động máy**：缓慢前推\n"
+            "- **Thiết kế xuất hiện**：《Thiết kế hình ảnh.md》·Nhân vật「Dr. Lin」（Chi phối：Ngoại hình）；《Thiết kế hình ảnh.md》·Bối cảnh「监控室」（Chi phối：Bố trí không gian）\n"
+            "- **Ảnh tham chiếu đầu vào**：Không（文生Khung đầu）。\n"
+            "- **Hình ảnh与Hành động**：Dr. Lin 沉声回应稳住阵脚。\n\n"
+            "### Prompt khung đầu\n"
             "> 9:16 medium close-up of Dr. Lin in silver-rimmed glasses and a white lab coat inside the dark control room, no text.\n"
         )
         video_r4 = (
-            "# EP001 视频提示词\n\n"
+            "# EP001 Prompt video\n\n"
             "## MOTION-EP001-001 · 电闸熄灭\n\n"
-            "- **分镜**：SHOT-EP001-001\n"
-            "- **时长**：4\n"
-            "- **生成方式**：文生视频\n"
-            "- **输入参考图**：无（文生视频）。\n"
-            "- **参考音频**：REF-VOICE-XT（顺序：1）· 输入/声音/xutang.opus《许棠音色》（用途：音色；角色：许棠；控制：音色、音区；不得控制：情绪、混响）\n"
-            "- **开场画面**：Xutang in a charcoal utility jacket stands before dark LCD monitors.\n"
-            "- **起始帧**：指示灯熄灭瞬间。\n"
-            "- **动作过程**：许棠抬头追问\n"
-            "- **终点**：许棠盯住门口。\n\n"
-            "### 可复制提示词\n"
+            "- **Phân cảnh**：SHOT-EP001-001\n"
+            "- **Thời lượng**：4\n"
+            "- **Cách tạo**：Văn bản thành video\n"
+            "- **Ảnh tham chiếu đầu vào**：Không（Văn bản thành video）。\n"
+            "- **Âm thanh tham chiếu**：REF-VOICE-XT（Thứ tự：1）· Đầu vào/Âm thanh/xutang.opus《许棠Âm sắc》（Vai trò：Âm sắc；Vai diễn：许棠；Chi phối：Âm sắc、音区；Không được chi phối：Cảm xúc、混响）\n"
+            "- **Hình ảnh mở đầu**：Xutang in a charcoal utility jacket stands before dark LCD monitors.\n"
+            "- **Khung hình đầu**：指示灯熄灭瞬间。\n"
+            "- **Diễn biến hành động**：许棠抬头追问\n"
+            "- **Điểm cuối**：许棠盯住门口。\n\n"
+            "### Prompt có thể sao chép\n"
             "> Xutang in a charcoal utility jacket stands before dark LCD monitors in the control room and asks in Chinese, “是谁关了电闸？”. Static camera, no text.\n\n"
             "## MOTION-EP001-002 · 顾问回应\n\n"
-            "- **分镜**：SHOT-EP001-002\n"
-            "- **时长**：3\n"
-            "- **生成方式**：文生视频\n"
-            "- **输入参考图**：无（文生视频）。\n"
-            "- **开场画面**：Dr. Lin in silver-rimmed glasses stands beside the console.\n"
-            "- **起始帧**：Dr. Lin 抬手示意。\n"
-            "- **动作过程**：沉声开口回应\n"
-            "- **终点**：目光落在屏幕。\n\n"
-            "### 可复制提示词\n"
+            "- **Phân cảnh**：SHOT-EP001-002\n"
+            "- **Thời lượng**：3\n"
+            "- **Cách tạo**：Văn bản thành video\n"
+            "- **Ảnh tham chiếu đầu vào**：Không（Văn bản thành video）。\n"
+            "- **Hình ảnh mở đầu**：Dr. Lin in silver-rimmed glasses stands beside the console.\n"
+            "- **Khung hình đầu**：Dr. Lin 抬手示意。\n"
+            "- **Diễn biến hành động**：沉声开口回应\n"
+            "- **Điểm cuối**：目光落在屏幕。\n\n"
+            "### Prompt có thể sao chép\n"
             "> Dr. Lin in silver-rimmed glasses and a white lab coat stands in the dark control room and says in English, “Hold the line.”. Slow push-in, no text.\n\n"
             "## GROUP-EP001-01 · 监控室问答连拍\n\n"
-            "- **成员**：MOTION-EP001-001、MOTION-EP001-002\n"
-            "- **时长**：7s\n"
-            "- **参考音频**：REF-VOICE-XT（顺序：1）· 输入/声音/xutang.opus《许棠音色》（用途：音色；角色：许棠；控制：音色、音区；不得控制：情绪、混响）\n"
-            "- **理由**：同场紧邻对白一气呵成。\n\n"
-            "### 可复制提示词\n"
+            "- **Thành viên**：MOTION-EP001-001、MOTION-EP001-002\n"
+            "- **Thời lượng**：7s\n"
+            "- **Âm thanh tham chiếu**：REF-VOICE-XT（Thứ tự：1）· Đầu vào/Âm thanh/xutang.opus《许棠Âm sắc》（Vai trò：Âm sắc；Vai diễn：许棠；Chi phối：Âm sắc、音区；Không được chi phối：Cảm xúc、混响）\n"
+            "- **Lý do**：同场紧邻Đối thoại一气呵成。\n\n"
+            "### Prompt có thể sao chép\n"
             "> Shot 1 (0-4s): Xutang in a charcoal utility jacket before dark LCD monitors asks in Chinese, “是谁关了电闸？”. Shot 2 (4-7s): Cut to Dr. Lin in silver-rimmed glasses in the same control room saying in English, “Hold the line.”. No text.\n"
         )
         cuts_r4 = (
-            "# EP001 剪辑单\n\n"
-            "- **成片目标时长**：7.00 秒\n"
-            "- **交付响度**：-14 LUFS\n"
-            "- **画幅与帧率**：1080×1920 30fps\n\n"
+            "# EP001 Danh sách dựng\n\n"
+            "- **Thời lượng phim mục tiêu**：7.00 giây\n"
+            "- **Độ lớn âm thanh bàn giao**：-14 LUFS\n"
+            "- **Tỷ lệ khung và tốc độ khung**：1080×1920 30fps\n\n"
             "## CUT-EP001-001 · 监控室问答连拍\n\n"
-            "- **来源**：GROUP-EP001-01 · 剧集/EP001/制作成果/group-01.mp4\n"
-            "- **入点**：0.00\n"
-            "- **出点**：7.00\n"
-            "- **时长**：7.00\n"
-            "- **字幕 1**：0.20-3.50 是谁关了电闸？\n"
-            "- **字幕 2**：4.10-6.80 Hold the line.\n"
+            "- **Nguồn**：GROUP-EP001-01 · Tập phim/EP001/Kết quả sản xuất/group-01.mp4\n"
+            "- **Điểm vào**：0.00\n"
+            "- **Điểm ra**：7.00\n"
+            "- **Thời lượng**：7.00\n"
+            "- **Phụ đề 1**：0.20-3.50 是谁关了电闸？\n"
+            "- **Phụ đề 2**：4.10-6.80 Hold the line.\n"
         )
 
-        (self.episode / "剧本.md").write_bytes(to_bom_crlf(screenplay_r4))
-        (self.episode / "视觉设定.md").write_bytes(to_bom_crlf(settings_r4))
-        (self.episode / "图片提示词.md").write_bytes(to_bom_crlf(IMAGE_PROMPTS_MD))
-        (self.episode / "分镜.md").write_bytes(to_bom_crlf(storyboard_r4))
-        (self.episode / "视频提示词.md").write_bytes(to_bom_crlf(video_r4))
-        (self.episode / "剪辑单.md").write_bytes(to_bom_crlf(cuts_r4))
+        (self.episode / "Kịch bản.md").write_bytes(to_bom_crlf(screenplay_r4))
+        (self.episode / "Thiết kế hình ảnh.md").write_bytes(to_bom_crlf(settings_r4))
+        (self.episode / "Prompt ảnh.md").write_bytes(to_bom_crlf(IMAGE_PROMPTS_MD))
+        (self.episode / "Phân cảnh.md").write_bytes(to_bom_crlf(storyboard_r4))
+        (self.episode / "Prompt video.md").write_bytes(to_bom_crlf(video_r4))
+        (self.episode / "Danh sách dựng.md").write_bytes(to_bom_crlf(cuts_r4))
 
         self.assertEqual(creator_check.validate_episode(self.episode, self.project), [])
 
         docs_map = {
             name: (self.episode / name).read_text(encoding="utf-8")
             for name in (
-                "剧本.md",
-                "视觉设定.md",
-                "分镜.md",
-                "图片提示词.md",
-                "视频提示词.md",
-                "剪辑单.md",
+                "Kịch bản.md",
+                "Thiết kế hình ảnh.md",
+                "Phân cảnh.md",
+                "Prompt ảnh.md",
+                "Prompt video.md",
+                "Danh sách dựng.md",
             )
         }
         ep_view = creator_views.read_episode("EP001", docs_map, None)
@@ -691,7 +691,7 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
         )
 
         de_blocks, de_meta = duration_estimate.parse_script_blocks(
-            (self.episode / "剧本.md").read_bytes()
+            (self.episode / "Kịch bản.md").read_bytes()
         )
         self.assertEqual(de_meta["review_status"], "clean")
         self.assertEqual(
@@ -701,7 +701,7 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
 
         grp_prompt, grp_bindings = production_tool._extract_markdown_source_defaults(
             self.project,
-            source="剧集/EP001/视频提示词.md",
+            source="Tập phim/EP001/Prompt video.md",
             source_entry="GROUP-EP001-01",
         )
         self.assertIn("Hold the line.", grp_prompt)
@@ -709,7 +709,7 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
         self.assertEqual(grp_bindings[0]["role"], production_tool.AUDIO_REFERENCE_ROLE)
         self.assertTrue(grp_bindings[0]["path"].endswith("xutang.opus"))
 
-        delivery, cuts, unused = edit_tool.parse_cut_list(self.episode / "剪辑单.md")
+        delivery, cuts, unused = edit_tool.parse_cut_list(self.episode / "Danh sách dựng.md")
         self.assertEqual(
             edit_tool.check_cuts(
                 self.episode,
@@ -727,18 +727,18 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
     ) -> None:
         doc = (
             "## SHOT-EP001-001 · 开场\n"
-            "- 时长：4s\n\n"
-            "### 首帧提示词\n"
+            "- Thời lượng：4s\n\n"
+            "### Prompt khung đầu\n"
             "> 屏幕上保留字面量 <!-- keep --> 代码片段。\n\n"
             "<!--\n"
             "## SHOT-EP001-999 · 已注释废镜\n"
-            "- 时长：99s\n"
+            "- Thời lượng：99s\n"
             "-->\n\n"
             "## SHOT-EP001-002 · 收尾\n"
-            "- 时长：3s\n\n"
-            "### 首帧提示词\n"
+            "- Thời lượng：3s\n\n"
+            "### Prompt khung đầu\n"
             "> 走廊尽头定格。\n"
-            "<!-- 本集完 -->\n"
+            "<!-- Tập này完 -->\n"
         )
         for strip_fn in (
             lambda s: creator_check._strip_html_comments(s, preserve_copyable=True),
@@ -748,7 +748,7 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
             stripped = strip_fn(doc)
             self.assertIn("<!-- keep -->", stripped)
             self.assertNotIn("SHOT-EP001-999", stripped)
-            self.assertNotIn("本集完", stripped)
+            self.assertNotIn("Tập này完", stripped)
 
         _, unclosed = creator_check._scan_html_comments(
             doc + "<!-- 未闭合尾注\n", preserve_copyable=True
@@ -756,131 +756,131 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
         self.assertTrue(unclosed)
 
         cut_md = (
-            "# EP001 剪辑单\n\n"
-            "- 未采用镜头：MOTION-EP001-002（景别过近；改用反应镜）；"
-            "MOTION-EP001-003(时长不足;留作备选)\n\n"
+            "# EP001 Danh sách dựng\n\n"
+            "- Cú máy không dùng：MOTION-EP001-002（Cỡ cảnh过近；改用反应镜）；"
+            "MOTION-EP001-003(Thời lượng不足;留作备选)\n\n"
             "## CUT-001 · 主镜\n"
-            "- 来源：MOTION-EP001-001 · 剧集/EP001/制作成果/video/group01.mp4\n"
-            "- 入点：0.00\n"
-            "- 出点：4.00\n"
-            "- 时长：4.00\n"
-            "- 取舍：保留开门动作。\n"
+            "- Nguồn：MOTION-EP001-001 · Tập phim/EP001/Kết quả sản xuất/video/group01.mp4\n"
+            "- Điểm vào：0.00\n"
+            "- Điểm ra：4.00\n"
+            "- Thời lượng：4.00\n"
+            "- Lý do lựa chọn：保留开门Hành động。\n"
         )
         view_cuts = creator_views.parse_cut_list(cut_md)
         self.assertEqual(
             view_cuts["unused"],
             [
-                "MOTION-EP001-002（景别过近；改用反应镜）",
-                "MOTION-EP001-003(时长不足;留作备选)",
+                "MOTION-EP001-002（Cỡ cảnh过近；改用反应镜）",
+                "MOTION-EP001-003(Thời lượng不足;留作备选)",
             ],
         )
 
     def test_bold_colon_inside_emphasis_parity_across_all_four_parsers(self) -> None:
         """All four Markdown parsers treat `- **字段：** 值` identically to `- **字段**：值`."""
-        img_dir = self.project / "输入/参考图"
+        img_dir = self.project / "Đầu vào/Ảnh tham chiếu"
         img_dir.mkdir(parents=True, exist_ok=True)
         (img_dir / "xutang.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 16)
-        voice_dir = self.project / "输入/声音"
+        voice_dir = self.project / "Đầu vào/Âm thanh"
         voice_dir.mkdir(parents=True, exist_ok=True)
         (voice_dir / "xutang.wav").write_bytes(b"RIFF\x24\x00\x00\x00WAVEfmt ")
 
         settings_bold = (
-            "# EP001 视觉设定\n\n"
-            "- **制作形态：** 写实竖屏短剧，9:16。\n"
-            "- **时代背景：** 当下（2020 年代）；设备：液晶监视器。\n\n"
-            "## 人物 · 许棠\n\n"
-            "- **外观特征：** 齐耳短黑发、深灰工装夹克。\n"
-            "- **提示词名称：** Xutang\n"
-            "- **角色声线：** 冷清女中音；不允许娇嗔气声\n"
-            "- **声音参考：** 输入/声音/xutang.wav（用途：音色；控制：音色、音区；不得控制：情绪、混响；状态：创作者已说明）\n\n"
-            "## 人物 · Dr. Lin\n\n"
-            "- **外观特征：** 银边眼镜、白大褂。\n"
-            "- **提示词名称：** 无\n"
-            "* *角色声线:* 沉稳低男中音\n\n"
-            "## 地点 · 监控室\n\n"
-            "- **外观特征：** 黑色操作台、液晶监视器阵列。\n\n"
-            "## 地点 · 走廊\n\n"
-            "- **外观特征：** 水泥墙面、冷白应急灯。\n"
+            "# EP001 Thiết kế hình ảnh\n\n"
+            "- **Hình thức sản xuất：** 写实Khung dọcPhim ngắn，9:16。\n"
+            "- **Bối cảnh thời đại：** 当下（2020 年代）；设备：液晶监视器。\n\n"
+            "## Nhân vật · 许棠\n\n"
+            "- **Đặc điểm ngoại hình：** 齐耳短黑发、深灰工装夹克。\n"
+            "- **Tên dùng trong prompt：** Xutang\n"
+            "- **Chất giọng nhân vật：** 冷清女中音；不允许娇嗔气声\n"
+            "- **Giọng tham chiếu：** Đầu vào/Âm thanh/xutang.wav（Vai trò：Âm sắc；Chi phối：Âm sắc、音区；Không được chi phối：Cảm xúc、混响；状态：创作者已Ghi chú）\n\n"
+            "## Nhân vật · Dr. Lin\n\n"
+            "- **Đặc điểm ngoại hình：** 银边眼镜、白大褂。\n"
+            "- **Tên dùng trong prompt：** Không\n"
+            "* *Chất giọng nhân vật:* 沉稳低男中音\n\n"
+            "## Bối cảnh · 监控室\n\n"
+            "- **Đặc điểm ngoại hình：** 黑色操作台、液晶监视器阵列。\n\n"
+            "## Bối cảnh · 走廊\n\n"
+            "- **Đặc điểm ngoại hình：** 水泥墙面、冷白应急灯。\n"
         )
         storyboard_bold = (
-            "# EP001 分镜\n\n"
-            "- **未拍场次：** EP001-SC003（理由：顺延至下集）\n\n"
+            "# EP001 Phân cảnh\n\n"
+            "- **Cảnh không quay：** EP001-SC003（Lý do：顺延至下集）\n\n"
             "## SHOT-EP001-001 · 电闸熄灭\n\n"
-            "- **来源：** EP001-SC001「许棠：是谁关了电闸？」\n"
-            "- **时长：** 4s\n"
-            "- **景别：** 近景\n"
-            "- **运镜：** 固定\n"
-            "- **出场设定：** 《视觉设定.md》·人物「许棠」（控制：外貌）；《视觉设定.md》·地点「监控室」（控制：空间布局）\n"
-            "- **输入参考图：** REF-XUTANG（顺序：1）· 输入/参考图/xutang.png《许棠定妆》（用途：外貌；控制：脸型、服装；不得控制：动作、构图）\n"
-            "- **画面与动作：** 许棠抬头追问。\n\n"
-            "### 首帧提示词\n"
+            "- **Nguồn：** EP001-SC001「许棠：是谁关了电闸？」\n"
+            "- **Thời lượng：** 4s\n"
+            "- **Cỡ cảnh：** Cận cảnh\n"
+            "- **Chuyển động máy：** Cố định\n"
+            "- **Thiết kế xuất hiện：** 《Thiết kế hình ảnh.md》·Nhân vật「许棠」（Chi phối：Ngoại hình）；《Thiết kế hình ảnh.md》·Bối cảnh「监控室」（Chi phối：Bố trí không gian）\n"
+            "- **Ảnh tham chiếu đầu vào：** REF-XUTANG（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/xutang.png《许棠定妆》（Vai trò：Ngoại hình；Chi phối：脸型、Trang phục；Không được chi phối：Hành động、Bố cục）\n"
+            "- **Hình ảnh与Hành động：** 许棠抬头追问。\n\n"
+            "### Prompt khung đầu\n"
             "> 9:16 close-up of Xutang before dark monitors, no text.\n\n"
             "## SHOT-EP001-002 · 走廊读数\n\n"
-            "- **来源：** EP001-SC002「[VO] Dr. Lin：记录第二次读数。」\n"
-            "- **时长：** 3s\n"
-            "- **景别：** 中景\n"
-            "- **运镜：** 缓慢前推\n"
-            "- **出场设定：** 《视觉设定.md》·地点「走廊」（控制：空间布局）\n"
-            "* *输入参考图:* 无（文生首帧）。\n"
-            "- **画面与动作：** 空镜走廊前推。\n\n"
-            "### 首帧提示词\n"
+            "- **Nguồn：** EP001-SC002「[VO] Dr. Lin：记录第二次读数。」\n"
+            "- **Thời lượng：** 3s\n"
+            "- **Cỡ cảnh：** Trung cảnh\n"
+            "- **Chuyển động máy：** 缓慢前推\n"
+            "- **Thiết kế xuất hiện：** 《Thiết kế hình ảnh.md》·Bối cảnh「走廊」（Chi phối：Bố trí không gian）\n"
+            "* *Ảnh tham chiếu đầu vào:* Không（文生Khung đầu）。\n"
+            "- **Hình ảnh与Hành động：** 空镜走廊前推。\n\n"
+            "### Prompt khung đầu\n"
             "> 9:16 medium shot down a concrete corridor, no people, no text.\n"
         )
         video_bold = (
-            "# EP001 视频提示词\n\n"
+            "# EP001 Prompt video\n\n"
             "## MOTION-EP001-001 · 电闸熄灭\n\n"
-            "- **分镜：** SHOT-EP001-001\n"
-            "- ***时长：*** 4s\n"
-            "- **生成方式：** 图生视频\n"
-            "- **输入参考图： ** REF-XUTANG（顺序：1）· 输入/参考图/xutang.png《许棠定妆》（用途：外貌；控制：脸型、服装；不得控制：动作、构图）\n"
-            "- **参考音频：** REF-VOICE-XT（顺序：1）· 输入/声音/xutang.wav《许棠音色》（用途：音色；角色：许棠；控制：音色、音区；不得控制：情绪、混响）\n"
-            "- **起始帧：** 许棠扶住操作台。\n"
-            "- **动作过程：** 抬头追问\n"
-            "- **终点：** 目光停在门口。\n\n"
-            "### 可复制提示词\n"
+            "- **Phân cảnh：** SHOT-EP001-001\n"
+            "- ***Thời lượng：*** 4s\n"
+            "- **Cách tạo：** Ảnh thành video\n"
+            "- **Ảnh tham chiếu đầu vào： ** REF-XUTANG（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/xutang.png《许棠定妆》（Vai trò：Ngoại hình；Chi phối：脸型、Trang phục；Không được chi phối：Hành động、Bố cục）\n"
+            "- **Âm thanh tham chiếu：** REF-VOICE-XT（Thứ tự：1）· Đầu vào/Âm thanh/xutang.wav《许棠Âm sắc》（Vai trò：Âm sắc；Vai diễn：许棠；Chi phối：Âm sắc、音区；Không được chi phối：Cảm xúc、混响）\n"
+            "- **Khung hình đầu：** 许棠扶住操作台。\n"
+            "- **Diễn biến hành động：** 抬头追问\n"
+            "- **Điểm cuối：** 目光停在门口。\n\n"
+            "### Prompt có thể sao chép\n"
             "> Xutang looks up sharply and asks in Chinese, “是谁关了电闸？”. Static camera, no text.\n\n"
             "## MOTION-EP001-002 · 走廊读数\n\n"
-            "- **分镜：** SHOT-EP001-002\n"
-            "- **时长：** 3s\n"
-            "- **生成方式：** 文生视频\n"
-            "* *输入参考图:* 无（文生视频）。\n"
-            "- **开场画面：** Empty concrete corridor lit by cold emergency light.\n"
-            "- **起始帧：** 走廊空无一人。\n"
-            "- **动作过程：** 缓慢前推\n"
-            "- **终点：** 靠近防火门。\n\n"
-            "### 可复制提示词\n"
+            "- **Phân cảnh：** SHOT-EP001-002\n"
+            "- **Thời lượng：** 3s\n"
+            "- **Cách tạo：** Văn bản thành video\n"
+            "* *Ảnh tham chiếu đầu vào:* Không（Văn bản thành video）。\n"
+            "- **Hình ảnh mở đầu：** Empty concrete corridor lit by cold emergency light.\n"
+            "- **Khung hình đầu：** 走廊空无一人。\n"
+            "- **Diễn biến hành động：** 缓慢前推\n"
+            "- **Điểm cuối：** 靠近防火门。\n\n"
+            "### Prompt có thể sao chép\n"
             "> Slow push-in down empty corridor while voice-over says in Chinese, “记录第二次读数。”. No text.\n"
         )
         cuts_bold = (
-            "# EP001 剪辑单\n\n"
-            "- **成片目标时长：** 7.00 秒\n"
-            "- **交付响度：** -14 LUFS\n"
-            "- **画幅与帧率：** 1080×1920 30fps\n"
-            "- ***未采用镜头：*** MOTION-EP001-002（测试备选）\n\n"
+            "# EP001 Danh sách dựng\n\n"
+            "- **Thời lượng phim mục tiêu：** 7.00 giây\n"
+            "- **Độ lớn âm thanh bàn giao：** -14 LUFS\n"
+            "- **Tỷ lệ khung và tốc độ khung：** 1080×1920 30fps\n"
+            "- ***Cú máy không dùng：*** MOTION-EP001-002（测试备选）\n\n"
             "## CUT-EP001-001 · 电闸熄灭\n\n"
-            "- **来源：** MOTION-EP001-001 · 剧集/EP001/制作成果/shot-001.mp4\n"
-            "- **入点：** 0.00\n"
-            "- **出点：** 4.00\n"
-            "- ***时长：*** 4.00\n"
-            "- **字幕：** 是谁关了电闸？\n"
-            "- **画面文字：** 0.50-2.50 字卡 00:00 断电\n"
+            "- **Nguồn：** MOTION-EP001-001 · Tập phim/EP001/Kết quả sản xuất/shot-001.mp4\n"
+            "- **Điểm vào：** 0.00\n"
+            "- **Điểm ra：** 4.00\n"
+            "- ***Thời lượng：*** 4.00\n"
+            "- **Phụ đề：** 是谁关了电闸？\n"
+            "- **Chữ trên hình：** 0.50-2.50 Thẻ chữ 00:00 断电\n"
         )
 
-        (self.episode / "视觉设定.md").write_text(settings_bold, encoding="utf-8")
-        (self.episode / "分镜.md").write_text(storyboard_bold, encoding="utf-8")
-        (self.episode / "视频提示词.md").write_text(video_bold, encoding="utf-8")
-        (self.episode / "剪辑单.md").write_text(cuts_bold, encoding="utf-8")
+        (self.episode / "Thiết kế hình ảnh.md").write_text(settings_bold, encoding="utf-8")
+        (self.episode / "Phân cảnh.md").write_text(storyboard_bold, encoding="utf-8")
+        (self.episode / "Prompt video.md").write_text(video_bold, encoding="utf-8")
+        (self.episode / "Danh sách dựng.md").write_text(cuts_bold, encoding="utf-8")
 
         # 1. creator_markdown_check
         self.assertEqual(creator_check.validate_episode(self.episode, self.project), [])
 
         # 2. creator_views
         view_settings = creator_views.parse_settings(settings_bold)
-        self.assertEqual(view_settings["form"], "写实竖屏短剧，9:16")
+        self.assertEqual(view_settings["form"], "写实Khung dọcPhim ngắn，9:16")
         self.assertEqual(view_settings["items"][0]["designators"], ["Xutang"])
         view_vids = creator_views.parse_video_prompts(video_bold)
         self.assertEqual(view_vids[0]["shot"], "SHOT-EP001-001")
-        self.assertEqual(view_vids[0]["mode"], "图生视频")
+        self.assertEqual(view_vids[0]["mode"], "Ảnh thành video")
         self.assertEqual(view_vids[0]["chain"], "抬头追问")
         self.assertEqual(view_vids[0]["sec"], 4.0)
         view_cuts = creator_views.parse_cut_list(cuts_bold)
@@ -892,24 +892,24 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
         # 3. production_tool (must NOT drop REF-XUTANG or REF-VOICE-XT!)
         prompt_text, bindings = production_tool._extract_markdown_source_defaults(
             self.project,
-            source="剧集/EP001/视频提示词.md",
+            source="Tập phim/EP001/Prompt video.md",
             source_entry="MOTION-EP001-001",
         )
         self.assertIn("是谁关了电闸", prompt_text)
         self.assertEqual(len(bindings), 2)
         self.assertEqual(
             {b["path"] for b in bindings},
-            {"输入/参考图/xutang.png", "输入/声音/xutang.wav"},
+            {"Đầu vào/Ảnh tham chiếu/xutang.png", "Đầu vào/Âm thanh/xutang.wav"},
         )
 
         # 4. edit_tool
-        delivery, cuts, unused = edit_tool.parse_cut_list(self.episode / "剪辑单.md")
+        delivery, cuts, unused = edit_tool.parse_cut_list(self.episode / "Danh sách dựng.md")
         self.assertAlmostEqual(delivery.target_seconds or 0.0, 7.0)
         self.assertEqual(unused, view_cuts["unused"])
         self.assertEqual(len(cuts), 1)
         self.assertEqual(cuts[0].cut_id, "CUT-EP001-001")
         self.assertEqual(cuts[0].subtitles[0][2], "是谁关了电闸？")
-        self.assertEqual(cuts[0].screen_texts[0].style, "字卡")
+        self.assertEqual(cuts[0].screen_texts[0].style, "Thẻ chữ")
 
     def test_vendored_shared_helpers_stay_in_sync(self) -> None:
         """Build-time vendored helpers in skills/*/scripts match src/_shared/ verbatim."""
@@ -926,7 +926,7 @@ class CrossScriptMarkdownParserParityTests(unittest.TestCase):
             "skills/short-drama-develop/scripts/episode_intake.py",
         )
         cases = (
-            ("一", 1),
+            ("\u4e00", 1),
             ("十五", 15),
             ("两百零三", 203),
             ("两零八", 208),
@@ -964,7 +964,7 @@ class CrossSkillRuleTierParityTests(unittest.TestCase):
 
     def _stage_contract_registry(self) -> dict[str, tuple[str, list[str]]]:
         registry: dict[str, tuple[str, list[str]]] = {}
-        for path in sorted((SUITE / "skills").glob("*/references/stage-contract.md")):
+        for path in sorted((SUITE / "skills").glob("*/references/trach-nhiem-va-quy-tac.md")):
             rel = str(path.relative_to(SUITE))
             for rule_id, tier in self.RULE_ROW_RE.findall(
                 path.read_text(encoding="utf-8")
@@ -994,7 +994,7 @@ class CrossSkillRuleTierParityTests(unittest.TestCase):
         self,
     ) -> dict[str, dict[str, tuple[str, str]]]:
         contracts: dict[str, dict[str, tuple[str, str]]] = {}
-        for path in sorted((SUITE / "skills").glob("*/references/stage-contract.md")):
+        for path in sorted((SUITE / "skills").glob("*/references/trach-nhiem-va-quy-tac.md")):
             skill = path.relative_to(SUITE / "skills").parts[0]
             rows: dict[str, tuple[str, str]] = {}
             for rule_id, tier, desc in self.RULE_DETAIL_ROW_RE.findall(
@@ -1059,7 +1059,7 @@ class CrossSkillRuleTierParityTests(unittest.TestCase):
         self.assertEqual(
             non_blocking,
             [],
-            "stage-contract.md tables may declare only blocking invariants",
+            "trach-nhiem-va-quy-tac.md tables may declare only blocking invariants",
         )
         prefixes = sorted({rule_id.split("-")[0] for rule_id in registry})
         rule_token_re = re.compile(
@@ -1139,7 +1139,7 @@ class CrossSkillRuleTierParityTests(unittest.TestCase):
         review_refs = sorted(
             path
             for path in (SUITE / "skills/short-drama-review/references").glob("*.md")
-            if path.name != "stage-contract.md"
+            if path.name != "trach-nhiem-va-quy-tac.md"
         )
         self.assertTrue(review_refs)
 

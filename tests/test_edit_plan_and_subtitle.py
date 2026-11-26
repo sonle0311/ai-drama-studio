@@ -17,45 +17,45 @@ SPEC.loader.exec_module(edit)
 
 SCREENPLAY = """# EP001 · 夜班交接
 
-## EP001-SC001 内 · 接待台 · 夜
+## EP001-SC001 Nội · 接待台 · Đêm
 
-[画面文字] 值班室 · 23:40
+[Chữ trên hình] 值班室 · 23:40
 
 林安：请先坐下。
 
 周明：合同放在桌上了。
 """
 
-STORYBOARD = """# EP001 分镜
+STORYBOARD = """# EP001 Phân cảnh
 
 ## SHOT-EP001-001 · 接待台入镜
-- 来源：EP001-SC001
+- Nguồn：EP001-SC001
 
-## SHOT-EP001-002 · 合同特写
-- 来源：EP001-SC001
+## SHOT-EP001-002 · 合同Cận đặc tả
+- Nguồn：EP001-SC001
 """
 
-VIDEO_PROMPTS = """# EP001 视频提示词
+VIDEO_PROMPTS = """# EP001 Prompt video
 
 ## MOTION-EP001-001 · 接待台对话
-- 分镜：SHOT-EP001-001
+- Phân cảnh：SHOT-EP001-001
 
 ## MOTION-EP001-002 · 合同推进
-- 分镜：SHOT-EP001-002
+- Phân cảnh：SHOT-EP001-002
 """
 
 
 def _write_paper_episode(root: Path, cut_list: str, *, create_media: bool = False) -> Path:
-    episode = root / "剧集" / "EP001"
+    episode = root / "Tập phim" / "EP001"
     episode.mkdir(parents=True, exist_ok=True)
-    (episode / "剧本.md").write_text(SCREENPLAY, encoding="utf-8")
-    (episode / "分镜.md").write_text(STORYBOARD, encoding="utf-8")
-    (episode / "视频提示词.md").write_text(VIDEO_PROMPTS, encoding="utf-8")
-    (episode / "剪辑单.md").write_text(cut_list, encoding="utf-8")
+    (episode / "Kịch bản.md").write_text(SCREENPLAY, encoding="utf-8")
+    (episode / "Phân cảnh.md").write_text(STORYBOARD, encoding="utf-8")
+    (episode / "Prompt video.md").write_text(VIDEO_PROMPTS, encoding="utf-8")
+    (episode / "Danh sách dựng.md").write_text(cut_list, encoding="utf-8")
     if create_media:
-        video_dir = episode / "制作成果" / "video"
-        audio_dir = episode / "制作成果" / "audio"
-        image_dir = episode / "制作成果" / "images"
+        video_dir = episode / "Kết quả sản xuất" / "video"
+        audio_dir = episode / "Kết quả sản xuất" / "audio"
+        image_dir = episode / "Kết quả sản xuất" / "images"
         video_dir.mkdir(parents=True, exist_ok=True)
         audio_dir.mkdir(parents=True, exist_ok=True)
         image_dir.mkdir(parents=True, exist_ok=True)
@@ -71,33 +71,33 @@ def _write_paper_episode(root: Path, cut_list: str, *, create_media: bool = Fals
 class UnnumberedTimedSubtitleTests(unittest.TestCase):
     def test_unnumbered_inline_timed_subtitle_parses_aligns_verbatim_and_supports_bold_colon(self):
         variants = (
-            ("- 字幕：0.20-1.40 请先坐下。", "- 字幕：0.40-2.20 合同放在桌上了。（重点：合同）"),
-            ("- **字幕：** 0.20-1.40 请先坐下。", "- **字幕**：0.40-2.20 合同放在桌上了。（重点：合同）"),
-            ("- *字幕:* 0.20-1.40 请先坐下。", "- _字幕：_ 0.40~2.20 合同放在桌上了。（重点：合同）"),
+            ("- Phụ đề：0.20-1.40 请先坐下。", "- Phụ đề：0.40-2.20 合同放在桌上了。（Từ nhấn：合同）"),
+            ("- **Phụ đề：** 0.20-1.40 请先坐下。", "- **Phụ đề**：0.40-2.20 合同放在桌上了。（Từ nhấn：合同）"),
+            ("- *Phụ đề:* 0.20-1.40 请先坐下。", "- _Phụ đề：_ 0.40~2.20 合同放在桌上了。（Từ nhấn：合同）"),
         )
         for sub1, sub2 in variants:
             with self.subTest(sub1=sub1), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 cut_list = (
-                    "# EP001 剪辑单\n\n"
-                    "- 成片目标时长：6.00 秒\n"
-                    "- 画幅与帧率：1080×1920 · 24fps\n"
-                    "- 交付响度：-16 LUFS\n\n"
+                    "# EP001 Danh sách dựng\n\n"
+                    "- Thời lượng phim mục tiêu：6.00 giây\n"
+                    "- Tỷ lệ khung và tốc độ khung：1080×1920 · 24fps\n"
+                    "- Độ lớn âm thanh bàn giao：-16 LUFS\n\n"
                     "## CUT-EP001-001 · 开场\n\n"
-                    "- 来源：MOTION-EP001-001 · 制作成果/video/001.mp4\n"
-                    "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
-                    "- 取舍：入点=抬头；出点=落座\n"
-                    "- 声音：保留原声\n"
+                    "- Nguồn：MOTION-EP001-001 · Kết quả sản xuất/video/001.mp4\n"
+                    "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
+                    "- Lý do lựa chọn：Điểm vào=抬头；Điểm ra=落座\n"
+                    "- Âm thanh：保留原声\n"
                     f"{sub1}\n\n"
                     "## CUT-EP001-002 · 合同\n\n"
-                    "- 来源：MOTION-EP001-002 · 制作成果/video/002.mp4\n"
-                    "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
-                    "- 取舍：入点=推近；出点=定格\n"
-                    "- 声音：保留原声\n"
+                    "- Nguồn：MOTION-EP001-002 · Kết quả sản xuất/video/002.mp4\n"
+                    "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
+                    "- Lý do lựa chọn：Điểm vào=Tiến máy；Điểm ra=定格\n"
+                    "- Âm thanh：保留原声\n"
                     f"{sub2}\n"
                 )
                 episode = _write_paper_episode(root, cut_list, create_media=True)
-                delivery, cuts, unused = edit.parse_cut_list(episode / "剪辑单.md")
+                delivery, cuts, unused = edit.parse_cut_list(episode / "Danh sách dựng.md")
                 self.assertEqual(cuts[0].subtitles, ((0.2, 1.4, "请先坐下。", ()),))
                 self.assertEqual(cuts[1].subtitles, ((0.4, 2.2, "合同放在桌上了。", ("合同",)),))
                 findings, notices = edit._inspect_cuts(
@@ -118,20 +118,20 @@ class UnnumberedTimedSubtitleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             cut_list = (
-                "# EP001 剪辑单\n\n"
-                "- 画幅与帧率：1080×1920 · 24fps\n\n"
-                "## CUT-EP001-001 · 兼容独立时间\n\n"
-                "- 来源：MOTION-EP001-001 · 制作成果/video/001.mp4\n"
-                "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
-                "- **字幕：** 请先坐下。\n"
-                "- **字幕时间：** 0.30-1.50\n\n"
-                "## CUT-EP001-002 · 整段字幕\n\n"
-                "- 来源：MOTION-EP001-002 · 制作成果/video/002.mp4\n"
-                "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
-                "- 字幕：合同放在桌上了。\n"
+                "# EP001 Danh sách dựng\n\n"
+                "- Tỷ lệ khung và tốc độ khung：1080×1920 · 24fps\n\n"
+                "## CUT-EP001-001 · 兼容Độc lậpThời gian\n\n"
+                "- Nguồn：MOTION-EP001-001 · Kết quả sản xuất/video/001.mp4\n"
+                "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
+                "- **Phụ đề：** 请先坐下。\n"
+                "- **Thời gian phụ đề：** 0.30-1.50\n\n"
+                "## CUT-EP001-002 · 整段Phụ đề\n\n"
+                "- Nguồn：MOTION-EP001-002 · Kết quả sản xuất/video/002.mp4\n"
+                "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
+                "- Phụ đề：合同放在桌上了。\n"
             )
             episode = _write_paper_episode(root, cut_list, create_media=True)
-            delivery, cuts, unused = edit.parse_cut_list(episode / "剪辑单.md")
+            delivery, cuts, unused = edit.parse_cut_list(episode / "Danh sách dựng.md")
             self.assertEqual(cuts[0].subtitles, ((0.3, 1.5, "请先坐下。", ()),))
             self.assertEqual(cuts[1].subtitles, ((None, None, "合同放在桌上了。", ()),))
             self.assertEqual(
@@ -143,27 +143,27 @@ class UnnumberedTimedSubtitleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             cut_list = (
-                "# EP001 剪辑单\n\n"
-                "- 画幅与帧率：1080×1920 · 24fps\n\n"
-                "## CUT-EP001-001 · 整数区间整段台词\n\n"
-                "- 来源：MOTION-EP001-001 · 制作成果/video/001.mp4\n"
-                "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
-                "- 字幕：3-5 天内交货\n\n"
-                "## CUT-EP001-002 · 整数区间搭配独立时间\n\n"
-                "- 来源：MOTION-EP001-002 · 制作成果/video/002.mp4\n"
-                "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
-                "- 字幕：10-15 minutes left\n"
-                "- 字幕时间：0.20-1.80\n"
+                "# EP001 Danh sách dựng\n\n"
+                "- Tỷ lệ khung và tốc độ khung：1080×1920 · 24fps\n\n"
+                "## CUT-EP001-001 · 整数Khoảng整段Lời thoại\n\n"
+                "- Nguồn：MOTION-EP001-001 · Kết quả sản xuất/video/001.mp4\n"
+                "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
+                "- Phụ đề：3-5 天内交货\n\n"
+                "## CUT-EP001-002 · 整数Khoảng搭配Độc lậpThời gian\n\n"
+                "- Nguồn：MOTION-EP001-002 · Kết quả sản xuất/video/002.mp4\n"
+                "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
+                "- Phụ đề：10-15 minutes left\n"
+                "- Thời gian phụ đề：0.20-1.80\n"
             )
             episode = _write_paper_episode(root, cut_list, create_media=True)
-            (episode / "剧本.md").write_text(
+            (episode / "Kịch bản.md").write_text(
                 "# EP001 · 交期\n\n"
-                "## EP001-SC001 内 · 接待台 · 夜\n\n"
+                "## EP001-SC001 Nội · 接待台 · Đêm\n\n"
                 "林安：3-5 天内交货\n\n"
                 "周明：10-15 minutes left\n",
                 encoding="utf-8",
             )
-            delivery, cuts, unused = edit.parse_cut_list(episode / "剪辑单.md")
+            delivery, cuts, unused = edit.parse_cut_list(episode / "Danh sách dựng.md")
             self.assertEqual(cuts[0].subtitles, ((None, None, "3-5 天内交货", ()),))
             self.assertEqual(cuts[1].subtitles, ((0.2, 1.8, "10-15 minutes left", ()),))
             self.assertEqual(
@@ -174,64 +174,64 @@ class UnnumberedTimedSubtitleTests(unittest.TestCase):
     def test_contradictory_or_malformed_subtitle_timing_is_rejected(self):
         parse_error_cases = {
             "inline timed plus subtitle window": [
-                "- 字幕：0.20-1.40 请先坐下。",
-                "- 字幕时间：0.20-1.40",
+                "- Phụ đề：0.20-1.40 请先坐下。",
+                "- Thời gian phụ đề：0.20-1.40",
             ],
             "numbered plus subtitle window": [
-                "- 字幕 1：0.20-1.40 请先坐下。",
-                "- 字幕时间：0.20-1.40",
+                "- Phụ đề 1：0.20-1.40 请先坐下。",
+                "- Thời gian phụ đề：0.20-1.40",
             ],
             "subtitle none plus subtitle window": [
-                "- 字幕：无",
-                "- 字幕时间：0.20-1.40",
+                "- Phụ đề：Không",
+                "- Thời gian phụ đề：0.20-1.40",
             ],
             "dangling subtitle window without subtitle": [
-                "- 字幕时间：0.20-1.40",
+                "- Thời gian phụ đề：0.20-1.40",
             ],
             "malformed decimal in subtitle window": [
-                "- 字幕：请先坐下。",
-                "- 字幕时间：1..2-2.00",
+                "- Phụ đề：请先坐下。",
+                "- Thời gian phụ đề：1..2-2.00",
             ],
             "malformed decimal in numbered subtitle": [
-                "- 字幕 1：1..2-2.00 请先坐下。",
+                "- Phụ đề 1：1..2-2.00 请先坐下。",
             ],
         }
         for label, extra_lines in parse_error_cases.items():
             with self.subTest(label), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 cut_list = (
-                    "# EP001 剪辑单\n\n"
-                    "- 未采用镜头：MOTION-EP001-002（理由：删减）\n\n"
-                    "## CUT-EP001-001 · 冲突\n\n"
-                    "- 来源：MOTION-EP001-001 · 制作成果/video/001.mp4\n"
-                    "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
+                    "# EP001 Danh sách dựng\n\n"
+                    "- Cú máy không dùng：MOTION-EP001-002（Lý do：删减）\n\n"
+                    "## CUT-EP001-001 · Xung đột\n\n"
+                    "- Nguồn：MOTION-EP001-001 · Kết quả sản xuất/video/001.mp4\n"
+                    "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
                     + "".join(f"{line}\n" for line in extra_lines)
                 )
                 episode = _write_paper_episode(root, cut_list, create_media=True)
                 with self.assertRaises(edit.EditError):
-                    edit.parse_cut_list(episode / "剪辑单.md")
+                    edit.parse_cut_list(episode / "Danh sách dựng.md")
 
     def test_unnumbered_timed_subtitle_range_and_verbatim_defects_fail_check(self):
         cases = {
-            "inverted range": ("- 字幕：2.10-0.80 请先坐下。", "字幕时间要从本段内开始"),
-            "zero-width range": ("- 字幕：1.20-1.20 请先坐下。", "字幕时间要从本段内开始"),
-            "starts after cut": ("- 字幕：3.20-3.80 请先坐下。", "字幕时间要从本段内开始"),
-            "ends past film end": ("- 字幕：0.50-3.80 请先坐下。", "字幕时间要从本段内开始"),
-            "verbatim mismatch": ("- 字幕：0.20-1.40 这句台词不在剧本里。", "找不到原文"),
+            "inverted range": ("- Phụ đề：2.10-0.80 请先坐下。", "Thời gian phụ đề phải bắt đầu trong đoạn đang dựng"),
+            "zero-width range": ("- Phụ đề：1.20-1.20 请先坐下。", "Thời gian phụ đề phải bắt đầu trong đoạn đang dựng"),
+            "starts after cut": ("- Phụ đề：3.20-3.80 请先坐下。", "Thời gian phụ đề phải bắt đầu trong đoạn đang dựng"),
+            "ends past film end": ("- Phụ đề：0.50-3.80 请先坐下。", "Thời gian phụ đề phải bắt đầu trong đoạn đang dựng"),
+            "verbatim mismatch": ("- Phụ đề：0.20-1.40 这câu thoại不在Kịch bản里。", "Không tìm thấy nguyên văn phụ đề"),
         }
         for label, (sub_line, expected_fragment) in cases.items():
             with self.subTest(label), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 cut_list = (
-                    "# EP001 剪辑单\n\n"
-                    "- 未采用镜头：MOTION-EP001-002（理由：删减）\n\n"
+                    "# EP001 Danh sách dựng\n\n"
+                    "- Cú máy không dùng：MOTION-EP001-002（Lý do：删减）\n\n"
                     "## CUT-EP001-001 · 检验\n\n"
-                    "- 来源：MOTION-EP001-001 · 制作成果/video/001.mp4\n"
-                    "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
+                    "- Nguồn：MOTION-EP001-001 · Kết quả sản xuất/video/001.mp4\n"
+                    "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
                     f"{sub_line}\n"
                 )
                 episode = _write_paper_episode(root, cut_list, create_media=True)
-                delivery, cuts, unused = edit.parse_cut_list(episode / "剪辑单.md")
+                delivery, cuts, unused = edit.parse_cut_list(episode / "Danh sách dựng.md")
                 findings = edit.check_cuts(
                     episode, cuts, root, probe=False, unused=unused, delivery=delivery
                 )
@@ -244,26 +244,26 @@ class UnnumberedTimedSubtitleTests(unittest.TestCase):
 class PlanOnlyPreCheckTests(unittest.TestCase):
     def _paper_cut_list(self) -> str:
         return (
-            "# EP001 剪辑单\n\n"
-            "- 成片目标时长：5.00 秒\n"
-            "- 画幅与帧率：1080×1920 · 24fps\n"
-            "- 交付响度：-16 LUFS\n\n"
+            "# EP001 Danh sách dựng\n\n"
+            "- Thời lượng phim mục tiêu：5.00 giây\n"
+            "- Tỷ lệ khung và tốc độ khung：1080×1920 · 24fps\n"
+            "- Độ lớn âm thanh bàn giao：-16 LUFS\n\n"
             "## CUT-EP001-001 · 接待台入镜\n\n"
-            "- 来源：MOTION-EP001-001 · 制作成果/video/001.mp4\n"
-            "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
-            "- 取舍：入点=抬头；出点=落座\n"
-            "- 声音：保留原声\n"
-            "- 字幕：0.20-1.50 请先坐下。\n"
-            "- 画面文字：0.10-1.60 字卡 值班室 · 23:40\n"
-            "- 音效：0.40-1.00 制作成果/audio/sfx.wav（增益：-6）\n"
-            "- 环境声：0.00 制作成果/audio/room.wav（增益：-18）\n\n"
-            "## CUT-EP001-002 · 合同特写\n\n"
-            "- 来源：SHOT-EP001-002 · 制作成果/images/002.png\n"
-            "- 入点：0.00\n- 出点：2.00\n- 时长：2.00\n"
-            "- 取舍：入点=定格；出点=收尾\n"
-            "- 声音：配音\n"
-            "- 配音：0.10 制作成果/audio/voice.wav\n"
-            "- 字幕：0.10-1.60 合同放在桌上了。\n"
+            "- Nguồn：MOTION-EP001-001 · Kết quả sản xuất/video/001.mp4\n"
+            "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
+            "- Lý do lựa chọn：Điểm vào=抬头；Điểm ra=落座\n"
+            "- Âm thanh：保留原声\n"
+            "- Phụ đề：0.20-1.50 请先坐下。\n"
+            "- Chữ trên hình：0.10-1.60 Thẻ chữ 值班室 · 23:40\n"
+            "- Hiệu ứng âm thanh：0.40-1.00 Kết quả sản xuất/audio/sfx.wav（Độ lợi：-6）\n"
+            "- Âm thanh môi trường：0.00 Kết quả sản xuất/audio/room.wav（Độ lợi：-18）\n\n"
+            "## CUT-EP001-002 · 合同Cận đặc tả\n\n"
+            "- Nguồn：SHOT-EP001-002 · Kết quả sản xuất/images/002.png\n"
+            "- Điểm vào：0.00\n- Điểm ra：2.00\n- Thời lượng：2.00\n"
+            "- Lý do lựa chọn：Điểm vào=定格；Điểm ra=收尾\n"
+            "- Âm thanh：Lồng tiếng\n"
+            "- Lồng tiếng：0.10 Kết quả sản xuất/audio/voice.wav\n"
+            "- Phụ đề：0.10-1.60 合同放在桌上了。\n"
         )
 
     def test_plan_only_passes_with_missing_media_warnings_while_standard_check_and_render_fail(self):
@@ -276,22 +276,22 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
                 plan_rc = edit.main(["check", "--plan-only", *base_argv])
             self.assertEqual(plan_rc, 0)
             payload = emit.call_args.args[0]
-            self.assertEqual(payload["模式"], "plan-only")
+            self.assertEqual(payload["Chế độ"], "plan-only")
             self.assertEqual(payload["findings"], [])
-            notices = payload.get("提醒", [])
+            notices = payload.get("Lưu ý", [])
             for expected_path in (
-                "制作成果/video/001.mp4",
-                "制作成果/audio/sfx.wav",
-                "制作成果/audio/room.wav",
-                "制作成果/images/002.png",
-                "制作成果/audio/voice.wav",
+                "Kết quả sản xuất/video/001.mp4",
+                "Kết quả sản xuất/audio/sfx.wav",
+                "Kết quả sản xuất/audio/room.wav",
+                "Kết quả sản xuất/images/002.png",
+                "Kết quả sản xuất/audio/voice.wav",
             ):
                 self.assertTrue(
-                    any(expected_path in item and "尚未生成" in item for item in notices),
+                    any(expected_path in item and "chưa được tạo" in item for item in notices),
                     (expected_path, notices),
                 )
             self.assertTrue(
-                any("纸面预检" in item for item in payload.get("未测", [])),
+                any("Kiểm tra trên giấy" in item for item in payload.get("Chưa đo", [])),
                 payload,
             )
 
@@ -300,14 +300,14 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
                 strict_rc = edit.main(["check", *base_argv])
             self.assertEqual(strict_rc, 1)
             strict_payload = emit.call_args.args[0]
-            self.assertNotIn("模式", strict_payload)
+            self.assertNotIn("Chế độ", strict_payload)
             self.assertEqual(len(strict_payload["findings"]), 5, strict_payload["findings"])
 
             # Standard render still hard-fails on missing media.
             with patch.object(edit, "_emit") as emit:
                 render_rc = edit.main(["render", *base_argv])
             self.assertEqual(render_rc, 1)
-            self.assertFalse(emit.call_args.args[0]["已渲染"])
+            self.assertFalse(emit.call_args.args[0]["Đã kết xuất"])
 
             # --plan-only is refused on render and verify.
             for cmd in ("render", "verify"):
@@ -322,8 +322,8 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
         base = self._paper_cut_list()
         defect_cases = {
             "bad duration arithmetic": (
-                base.replace("- 时长：3.00", "- 时长：2.50", 1),
-                "与「时长",
+                base.replace("- Thời lượng：3.00", "- Thời lượng：2.50", 1),
+                "khác với Thời lượng đã khai báo",
             ),
             "unknown upstream source ID": (
                 base.replace("MOTION-EP001-001", "MOTION-EP001-999"),
@@ -331,11 +331,11 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
             ),
             "subtitle verbatim mismatch": (
                 base.replace("请先坐下。", "请先站起来。"),
-                "找不到原文",
+                "Không tìm thấy nguyên văn phụ đề",
             ),
             "screen text not in screenplay": (
-                base.replace("值班室 · 23:40", "假地点 · 00:00"),
-                "画面文字在《剧本.md》",
+                base.replace("值班室 · 23:40", "假Bối cảnh · 00:00"),
+                "Không tìm thấy chữ trên hình trong Kịch bản.md",
             ),
             "unaccounted upstream shot": (
                 base.split("## CUT-EP001-002")[0],
@@ -343,10 +343,10 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
             ),
             "same-source video overlap without replay": (
                 base.replace(
-                    "SHOT-EP001-002 · 制作成果/images/002.png",
-                    "MOTION-EP001-002 · 制作成果/video/001.mp4",
+                    "SHOT-EP001-002 · Kết quả sản xuất/images/002.png",
+                    "MOTION-EP001-002 · Kết quả sản xuất/video/001.mp4",
                 ),
-                "区间重叠",
+                "có khoảng thời gian chồng lấn",
             ),
         }
         for label, (mutated, expected_fragment) in defect_cases.items():
@@ -375,9 +375,9 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
             self.assertEqual(rc, 0, emit.call_args.args[0])
             payload = emit.call_args.args[0]
             self.assertEqual(payload["findings"], [])
-            notices = payload.get("提醒", [])
+            notices = payload.get("Lưu ý", [])
             self.assertTrue(any("MOTION-EP001-002" in item for item in notices), notices)
-            self.assertTrue(any("制作成果/video/001.mp4" in item for item in notices), notices)
+            self.assertTrue(any("Kết quả sản xuất/video/001.mp4" in item for item in notices), notices)
 
     def test_plan_only_still_enforces_path_boundary_and_symlink_security(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -397,9 +397,9 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
             for label, bad_video in unsafe_paths:
                 with self.subTest(label):
                     if bad_video is not None:
-                        mutated = base.replace("制作成果/video/001.mp4", bad_video)
+                        mutated = base.replace("Kết quả sản xuất/video/001.mp4", bad_video)
                     else:
-                        mutated = base.replace("制作成果/audio/sfx.wav", "../../../outside/sfx.wav")
+                        mutated = base.replace("Kết quả sản xuất/audio/sfx.wav", "../../../outside/sfx.wav")
                     episode = _write_paper_episode(root, mutated, create_media=False)
                     with patch.object(edit, "_emit") as emit:
                         rc = edit.main([
@@ -408,14 +408,14 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
                     self.assertEqual(rc, 1, emit.call_args.args[0])
                     findings = emit.call_args.args[0]["findings"]
                     self.assertTrue(
-                        any("不在项目目录内" in item for item in findings),
+                        any("không nằm trong thư mục dự án" in item for item in findings),
                         (label, findings),
                     )
 
             # Symlinks (existing target, broken target, or symlinked parent dir) must be hard errors.
             if hasattr(os, "symlink"):
                 episode = _write_paper_episode(root, base, create_media=False)
-                video_dir = episode / "制作成果" / "video"
+                video_dir = episode / "Kết quả sản xuất" / "video"
                 video_dir.mkdir(parents=True, exist_ok=True)
                 try:
                     (video_dir / "001.mp4").symlink_to(outside / "secret.mp4")
@@ -427,7 +427,7 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
                     ])
                 self.assertEqual(rc, 1, emit.call_args.args[0])
                 self.assertTrue(
-                    any("001.mp4" in item and "不在项目目录内" in item for item in emit.call_args.args[0]["findings"])
+                    any("001.mp4" in item and "không nằm trong thư mục dự án" in item for item in emit.call_args.args[0]["findings"])
                 )
 
                 # Broken symlink pointing to a non-existent file outside the project.
@@ -439,7 +439,7 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
                     ])
                 self.assertEqual(rc, 1, emit.call_args.args[0])
                 self.assertTrue(
-                    any("001.mp4" in item and "不在项目目录内" in item for item in emit.call_args.args[0]["findings"])
+                    any("001.mp4" in item and "không nằm trong thư mục dự án" in item for item in emit.call_args.args[0]["findings"])
                 )
 
                 # Symlinked intermediate directory with non-existent leaf file.
@@ -452,7 +452,7 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
                     ])
                 self.assertEqual(rc, 1, emit.call_args.args[0])
                 self.assertTrue(
-                    any("001.mp4" in item and "不在项目目录内" in item for item in emit.call_args.args[0]["findings"])
+                    any("001.mp4" in item and "không nằm trong thư mục dự án" in item for item in emit.call_args.args[0]["findings"])
                 )
 
     def test_symlink_bypass_via_nonexistent_parent_and_sibling_path_safety(self):
@@ -468,7 +468,7 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
             episode = _write_paper_episode(root, base, create_media=False)
             (root / "short-drama.json").write_text("{}", encoding="utf-8")
 
-            media_root = episode / "制作成果"
+            media_root = episode / "Kết quả sản xuất"
             video_dir = media_root / "video"
             video_dir.mkdir(parents=True, exist_ok=True)
             try:
@@ -482,9 +482,9 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
 
             # 1-3: `nonexistent/../<symlink>` must NEVER bypass symlink scanning.
             bypass_paths = (
-                "nonexistent/../制作成果/video/link_inside.mp4",
-                "nonexistent/../制作成果/video/dangling_out.mp4",
-                "nonexistent/../制作成果/link_out/future.mp4",
+                "nonexistent/../Kết quả sản xuất/video/link_inside.mp4",
+                "nonexistent/../Kết quả sản xuất/video/dangling_out.mp4",
+                "nonexistent/../Kết quả sản xuất/link_out/future.mp4",
             )
             for rel in bypass_paths:
                 with self.subTest(bypass=rel):
@@ -492,15 +492,15 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
                         edit._inspect_media_path(episode, root, rel),
                         (None, "unsafe"),
                     )
-                    mutated = base.replace("制作成果/video/001.mp4", rel)
-                    (episode / "剪辑单.md").write_text(mutated, encoding="utf-8")
+                    mutated = base.replace("Kết quả sản xuất/video/001.mp4", rel)
+                    (episode / "Danh sách dựng.md").write_text(mutated, encoding="utf-8")
                     with patch.object(edit, "_emit") as emit:
                         rc = edit.main([
                             "check", "--plan-only", str(episode), "--project-root", str(root)
                         ])
                     self.assertEqual(rc, 1, emit.call_args.args[0])
                     self.assertTrue(
-                        any("不在项目目录内" in item for item in emit.call_args.args[0]["findings"]),
+                        any("không nằm trong thư mục dự án" in item for item in emit.call_args.args[0]["findings"]),
                         emit.call_args.args[0]["findings"],
                     )
 
@@ -510,7 +510,7 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
                 edit._inspect_media_path(episode, root, "../EP002/video.mp4"),
                 (None, "missing"),
             )
-            sibling_file = root / "剧集" / "EP002" / "video.mp4"
+            sibling_file = root / "Tập phim" / "EP002" / "video.mp4"
             sibling_file.parent.mkdir(parents=True, exist_ok=True)
             sibling_file.write_bytes(b"")
             self.assertEqual(
@@ -522,21 +522,21 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             cut_list = (
-                "# EP001 剪辑单\n\n"
-                "- 画幅与帧率：1080×1920 · 24fps\n\n"
-                "## CUT-EP001-001 · 已生成片段\n\n"
-                "- 来源：MOTION-EP001-001 · 制作成果/video/001.mp4\n"
-                "- 入点：0.00\n- 出点：3.00\n- 时长：3.00\n"
-                "- 字幕：0.20-1.50 请先坐下。\n\n"
-                "## CUT-EP001-002 · 待生成片段\n\n"
-                "- 来源：MOTION-EP001-002 · 制作成果/video/002.mp4\n"
-                "- 入点：0.00\n- 出点：2.00\n- 时长：2.00\n"
-                "- 字幕：0.10-1.50 合同放在桌上了。\n"
+                "# EP001 Danh sách dựng\n\n"
+                "- Tỷ lệ khung và tốc độ khung：1080×1920 · 24fps\n\n"
+                "## CUT-EP001-001 · 已生Phim hoàn chỉnhđoạn\n\n"
+                "- Nguồn：MOTION-EP001-001 · Kết quả sản xuất/video/001.mp4\n"
+                "- Điểm vào：0.00\n- Điểm ra：3.00\n- Thời lượng：3.00\n"
+                "- Phụ đề：0.20-1.50 请先坐下。\n\n"
+                "## CUT-EP001-002 · Chờ tạo片段\n\n"
+                "- Nguồn：MOTION-EP001-002 · Kết quả sản xuất/video/002.mp4\n"
+                "- Điểm vào：0.00\n- Điểm ra：2.00\n- Thời lượng：2.00\n"
+                "- Phụ đề：0.10-1.50 合同放在桌上了。\n"
             )
             episode = _write_paper_episode(root, cut_list, create_media=False)
-            (episode / "制作成果" / "video").mkdir(parents=True, exist_ok=True)
-            (episode / "制作成果" / "video" / "001.mp4").write_bytes(b"")
-            delivery, cuts, unused = edit.parse_cut_list(episode / "剪辑单.md")
+            (episode / "Kết quả sản xuất" / "video").mkdir(parents=True, exist_ok=True)
+            (episode / "Kết quả sản xuất" / "video" / "001.mp4").write_bytes(b"")
+            delivery, cuts, unused = edit.parse_cut_list(episode / "Danh sách dựng.md")
             # Existing 001.mp4 is only 2.0s long while cut.end is 3.0s -> still caught as hard finding!
             with patch.object(
                 edit,
@@ -547,8 +547,8 @@ class PlanOnlyPreCheckTests(unittest.TestCase):
                     episode, cuts, root, probe=True, unused=unused, delivery=delivery, plan_only=True
                 )
             self.assertEqual(len(findings), 1, findings)
-            self.assertIn("超过素材实际时长", findings[0])
-            self.assertTrue(any("002.mp4" in item and "尚未生成" in item for item in notices), notices)
+            self.assertIn("Vượt quá thời lượng thực tế của vật liệu", findings[0])
+            self.assertTrue(any("002.mp4" in item and "chưa được tạo" in item for item in notices), notices)
 
 
 if __name__ == "__main__":

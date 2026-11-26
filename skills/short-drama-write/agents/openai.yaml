@@ -1,4 +1,4 @@
 interface:
-  display_name: "短剧写作"
-  short_description: "按项目语言创作、修订或格式化因果清楚、对白鲜明、可拍摄的短剧与漫剧单集剧本"
-  default_prompt: "使用 $short-drama-write 创作、局部修订或格式化我的单集 Markdown 短剧剧本，写入剧集目录的剧本.md。"
+  display_name: "Viết kịch bản tập"
+  short_description: "Viết hành động có thể quay, lời thoại và điểm kết của từng tập."
+  default_prompt: "Dùng $short-drama-write viết kịch bản cho tập đầu, chỉ rõ hành động, lời thoại và điểm kết."

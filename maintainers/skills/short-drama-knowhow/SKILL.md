@@ -1,31 +1,30 @@
 ---
 name: short-drama-knowhow
-description: 【仅限仓库维护者显式调用，勿自动触发】在维护者授权的只读隔离会话中研读短剧项目材料与成片，提炼脱敏创作指南、按级验证规则或降级废止旧规则。绝不用于日常短剧创作、未授权取数或媒体生成。
+description: Dành cho người bảo trì chủ động gọi để đúc kết kinh nghiệm từ tư liệu có quyền đọc, kiểm chứng quy tắc và cập nhật hướng dẫn công khai.
 license: MIT
 ---
 
-# 短剧创作经验提炼与规则维护
+# Tổng hợp kinh nghiệm và duy trì quy tắc sáng tác phim ngắn
 
-> **维护者专用（仅限显式调用）**：本技能仅供仓库维护者主动点名调用，**禁止**任何宿主环境在普通短剧创作、写剧本或审稿请求下自动触发或隐式路由（不要仅依赖宿主配置文件约束）。日常短剧创作请使用公开 `skills/` 目录下的创作者技能。
+> **Chỉ dành cho người quản lý (chỉ sử dụng rõ ràng)**: Kỹ năng này chỉ dành cho người quản lý chủ động yêu cầu, **cấm** bất kỳ môi trường nào tự động kích hoạt hoặc định tuyến trong quá trình sáng tạo phim ngắn thông thường, viết kịch bản hoặc yêu cầu xem xét. Để sáng tạo phim ngắn hàng ngày, hãy sử dụng các kỹ năng sáng tạo có sẵn trong thư mục `skills/`.
 
-通过定性研读理解编剧、漫剧团队与导演怎样把剧情构想落成可拍可用的制作文稿与成片，将可复用的创作经验整理成脱敏的公开指南，并及时清理过严或失效的旧教条。
+Tìm hiểu và phân tích cách nhà biên kịch, nhóm làm phim và đạo diễn biến ý tưởng thành kịch bản và phim hoàn chỉnh, sau đó tổng hợp kinh nghiệm sáng tạo có thể tái sử dụng thành hướng dẫn công khai, đồng thời loại bỏ các quy tắc cũ không còn hiệu quả.
 
-## 授权与范围边界
+## Quyền hạn và giới hạn phạm vi
 
-- 仅在维护者主动调用本技能、且当前会话已提供明确授权的只读访问时，才读取非公开材料；连接方式、凭据、来源名称与内部研究记录只留在维护者指定的隔离工作区，严禁写入本技能目录、公开技能库、待公开草稿或测试样例。未获授权或无法确认只读时立即停止读取，仅用虚构样例演练。
-- 在维护者明确授权的只读隔离会话内，除研读立项设定、大纲、剧本、视觉设定、提示词、分镜、剪辑与改稿等文字稿外，允许查看图像、音频、视频媒体以核对真实视听事实；本流程内不发起外部媒体生成任务，公开使用环境下绝不连接任何非公开来源，严禁将任何非公开媒体、原始文件名、项目专有词或原文词句抄出隔离区。
+- Chỉ đọc tài liệu không công khai khi người quản lý chủ động yêu cầu kỹ năng này và phiên làm việc hiện tại đã được cấp quyền truy cập chỉ đọc rõ ràng; kết nối, thông tin đăng nhập, tên nguồn và ghi chú nghiên cứu nội bộ chỉ được giữ trong khu vực làm việc được chỉ định của người quản lý, tuyệt đối không được ghi vào thư mục kỹ năng, thư viện kỹ năng công khai, bản nháp chưa được công bố hoặc mẫu thử. Ngừng đọc ngay lập tức nếu không có quyền hoặc không chắc chắn về quyền truy cập chỉ đọc; chỉ sử dụng các ví dụ giả để thực hành.
+- Trong phiên làm việc chỉ đọc được ủy quyền rõ ràng của người quản lý, ngoài việc đọc các tài liệu như đề xuất dự án, dàn ý, kịch bản, thiết kế hình ảnh, hướng dẫn, phân cảnh, dựng phim và chỉnh sửa, bạn có thể xem hình ảnh, âm thanh, video để xác minh tính chính xác của nội dung; quy trình này không được sử dụng để khởi tạo các nhiệm vụ tạo nội dung truyền thông bên ngoài, tuyệt đối không kết nối bất kỳ nguồn nào không công khai trong môi trường công khai, và không được sao chép bất kỳ nội dung, tên tệp gốc, thuật ngữ độc quyền của dự án hoặc cụm từ từ văn bản từ khu vực được bảo vệ.
 
-## 核心原则与分级验证
+## Nguyên tắc cốt lõi và xác thực theo cấp
 
-- **定性判断优先（硬门禁 vs 软门禁）**：题材语境、人物动机、信息差、表演细节、镜头意图与模型视听表现由 Agent 结合上下文与成片事实判断；脚本仅将 100% 确定性的机械/安全检查（ID 解析、路径与安全边界、时长算术、下游必需字段、隐私与凭据扫描）设为硬阻断 `ERROR`（`structural_invariant`），其余启发式提示与语义保真一律做成软门禁（`WARNING` 提醒复核或 `reviewed_invariant` 审稿），不拿出现频次或脆弱正则当硬门槛。
-- **按规则等级分级验证**：按改动性质与规则等级分别把关：
-  - **新增或收紧阻断级规则**（`structural_invariant` / `reviewed_invariant`）：必须完成脱敏核查、界定正反例边界，并按 [blind-forward-eval.md](references/blind-forward-eval.md) 跑匿名对照样本与独立盲评；重大门禁增删同步记入仓库 `.agents/notes/` 决策笔记。
-  - **新增或修订经验建议与风格选项**（`craft_default` / `taste_option`）：完成脱敏核查、写清适用条件与反例边界说明，并通过仓库回归测试即可合入对应阶段参考指南，默认不新增审稿扣分门禁。
-  - **降级、收窄或废止过严/失效旧规则**：凭明确反例、真实成片反证或下游模型演进事实即可直接修改落地并通过现有测试，免跑双盲评测。
+- **Ưu tiên đánh giá định tính (cửa chặn cứng vs cửa chặn mềm)**: Bối cảnh chủ đề, động cơ nhân vật, sự khác biệt thông tin, chi tiết diễn xuất, ý định của máy quay và hiệu suất thị giác được Agent đánh giá dựa trên bối cảnh và thực tế của phim; kịch bản chỉ đặt các kiểm tra cơ học/an toàn 100% (phân tích ID, đường dẫn và ranh giới an toàn, tính toán thời gian, trường hợp bắt buộc, quét quyền riêng tư và thông tin đăng nhập) làm cửa chặn `ERROR` (`structural_invariant`), trong khi các gợi ý và độ chính xác ngữ nghĩa khác được thực hiện dưới dạng cửa chặn mềm (`WARNING` nhắc kiểm tra hoặc `reviewed_invariant` xem xét), không sử dụng tần suất hoặc biểu thức chính quy dễ bị tấn công làm cửa chặn.
+- **Xác thực theo cấp theo quy tắc**: Kiểm tra theo bản chất thay đổi và mức độ của quy tắc:
+- **Thêm hoặc siết chặt quy tắc phân loại:** (`structural_invariant` / `reviewed_invariant`): Cần hoàn thành kiểm tra loại bỏ thông tin, xác định ranh giới giữa các trường hợp đúng và sai, và thực hiện đánh giá ẩn danh so sánh với mẫu đối chứng độc lập theo [blind-forward-eval.md](references/blind-forward-eval.md); đồng thời ghi lại các quyết định về việc thêm hoặc xóa quyền truy cập vào kho `.agents/notes/`.
+- **Thêm hoặc sửa đổi các gợi ý và tùy chọn phong cách:** (`craft_default` / `taste_option`): Cần hoàn thành kiểm tra loại bỏ thông tin, ghi rõ điều kiện áp dụng và giải thích về ranh giới của các trường hợp sai, và có thể đưa vào hướng dẫn tham khảo cho giai đoạn tương ứng chỉ bằng cách thực hiện kiểm thử trong kho; mặc định không thêm điểm trừ khi xem xét.
+- **Giảm cấp, thu hẹp hoặc loại bỏ các quy tắc quá nghiêm hoặc không còn hiệu lực:** Có thể sửa đổi trực tiếp và thực hiện kiểm thử hiện có dựa trên các ví dụ cụ thể, bằng chứng thực tế từ các bộ phim hoàn chỉnh hoặc tiến trình phát triển của mô hình, mà không cần thực hiện đánh giá ẩn danh.
 
-## 工作流
-
-1. **确认只读授权与隔离区**：记清本轮目标（提炼新做法或清理旧规则）、可读范围与输出位置；涉及非公开项目时先确认只读隔离边界。
-2. **研读项目材料与核对视听事实**：顺着立项设定 → 分集大纲 → 剧本 → 视觉设定与连戏记录 → 图片提示词 → 分镜 → 视频提示词 → 剪辑与改稿记录对照梳理，并在授权隔离区内按需核对参考图、音频或成片画面，按 [cards-and-coverage.md](references/cards-and-coverage.md) 记录五项轻量研究要素。
-3. **收紧边界与脱敏改写**：主动排查同题材例外、失灵反例与模型能力变化，按 [synthesis-and-promotion.md](references/synthesis-and-promotion.md) 抹除来源特征、换全新题材与人物重编虚构示例，写成带适用前提与失效边界的草稿。
-4. **按等级验证与合入维护**：按上节分级要求完成脱敏复核、必要的 [blind-forward-eval.md](references/blind-forward-eval.md) 匿名盲评与仓库回归测试后合入，重大门禁与契约变更同步记入 `.agents/notes/`。
+## Quy trình làm việc
+1. **Xác nhận quyền truy cập và khu vực chỉ đọc:** Ghi nhớ mục tiêu của vòng lặp hiện tại (ví dụ: áp dụng phương pháp mới hoặc loại bỏ quy tắc cũ), phạm vi có thể đọc và vị trí đầu ra; khi liên quan đến các dự án không được tiết lộ, hãy xác nhận trước tiên về ranh giới bảo mật chỉ đọc.
+2. **Nghiên cứu tài liệu dự án và đối chiếu thực tế:** Theo trình tự từ mục tiêu, phác thảo phân cảnh, kịch bản, thiết kế hình ảnh và ghi chú về tính liên tục, sử dụng từ khóa gợi ý, phân cảnh, ghi chú video, chỉnh sửa và ghi lại quá trình, sau đó đối chiếu và xác minh các hình ảnh, âm thanh hoặc cảnh phim hoàn chỉnh trong khu vực được ủy quyền, đồng thời ghi lại năm yếu tố nghiên cứu nhẹ theo [cards-and-coverage.md](references/cards-and-coverage.md).
+3. **Thu hẹp phạm vi và chỉnh sửa:** Chủ động kiểm tra các trường hợp ngoại lệ, các ví dụ không hiệu quả và sự thay đổi khả năng của mô hình, sử dụng [synthesis-and-promotion.md](references/synthesis-and-promotion.md) để loại bỏ các đặc điểm gốc, thay thế bằng chủ đề và nhân vật mới, và tạo ra các ví dụ hư cấu với các điều kiện và giới hạn áp dụng.
+4. **Xác minh theo cấp và duy trì:** Hoàn thành việc xác minh và đối chiếu theo yêu cầu phân cấp ở phần trước, thực hiện đánh giá ẩn danh cần thiết theo [blind-forward-eval.md](references/blind-forward-eval.md), kiểm tra lại trong kho và sau đó tích hợp, đồng thời ghi lại các thay đổi quan trọng về quyền truy cập và hợp đồng trong `.agents/notes/`.

@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EPISODE = ROOT / "examples/creator-first/EP001"
-EXPLICIT_TEXT_TO_VIDEO = "无（文生视频）。"
+EXPLICIT_TEXT_TO_VIDEO = "Không (Văn bản thành video)."
 
 
 def load_module(name: str, path: Path):
@@ -41,10 +41,10 @@ production_tool = load_module(
 # The shot this plan belongs to opens on Zhou Bosen's hand gripping a glass tumbler, so its
 # start frame is the shot's own keyframe and its identity anchor is his character board.
 CREATOR_SUPPLIED_PLAN = (
-    "PLAN-SHOT-START（顺序：1）· SHOT-EP001-001《本镜首帧》"
-    "（用途：起始帧；控制：起始构图、手部位置；不得控制：后续动作、终态）；"
-    "PLAN-ZHOUBOSEN（顺序：2）· IMG-ZHOUBOSEN-SHEET《周薄森角色板》"
-    "（用途：外貌；控制：手型、本集常服；不得控制：构图、动作）"
+    "PLAN-SHOT-START（Thứ tự：1）· SHOT-EP001-001《本镜Khung đầu》"
+    "（Vai trò：Khung hình đầu；Chi phối：Khởi đầuBố cục、手部Vị trí；Không được chi phối：后续Hành động、终态）；"
+    "PLAN-ZHOUBOSEN（Thứ tự：2）· IMG-ZHOUBOSEN-SHEET《Bảng nhân vật Chu Bạc Sâm》"
+    "（Vai trò：Ngoại hình；Chi phối：手型、Tập này常服；Không được chi phối：Bố cục、Hành động）"
 )
 
 
@@ -53,7 +53,7 @@ class EpisodeFixture(unittest.TestCase):
 
     def episode(self, directory: str) -> tuple[Path, Path]:
         project = Path(directory)
-        episode = project / "剧集/EP001"
+        episode = project / "Tập phim/EP001"
         shutil.copytree(EPISODE, episode)
         return project, episode
 
@@ -64,13 +64,13 @@ class EpisodeFixture(unittest.TestCase):
 
     def bind(self, episode: Path, declaration: str) -> None:
         """Put one declaration on the first shot and its motion, as the contract requires."""
-        for name in ("分镜.md", "视频提示词.md"):
+        for name in ("Phân cảnh.md", "Prompt video.md"):
             self.edit(
                 episode / name,
-                f"- 输入参考图：{EXPLICIT_TEXT_TO_VIDEO}",
-                f"- 输入参考图：{declaration}",
+                f"- Ảnh tham chiếu đầu vào: {EXPLICIT_TEXT_TO_VIDEO}",
+                f"- Ảnh tham chiếu đầu vào: {declaration}",
             )
-        self.edit(episode / "视频提示词.md", "- 生成方式：文生视频", "- 生成方式：图生视频")
+        self.edit(episode / "Prompt video.md", "- Cách tạo: Văn bản thành video", "- Cách tạo: Ảnh thành video")
 
 
 class CreatorSuppliedReferenceTests(EpisodeFixture):
@@ -83,7 +83,7 @@ class CreatorSuppliedReferenceTests(EpisodeFixture):
 
             self.assertEqual(creator_markdown_check.validate_episode(episode, project), [])
             self.assertEqual(
-                list((project / "剧集/EP001/制作成果").glob("**/*.png")),
+                list((project / "Tập phim/EP001/Kết quả sản xuất").glob("**/*.png")),
                 [],
                 "the plan must not require a single produced file",
             )
@@ -92,47 +92,47 @@ class CreatorSuppliedReferenceTests(EpisodeFixture):
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
             self.bind(episode, CREATOR_SUPPLIED_PLAN)
-            self.edit(episode / "视频提示词.md", "- 生成方式：图生视频", "- 生成方式：文生视频")
+            self.edit(episode / "Prompt video.md", "- Cách tạo: Ảnh thành video", "- Cách tạo: Văn bản thành video")
 
             errors = creator_markdown_check.validate_episode(episode, project)
-            self.assertTrue(any("生成方式应为图生视频" in error for error in errors), errors)
+            self.assertTrue(any("Cách tạo phải là Ảnh thành video" in error for error in errors), errors)
             self.assertFalse(
-                any("擅自改成文生视频" in error for error in errors),
+                any("tự chuyển sang Văn bản thành video" in error for error in errors),
                 "a declared plan is a choice, not an unanswered gap",
             )
 
     def test_a_plan_still_blocks_while_a_real_gap_remains(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            self.bind(episode, CREATOR_SUPPLIED_PLAN + "；待补参考图：夜间走廊地理")
+            self.bind(episode, CREATOR_SUPPLIED_PLAN + "；Ảnh tham chiếu cần bổ sung：夜间走廊地理")
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("仍有待补参考图" in error for error in errors), errors
+                any("Còn ảnh tham chiếu cần bổ sung" in error for error in errors), errors
             )
 
     def test_a_gap_list_may_name_an_entry_in_brackets(self) -> None:
-        """A live run wrote 「江晨人物图（IMG-...）」 and got a REF-syntax error.
+        """A live run wrote 「Giang ThầnNhân vật图（IMG-...）」 and got a REF-syntax error.
 
         Its obvious repair is deleting the gap clause, which restores the silent
         text-to-video downgrade the contract exists to prevent.
         """
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            gap = "无（待补参考图：江晨人物图（IMG-JIANGCHEN-SHEET）、本镜起始帧）"
-            for name in ("分镜.md", "视频提示词.md"):
+            gap = "Không（Ảnh tham chiếu cần bổ sung：Giang ThầnNhân vật图（IMG-JIANGCHEN-SHEET）、本镜Khung hình đầu）"
+            for name in ("Phân cảnh.md", "Prompt video.md"):
                 self.edit(
                     episode / name,
-                    f"- 输入参考图：{EXPLICIT_TEXT_TO_VIDEO}",
-                    f"- 输入参考图：{gap}",
+                    f"- Ảnh tham chiếu đầu vào: {EXPLICIT_TEXT_TO_VIDEO}",
+                    f"- Ảnh tham chiếu đầu vào: {gap}",
                 )
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("仍有待补参考图" in error for error in errors), errors
+                any("Còn ảnh tham chiếu cần bổ sung" in error for error in errors), errors
             )
             self.assertFalse(
-                any("完整 REF 语法" in error for error in errors),
+                any("đầy đủ REF theo đúng cú pháp" in error for error in errors),
                 "the gap list is prose, not a malformed slot",
             )
 
@@ -140,36 +140,36 @@ class CreatorSuppliedReferenceTests(EpisodeFixture):
         cases = {
             "missing image board": (
                 CREATOR_SUPPLIED_PLAN.replace("IMG-ZHOUBOSEN-SHEET", "IMG-NOT-THERE"),
-                "PLAN 指向不存在的 IMG 条目",
+                "PLAN trỏ đến mục IMG không tồn tại",
             ),
             "missing shot": (
                 CREATOR_SUPPLIED_PLAN.replace("SHOT-EP001-001《", "SHOT-EP001-404《"),
-                "PLAN 指向不存在的 SHOT 条目",
+                "PLAN trỏ đến mục SHOT không tồn tại",
             ),
             "label drifted from the board": (
-                CREATOR_SUPPLIED_PLAN.replace("《周薄森角色板》", "《另一个名字》"),
-                "PLAN 名称与 IMG 标题不一致",
+                CREATOR_SUPPLIED_PLAN.replace("《Bảng nhân vật Chu Bạc Sâm》", "《另一个名字》"),
+                "Tên trong PLAN không khớp với tiêu đề IMG",
             ),
             "file path instead of an entry": (
-                "PLAN-X（顺序：1）· 输入/参考图/江晨.png《江晨定妆照》"
-                "（用途：外貌；控制：脸型；不得控制：构图）",
-                "输入参考图必须使用完整 PLAN 语法",
+                "PLAN-X（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/Giang Thần.png《Giang Thần定妆照》"
+                "（Vai trò：Ngoại hình；Chi phối：脸型；Không được chi phối：Bố cục）",
+                "đầy đủ PLAN theo đúng cú pháp",
             ),
             "purpose outside the closed set": (
-                CREATOR_SUPPLIED_PLAN.replace("（用途：外貌；", "（用途：全参考；"),
-                "PLAN 用途不在允许集合内",
+                CREATOR_SUPPLIED_PLAN.replace("（Vai trò：Ngoại hình；", "（Vai trò：全Tham chiếu；"),
+                "PLAN có Vai trò ngoài danh sách cho phép",
             ),
             # Production binds each picture once, so naming the same entry in a
             # second slot is a declaration no job can match.
             "same entry in two slots": (
                 CREATOR_SUPPLIED_PLAN.replace(
-                    "IMG-ZHOUBOSEN-SHEET《周薄森角色板》", "SHOT-EP001-001《本镜首帧》"
+                    "IMG-ZHOUBOSEN-SHEET《Bảng nhân vật Chu Bạc Sâm》", "SHOT-EP001-001《本镜Khung đầu》"
                 ),
-                "PLAN 同一张图只能占一个槽位: SHOT-EP001-001",
+                "PLAN chỉ được khai báo một lần cho mỗi ảnh: SHOT-EP001-001",
             ),
             "attach order not contiguous": (
-                CREATOR_SUPPLIED_PLAN.replace("（顺序：2）", "（顺序：4）"),
-                "PLAN 顺序必须唯一且从 1 连续编号",
+                CREATOR_SUPPLIED_PLAN.replace("（Thứ tự：2）", "（Thứ tự：4）"),
+                "PLAN phải được đánh số liên tiếp từ 1, không trùng số",
             ),
         }
         for label, (declaration, expected) in cases.items():
@@ -183,14 +183,14 @@ class CreatorSuppliedReferenceTests(EpisodeFixture):
     def test_a_plan_and_a_real_file_can_share_one_declaration(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            reference = project / "输入/参考图/江晨定妆.png"
+            reference = project / "Đầu vào/Ảnh tham chiếu/Giang Thần定妆.png"
             reference.parent.mkdir(parents=True)
             reference.write_bytes(b"structural fixture")
             mixed = (
-                "REF-JIANGCHEN-LOOK（顺序：1）· 输入/参考图/江晨定妆.png《江晨定妆照》"
-                "（用途：外貌；控制：脸型、体态；不得控制：构图、动作）；"
-                "PLAN-SHOT-START（顺序：2）· SHOT-EP001-001《本镜首帧》"
-                "（用途：起始帧；控制：起始构图；不得控制：后续动作）"
+                "REF-JIANGCHEN-LOOK（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/Giang Thần定妆.png《Giang Thần定妆照》"
+                "（Vai trò：Ngoại hình；Chi phối：脸型、体态；Không được chi phối：Bố cục、Hành động）；"
+                "PLAN-SHOT-START（Thứ tự：2）· SHOT-EP001-001《本镜Khung đầu》"
+                "（Vai trò：Khung hình đầu；Chi phối：Khởi đầuBố cục；Không được chi phối：后续Hành động）"
             )
             self.bind(episode, mixed)
 
@@ -212,35 +212,35 @@ class CreatorSuppliedReferenceTests(EpisodeFixture):
         """`ref-` and `plan-` occur in ordinary filenames; only a slot head is a slot."""
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            reference = project / "输入/参考图/ref-plan-江晨.png"
+            reference = project / "Đầu vào/Ảnh tham chiếu/ref-plan-Giang Thần.png"
             reference.parent.mkdir(parents=True)
             reference.write_bytes(b"structural fixture")
             self.bind(
                 episode,
-                "REF-JIANGCHEN（顺序：1）· 输入/参考图/ref-plan-江晨.png《江晨定妆照》"
-                "（用途：外貌；控制：脸型、体态；不得控制：构图、动作）",
+                "REF-JIANGCHEN（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/ref-plan-Giang Thần.png《Giang Thần定妆照》"
+                "（Vai trò：Ngoại hình；Chi phối：脸型、体态；Không được chi phối：Bố cục、Hành động）",
             )
 
             self.assertEqual(creator_markdown_check.validate_episode(episode, project), [])
             self.assertEqual(
                 production_tool._markdown_reference_bindings(
                     "## SHOT-EP001-001 · 年轻的手\n"
-                    "- 输入参考图：REF-JIANGCHEN（顺序：1）· 输入/参考图/ref-plan-江晨.png"
-                    "《江晨定妆照》（用途：外貌；控制：脸型；不得控制：构图）\n",
-                    field_name="输入参考图",
+                    "- Ảnh tham chiếu đầu vào: REF-JIANGCHEN（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/ref-plan-Giang Thần.png"
+                    "《Giang Thần定妆照》（Vai trò：Ngoại hình；Chi phối：脸型；Không được chi phối：Bố cục）\n",
+                    field_name="Ảnh tham chiếu đầu vào",
                 )[0]["path"],
-                "输入/参考图/ref-plan-江晨.png",
+                "Đầu vào/Ảnh tham chiếu/ref-plan-Giang Thần.png",
             )
 
     def test_a_plan_does_not_close_the_road_to_rendering_the_start_frame(self) -> None:
-        """分镜.md renders a shot's own keyframe; that job never sends these pictures."""
+        """Phân cảnh.md renders a shot's own keyframe; that job never sends these pictures."""
         section = (
             "## SHOT-EP001-001 · 年轻的手\n"
-            f"- 输入参考图：{CREATOR_SUPPLIED_PLAN}\n"
+            f"- Ảnh tham chiếu đầu vào: {CREATOR_SUPPLIED_PLAN}\n"
         )
         self.assertEqual(
             production_tool._markdown_reference_bindings(
-                section, field_name="输入参考图", creator_supplied_ok=True
+                section, field_name="Ảnh tham chiếu đầu vào", creator_supplied_ok=True
             ),
             [],
         )
@@ -249,11 +249,11 @@ class CreatorSuppliedReferenceTests(EpisodeFixture):
         """The suite holds no file for these pictures, so a job would be a lie."""
         section = (
             "## SHOT-EP001-001 · 年轻的手\n"
-            f"- 输入参考图：{CREATOR_SUPPLIED_PLAN}\n"
+            f"- Ảnh tham chiếu đầu vào: {CREATOR_SUPPLIED_PLAN}\n"
         )
         with self.assertRaises(ValueError) as raised:
             production_tool._markdown_reference_bindings(
-                section, field_name="输入参考图"
+                section, field_name="Ảnh tham chiếu đầu vào"
             )
         self.assertIn("PLAN", str(raised.exception))
 
@@ -264,29 +264,29 @@ class StoryboardFollowsTheScreenplayTests(EpisodeFixture):
     def test_a_shot_source_must_name_a_real_scene(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            self.edit(episode / "分镜.md", "- 来源：EP001-SC001", "- 来源：EP001-SC099")
+            self.edit(episode / "Phân cảnh.md", "- Nguồn: EP001-SC001", "- Nguồn: EP001-SC099")
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("来源场景不在《剧本.md》中: EP001-SC099" in error for error in errors),
+                any("cảnh nguồn không tồn tại trong «Kịch bản.md»trong: EP001-SC099" in error for error in errors),
                 errors,
             )
 
     def test_a_shot_without_a_source_is_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            self.edit(episode / "分镜.md", "- 来源：EP001-SC001\n", "")
+            self.edit(episode / "Phân cảnh.md", "- Nguồn: EP001-SC001\n", "")
 
             errors = creator_markdown_check.validate_episode(episode, project)
-            self.assertTrue(any("缺少来源字段" in error for error in errors), errors)
+            self.assertTrue(any("thiếu trường Nguồn" in error for error in errors), errors)
 
     def test_a_source_quote_may_contain_its_own_commas(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
             self.edit(
-                episode / "分镜.md",
-                "- 来源：EP001-SC001",
-                "- 来源：EP001-SC001（“一只粗手死死攥着玻璃泡茶杯，杯里的冷茶在抖。”）",
+                episode / "Phân cảnh.md",
+                "- Nguồn: EP001-SC001",
+                "- Nguồn: EP001-SC001（“一只粗手死死攥着Ly trà thủy tinh，杯里的Trà lạnh在抖。”）",
             )
 
             self.assertEqual(creator_markdown_check.validate_episode(episode, project), [])
@@ -294,16 +294,16 @@ class StoryboardFollowsTheScreenplayTests(EpisodeFixture):
     def test_an_omission_reason_may_contain_a_colon(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            screenplay = episode / "剧本.md"
+            screenplay = episode / "Kịch bản.md"
             screenplay.write_text(
                 screenplay.read_text(encoding="utf-8")
-                + "\n## EP001-SC090 内 · 走廊 · 夜\n\n江晨停步。\n",
+                + "\n## EP001-SC090 Nội · 走廊 · Đêm\n\nGiang Thần停步。\n",
                 encoding="utf-8",
             )
             self.edit(
-                episode / "分镜.md",
-                "# EP001 分镜\n",
-                "# EP001 分镜\n\n- 未拍场次:EP001-SC090（理由：与 SC002 重复:同一个动作）\n",
+                episode / "Phân cảnh.md",
+                "# EP001 Phân cảnh\n",
+                "# EP001 Phân cảnh\n\n- Cảnh không quay:EP001-SC090（Lý do：与 SC002 重复:同一个Hành động）\n",
             )
 
             self.assertEqual(creator_markdown_check.validate_episode(episode, project), [])
@@ -312,7 +312,7 @@ class StoryboardFollowsTheScreenplayTests(EpisodeFixture):
         """`EP001-SC001` is the documented shape; a scoped id is still one id."""
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            for name in ("剧本.md", "分镜.md"):
+            for name in ("Kịch bản.md", "Phân cảnh.md"):
                 path = episode / name
                 path.write_text(
                     path.read_text(encoding="utf-8").replace("EP001-SC", "S01-EP001-SC"),
@@ -324,31 +324,31 @@ class StoryboardFollowsTheScreenplayTests(EpisodeFixture):
     def test_a_scene_nobody_films_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            screenplay = episode / "剧本.md"
+            screenplay = episode / "Kịch bản.md"
             screenplay.write_text(
                 screenplay.read_text(encoding="utf-8")
-                + "\n## EP001-SC090 内 · 走廊 · 夜\n\n江晨在门口停了一下。\n",
+                + "\n## EP001-SC090 Nội · 走廊 · Đêm\n\nGiang Thần在门口停了一下。\n",
                 encoding="utf-8",
             )
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("场景 EP001-SC090 没有对应镜头" in error for error in errors), errors
+                any("Không gian cảnh EP001-SC090 chưa có cú máy tương ứng" in error for error in errors), errors
             )
 
     def test_a_deliberate_omission_is_recorded_and_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            screenplay = episode / "剧本.md"
+            screenplay = episode / "Kịch bản.md"
             screenplay.write_text(
                 screenplay.read_text(encoding="utf-8")
-                + "\n## EP001-SC090 内 · 走廊 · 夜\n\n江晨在门口停了一下。\n",
+                + "\n## EP001-SC090 Nội · 走廊 · Đêm\n\nGiang Thần在门口停了一下。\n",
                 encoding="utf-8",
             )
             self.edit(
-                episode / "分镜.md",
-                "# EP001 分镜\n",
-                "# EP001 分镜\n\n- 未拍场次：EP001-SC090（理由：纯过场，情绪由上一镜的终点承担）\n",
+                episode / "Phân cảnh.md",
+                "# EP001 Phân cảnh\n",
+                "# EP001 Phân cảnh\n\n- Cảnh không quay: EP001-SC090（Lý do：纯过场，Cảm xúc由Cú máy trước的Điểm cuối承担）\n",
             )
 
             self.assertEqual(creator_markdown_check.validate_episode(episode, project), [])
@@ -357,24 +357,24 @@ class StoryboardFollowsTheScreenplayTests(EpisodeFixture):
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
             self.edit(
-                episode / "分镜.md",
-                "# EP001 分镜\n",
-                "# EP001 分镜\n\n- 未拍场次：EP001-SC001\n",
+                episode / "Phân cảnh.md",
+                "# EP001 Phân cảnh\n",
+                "# EP001 Phân cảnh\n\n- Cảnh không quay: EP001-SC001\n",
             )
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("未拍场次必须写成" in error for error in errors), errors
+                any("Số lần quay phim chưa thực hiện phải được ghi là" in error for error in errors), errors
             )
 
     def test_a_source_may_carry_a_short_quote_after_the_scene_id(self) -> None:
-        """《镜头手艺》 asks for the id plus a short quote, so the field must take both."""
+        """《Cú máy手艺》 asks for the id plus a short quote, so the field must take both."""
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
             self.edit(
-                episode / "分镜.md",
-                "- 来源：EP001-SC001",
-                "- 来源：EP001-SC001（“火箭军？四个号，加起来四个粉吧。”）",
+                episode / "Phân cảnh.md",
+                "- Nguồn: EP001-SC001",
+                "- Nguồn: EP001-SC001（“Bộ đội tên lửa à? Bốn tài khoản cộng lại chắc được bốn người theo dõi nhỉ。”）",
             )
 
             self.assertEqual(creator_markdown_check.validate_episode(episode, project), [])
@@ -382,35 +382,35 @@ class StoryboardFollowsTheScreenplayTests(EpisodeFixture):
     def test_an_omission_line_inside_a_shot_does_not_pass_unnoticed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
-            screenplay = episode / "剧本.md"
+            screenplay = episode / "Kịch bản.md"
             screenplay.write_text(
                 screenplay.read_text(encoding="utf-8")
-                + "\n## EP001-SC090 内 · 走廊 · 夜\n\n江晨在门口停了一下。\n",
+                + "\n## EP001-SC090 Nội · 走廊 · Đêm\n\nGiang Thần在门口停了一下。\n",
                 encoding="utf-8",
             )
             self.edit(
-                episode / "分镜.md",
-                "- 来源：EP001-SC001",
-                "- 未拍场次：EP001-SC090（理由：纯过场）\n- 来源：EP001-SC001",
+                episode / "Phân cảnh.md",
+                "- Nguồn: EP001-SC001",
+                "- Cảnh không quay: EP001-SC090（Lý do：纯过场）\n- Nguồn: EP001-SC001",
             )
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("未拍场次要写在第一个 SHOT 之前" in error for error in errors), errors
+                any("Ghi Cảnh không quay trước mục SHOT đầu tiên" in error for error in errors), errors
             )
 
     def test_a_scene_cannot_be_both_filmed_and_omitted(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
             self.edit(
-                episode / "分镜.md",
-                "# EP001 分镜\n",
-                "# EP001 分镜\n\n- 未拍场次：EP001-SC001（理由：改由旁白交代）\n",
+                episode / "Phân cảnh.md",
+                "# EP001 Phân cảnh\n",
+                "# EP001 Phân cảnh\n\n- Cảnh không quay: EP001-SC001（Lý do：改由Lời dẫn交代）\n",
             )
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("既有对应镜头又记为未拍" in error for error in errors), errors
+                any("Ghi cả liên kết với khung hình và ghi là chưa thực hiện" in error for error in errors), errors
             )
 
 
@@ -423,9 +423,9 @@ class CopyableDialogueTests(EpisodeFixture):
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
             self.edit(
-                episode / "视频提示词.md",
+                episode / "Prompt video.md",
                 self.ORIGINAL,
-                'He says in Chinese, "下周榜首，是我们团。" No extra hands, no text.',
+                'He says in Chinese, "Tuần sau, đoàn ta đứng đầu bảng。" No extra hands, no text.',
             )
 
             self.assertEqual(creator_markdown_check.validate_episode(episode, project), [])
@@ -434,24 +434,24 @@ class CopyableDialogueTests(EpisodeFixture):
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
             self.edit(
-                episode / "视频提示词.md",
+                episode / "Prompt video.md",
                 self.ORIGINAL,
-                'He says in Chinese, "下周榜首是我们团" No extra hands, no text.',
+                'He says in Chinese, "Tuần sau đứng đầu bảng是我们团" No extra hands, no text.',
             )
 
             self.assertEqual(creator_markdown_check.validate_episode(episode, project), [])
 
     def test_on_screen_text_the_storyboard_designed_is_accepted(self) -> None:
-        """分镜.md is an accepted upstream document, so its own text counts."""
+        """Phân cảnh.md is an accepted upstream document, so its own text counts."""
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
             self.edit(
-                episode / "分镜.md",
-                "- 声音：办公室底噪；江晨一句 VO。",
-                "- 声音：办公室底噪；江晨一句 VO。屏幕显示「本月新增粉丝零」。",
+                episode / "Phân cảnh.md",
+                "- Âm thanh: Tiếng nền văn phòng; Một câu của Giang Thần VO.",
+                "- Âm thanh: Tiếng nền văn phòng；Một câu của Giang Thần VO。屏幕显示「本月新增粉丝零」。",
             )
             self.edit(
-                episode / "视频提示词.md",
+                episode / "Prompt video.md",
                 self.ORIGINAL,
                 'The screen reads "本月新增粉丝零". No extra hands, no text.',
             )
@@ -463,7 +463,7 @@ class CopyableDialogueTests(EpisodeFixture):
         with tempfile.TemporaryDirectory() as directory:
             project, episode = self.episode(directory)
             self.edit(
-                episode / "视频提示词.md",
+                episode / "Prompt video.md",
                 self.ORIGINAL,
                 'A banner reads "出口". No extra hands, no text.',
             )

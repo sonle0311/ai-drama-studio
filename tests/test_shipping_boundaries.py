@@ -12,48 +12,9 @@ SHIPPED_SKILLS = SUITE / "skills"
 DASHBOARD_SERVER = SHIPPED_SKILLS / "short-drama/scripts/dashboard_server.py"
 PROVIDER_ADAPTER = SHIPPED_SKILLS / "short-drama-produce/scripts/provider_adapters.py"
 ALLOWED_PROVIDER_URLS = {
-    "skills/short-drama-produce/scripts/provider_adapters.py": {
-        "https://api.openai.com/v1",
-        "https://ark.cn-beijing.volces.com/api/v3",
-        "https://api.minimax.io/v1",
-        "https://api.minimax.io/v2",
-    },
-    "skills/short-drama-produce/references/builtin-providers.md": {
-        "https://ark.cn-beijing.volces.com/api/v3",
-        "https://www.volcengine.com/docs/82379/1520757",
-        "https://api.openai.com/v1",
-        "https://developers.openai.com/api/reference/resources/images/methods/generate",
-        "https://developers.openai.com/api/reference/resources/images/methods/edit",
-        "https://api.minimax.io/v1",
-        "https://platform.minimax.io/docs/api-reference/music-generation",
-        "https://platform.minimax.io/docs/api-reference/speech-t2a-http",
-        "https://api.minimax.io/v2",
-        "https://platform.minimax.io/docs/api-reference/video-generation-v2-create",
-    },
-    # The optional Remotion subtitle route names its own project so the licence
-    # question has somewhere to be answered. It is documentation, not an endpoint
-    # this suite calls.
+    "skills/short-drama-produce/scripts/provider_adapters.py": {"http://localhost:8000"},
     "skills/short-drama-edit/assets/remotion/README.md": {
         "https://github.com/remotion-dev/remotion/blob/main/LICENSE.md",
-    },
-    "skills/short-drama-video-prompts/references/minimax-h3.md": {
-        "https://github.com/MiniMax-AI/MiniMax-H3/blob/main/skills/h3-prompt-writing/references/base-en.txt",
-        "https://github.com/MiniMax-AI/MiniMax-H3/blob/main/skills/h3-prompt-writing/references/ref-en.txt",
-        "https://platform.minimax.io/docs/api-reference/video-generation-v2-create",
-        "https://github.com/MiniMax-AI/cli/blob/main/skill/h3-video/references/h3-video.md",
-        "https://platform.minimax.io/docs/api-reference/video-generation-v2-h3-context-ir",
-    },
-    "skills/short-drama-video-prompts/references/seedance-2.0.md": {
-        "https://docs.volcengine.com/docs/82379/1520757",
-        "https://docs.volcengine.com/docs/82379/2607689",
-    },
-    "skills/short-drama-video-prompts/references/seedance-2.5.md": {
-        "https://docs.volcengine.com/docs/82379/1520757",
-        "https://docs.volcengine.com/docs/82379/2607689",
-    },
-    "skills/short-drama-video-prompts/references/wan-3.0.md": {
-        "https://help.aliyun.com/zh/model-studio/wan3-video-generation-api-reference",
-        "https://platform.qianwenai.com/docs/developer-guides/video-generation/wan30-video",
     },
 }
 RELEASE_TEXT_SUFFIXES = {

@@ -1,10 +1,10 @@
-# 三道锁扣
+# Ba khóa an toàn
 
-- 类型：工业救援
-- 目标时长：75–100 秒
-- 角色：卡在检修平台外侧的风机技师陆遥；隔着防火门操作绞盘的同伴范岭
-- 场景：山地风机塔筒中段，雷雨将至
-- 已知事实：四十五秒后系统会为防雷自动收紧牵引绳；陆遥必须在收紧前依次完成三道安全锁扣，完成的标准是锁舌闭合、受力环归位并由她拉拽确认。第一道可直接扣，第二道的织带被护栏压住，第三道在她身后。范岭能放松绞盘一次、持续八秒，但看不见陆遥身后的锁扣，也不能关闭自动收紧。
-- 本集承诺：让观众能核对三道锁扣各自的完成或失败状态，并在字面死线内看到一次基于现有装备和两人协作的换策及结果。
-- 必须保留：报时单调递减；“开始扣”“请求松绳”或喊出编号都不等于某道锁扣完成；范岭不能突然获得新权限或替陆遥完成看不见的动作；部分完成或失败可以成立。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Loại: Cứu hộ công nghiệp
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật: Kỹ sư sửa chữa máy cánh quạt Lù Y, bị mắc kẹt ở bên ngoài; Đồng nghiệp Văn Lĩnh, điều khiển cần kéo qua cửa chống cháy
+- Cảnh: Phần giữa tháp gió trên núi, sắp có mưa bão
+- Thông tin đã biết: Sau 45 giây, hệ thống sẽ tự động siết chặt dây kéo để phòng tránh sét; Lù Y phải hoàn thành ba khóa an toàn theo thứ tự trước khi hệ thống siết chặt; Tiêu chuẩn là khóa phải đóng, vòng chịu lực phải trở về vị trí và cô phải kéo để xác nhận. Khóa đầu tiên có thể khóa trực tiếp, khóa thứ hai bị chắn bởi rào chắn, khóa thứ ba ở phía sau cô. Văn Lĩnh có thể nới lỏng cần kéo trong 8 giây, nhưng không nhìn thấy khóa ở phía sau Lù Y, cũng không thể tắt chức năng tự động siết chặt.
+- Cam kết của tập phim: Cho phép khán giả kiểm tra trạng thái hoàn thành hoặc thất bại của từng khóa an toàn, và chứng kiến một chiến lược mới được thực hiện và kết quả trong khoảng thời gian giới hạn.
+- Phải giữ: Nhịp điệu của lời thoại giảm dần; Việc nói "Bắt đầu khóa", "Yêu cầu nới lỏng dây" hoặc gọi số không tương ứng với việc hoàn thành một khóa an toàn; Văn Lĩnh không thể đột nhiên có thêm quyền hoặc thực hiện các hành động mà Lù Y không nhìn thấy; Một số trạng thái hoàn thành hoặc thất bại vẫn có thể xảy ra.
+- Đầu ra: Chỉ viết kịch bản Markdown đầy đủ cho một tập phim, không giải thích quá trình sáng tạo.

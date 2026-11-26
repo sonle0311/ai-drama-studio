@@ -240,7 +240,7 @@ def resolve_pointer(value: Any, pointer: str) -> Any:
 
 class GoldenProjectTests(unittest.TestCase):
     def test_has_exactly_eight_complete_episode_chains(self) -> None:
-        episode_root = GOLDEN / "剧集"
+        episode_root = GOLDEN / "Tập phim"
         self.assertEqual([path.name for path in sorted(episode_root.iterdir())], EPISODES)
         required = {
             "episode-card.json",
@@ -319,7 +319,7 @@ class GoldenProjectTests(unittest.TestCase):
             output_root = Path(directory)
             for episode in EPISODES:
                 with self.subTest(episode=episode):
-                    root = GOLDEN / f"剧集/{episode}"
+                    root = GOLDEN / f"Tập phim/{episode}"
                     existing = root / "screenplay-index.jsonl"
                     meta = read_jsonl(existing)[0]
                     self.assertEqual(meta["review_status"], "clean")
@@ -328,7 +328,7 @@ class GoldenProjectTests(unittest.TestCase):
                     screenplay_index.build_index(
                         root / "screenplay.md",
                         rebuilt,
-                        source_ref=f"剧集/{episode}/screenplay.md",
+                        source_ref=f"Tập phim/{episode}/screenplay.md",
                         speakers=speakers,
                     )
                     self.assertEqual(rebuilt.read_bytes(), existing.read_bytes())
@@ -382,12 +382,12 @@ class GoldenProjectTests(unittest.TestCase):
 
     def assert_every_checker_passes(self, project: Path) -> None:
         assets = asset_check.validate_files(
-            project / "设定集/characters.jsonl", project / "设定集/looks.jsonl"
+            project / "Hồ sơ thiết kế/characters.jsonl", project / "Hồ sơ thiết kế/looks.jsonl"
         )
         self.assertEqual(assets["status"], "valid")
         for episode in EPISODES:
             with self.subTest(episode=episode):
-                root = project / f"剧集/{episode}"
+                root = project / f"Tập phim/{episode}"
                 self.assertEqual(
                     image_prompt_check.validate_file(root / "assets/image-prompt-specs.jsonl")["status"],
                     "valid",
@@ -412,7 +412,7 @@ class GoldenProjectTests(unittest.TestCase):
                 self.assertEqual(motion["status"], "pass")
                 self.assertEqual(motion["explicit_checked"], SHOT_COUNTS[EPISODES.index(episode)])
         review = review_check.validate_files(
-            project / "审查/findings.jsonl", project / "审查/verdict.json"
+            project / "Thẩm định/findings.jsonl", project / "Thẩm định/verdict.json"
         )
         self.assertEqual(review["verdict"], "APPROVE_WITH_NOTES")
         self.assertEqual(review["open_blockers"], 0)
@@ -471,7 +471,7 @@ class GoldenProjectTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             broken = Path(directory) / "broken"
             shutil.copytree(GOLDEN, broken)
-            keyframes = broken / "剧集/EP001/storyboard/keyframes.jsonl"
+            keyframes = broken / "Tập phim/EP001/storyboard/keyframes.jsonl"
             keyframes.write_text(
                 keyframes.read_text(encoding="utf-8").replace(
                     '"boundary_ref":{"src":"', '"boundary_ref":{"src":"undeclared-'
@@ -479,8 +479,8 @@ class GoldenProjectTests(unittest.TestCase):
                 encoding="utf-8",
             )
             result = storyboard_check.check(
-                broken / "剧集/EP001/storyboard/coverage.json",
-                broken / "剧集/EP001/storyboard/shots.jsonl",
+                broken / "Tập phim/EP001/storyboard/coverage.json",
+                broken / "Tập phim/EP001/storyboard/shots.jsonl",
                 keyframes,
                 broken / "short-drama.json",
             )
@@ -494,16 +494,16 @@ class GoldenProjectTests(unittest.TestCase):
     def test_findings_print_on_a_console_that_cannot_encode_project_paths(self) -> None:
         """Windows CI caught this: reporting a finding crashed instead of reporting it.
 
-        Every path worth naming in a finding contains characters like 剧集, and a
+        Every path worth naming in a finding contains characters like Tập phim, and a
         Windows console defaults to cp1252, so `print` raised UnicodeEncodeError
         from inside the reporting loop — the tool died on exactly the trees it
         existed to diagnose.
         """
         stream = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
-        compact_refs.emit("剧集/EP001/storyboard/keyframes.jsonl: REF_SRC_IS_NOT_DECLARED", stream=stream)
+        compact_refs.emit("Tập phim/EP001/storyboard/keyframes.jsonl: REF_SRC_IS_NOT_DECLARED", stream=stream)
         stream.flush()
         written = stream.buffer.getvalue().decode("utf-8")  # type: ignore[attr-defined]
-        self.assertIn("剧集/EP001/storyboard/keyframes.jsonl", written)
+        self.assertIn("Tập phim/EP001/storyboard/keyframes.jsonl", written)
 
     def test_compact_refs_preserves_hashless_locator_fields_outside_sources(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -533,7 +533,7 @@ class GoldenProjectTests(unittest.TestCase):
                         ],
                         "target_locator": {
                             "owner": "short-drama-storyboard",
-                            "artifact": "剧集/EP002/分镜.md",
+                            "artifact": "Tập phim/EP002/Phân cảnh.md",
                         },
                         "fallback_locator": {
                             "owner": "short-drama",
@@ -562,7 +562,7 @@ class GoldenProjectTests(unittest.TestCase):
             )
             self.assertEqual(
                 rewritten["target_locator"],
-                {"owner": "short-drama-storyboard", "artifact": "剧集/EP002/分镜.md"},
+                {"owner": "short-drama-storyboard", "artifact": "Tập phim/EP002/Phân cảnh.md"},
             )
             self.assertEqual(
                 rewritten["fallback_locator"],
@@ -660,7 +660,7 @@ class GoldenProjectTests(unittest.TestCase):
             self.assertIn("REF_TARGET_IS_SYMLINK", report_text)
 
     def test_approved_review_is_bound_to_creator_accepted_artifacts_and_text_policy(self) -> None:
-        acceptance_path = GOLDEN / "创作者决策/golden-production-acceptance.jsonl"
+        acceptance_path = GOLDEN / "Quyết định sáng tác/golden-production-acceptance.jsonl"
         decisions = data_records(acceptance_path)
         acceptance_sources = sources_of(read_jsonl(acceptance_path))
         self.assertEqual(len(decisions), 9)
@@ -673,7 +673,7 @@ class GoldenProjectTests(unittest.TestCase):
                 assert snapshot is not None
                 accepted.add(tuple(snapshot[key] for key in REF_PAIR))
 
-        verdict_path = GOLDEN / "审查/verdict.json"
+        verdict_path = GOLDEN / "Thẩm định/verdict.json"
         verdict = json.loads(verdict_path.read_text(encoding="utf-8"))
         verdict_sources = sources_of([verdict])
         self.assertEqual(len(verdict["acceptance_refs"]), 9)
@@ -687,10 +687,10 @@ class GoldenProjectTests(unittest.TestCase):
                 if snapshot["artifact"].endswith("motion-specs.jsonl"):
                     self.assertEqual(snapshot["owner"], "short-drama-video-prompts")
 
-        props = {item["prop_id"]: item for item in data_records(GOLDEN / "设定集/props.jsonl")}
+        props = {item["prop_id"]: item for item in data_records(GOLDEN / "Hồ sơ thiết kế/props.jsonl")}
         for episode in EPISODES:
             specs = data_records(
-                GOLDEN / f"剧集/{episode}/assets/image-prompt-specs.jsonl"
+                GOLDEN / f"Tập phim/{episode}/assets/image-prompt-specs.jsonl"
             )
             prop_spec = next(item for item in specs if item["purpose"] == "prop_plate")
             prop_id = prop_spec["asset_binding"]["identity_ref"]["record_id"]
@@ -707,14 +707,14 @@ class GoldenProjectTests(unittest.TestCase):
     def test_storyboard_states_and_motion_follow_their_source_blocks(self) -> None:
         states = {
             item["state_id"]: item
-            for item in data_records(GOLDEN / "设定集/prop-states.jsonl")
+            for item in data_records(GOLDEN / "Hồ sơ thiết kế/prop-states.jsonl")
         }
         characters = {
             item["display_name"]: item["character_id"]
-            for item in data_records(GOLDEN / "设定集/characters.jsonl")
+            for item in data_records(GOLDEN / "Hồ sơ thiết kế/characters.jsonl")
         }
         for episode in EPISODES:
-            root = GOLDEN / f"剧集/{episode}"
+            root = GOLDEN / f"Tập phim/{episode}"
             index = {
                 item["block_id"]: item
                 for item in read_jsonl(root / "screenplay-index.jsonl")
@@ -792,8 +792,8 @@ class GoldenProjectTests(unittest.TestCase):
                                 for item in motion["ordered_subject_motion"]
                             },
                             {
-                                "CHAR-CHEN-YUAN": "陈予安在账本上写下一行。",
-                                "CHAR-LIANG-FENG": "梁锋慢慢放下配送箱，双手捧住热碗。",
+                                "CHAR-CHEN-YUAN": "Trần Dư An ghi một dòng vào sổ.",
+                                "CHAR-LIANG-FENG": "Lương Phong từ từ đặt thùng hàng xuống, hai tay ôm lấy bát mì nóng.",
                             },
                         )
 
@@ -836,7 +836,7 @@ class GoldenProjectTests(unittest.TestCase):
                 aspect_ratio="9:16",
                 suite_root=CORE,
             )
-            for name in ("输入", "项目开发", "设定集", "剧集", "创作者决策", "审查"):
+            for name in ("Đầu vào", "Phát triển dự án", "Hồ sơ thiết kế", "Tập phim", "Quyết định sáng tác", "Thẩm định"):
                 shutil.copytree(GOLDEN / name, root / name, dirs_exist_ok=True)
 
             configured = project_tool.configure_project(
@@ -859,8 +859,8 @@ class GoldenProjectTests(unittest.TestCase):
             self.assertTrue((export_dir / "manifest.json").is_file())
 
             includes = [
-                "剧集/EP001/screenplay.md",
-                "剧集/EP001/screenplay-index.jsonl",
+                "Tập phim/EP001/screenplay.md",
+                "Tập phim/EP001/screenplay-index.jsonl",
             ]
             package = project_tool.build_delivery_package(
                 root,

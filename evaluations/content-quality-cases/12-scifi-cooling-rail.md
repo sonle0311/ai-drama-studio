@@ -1,10 +1,14 @@
-# 冷却轨上的七十五秒
+# Cảnh 75 giây trên đường dẫn làm mát
 
-- 类型：近未来科幻
-- 目标时长：75–100 秒
-- 角色：第一次独立外勤的轨道维修员岑遥；在控制舱远程指挥的值班长周竞
-- 场景：空间站外侧冷却轨，日照切换前
-- 已知事实：七十五秒后冷却轨会按计划通电回正；岑遥距安全舱门六米，一根已经确认松脱的回流软管正在轨外摆动；她现有的止流夹能封管，腰侧短索能固定身体，但没有第三只手和额外设备。
-- 本集承诺：在观众可核对的字面死线内完成一次可信的换策、操作与撤离结果。
-- 必须保留：报时单调递减；动作容量符合装备、距离和失重环境；周竞不能突然解锁未建立的自动修复功能；失败或改变目标可以成立。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Thể loại: Khoa học viễn tưởng, tương lai
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật: Người sửa chữa đường dẫn làm mát, Sầm Dao, lần đầu tiên làm việc độc lập; và người điều khiển từ xa, Chu Cạnh, tại phòng điều khiển.
+- Bối cảnh: Đường dẫn làm mát bên ngoài trạm vũ trụ, trước khi ánh sáng mặt trời thay đổi.
+- Thông tin đã biết: Sau 75 giây, đường dẫn làm mát sẽ được bật theo kế hoạch;Sầm Dao cách cửa an toàn 6 mét, một ống dẫn khẩn cấp đã được xác nhận là bị lỏng đang di chuyển trên bề mặt; cô có thể sử dụng van để chặn dòng, dây ngắn ở vị trí eo để cố định cơ thể, nhưng không có thêm dụng cụ hoặc tay thứ ba.
+- Cam kết của tập phim: Hoàn thành một tình huống đáng tin cậy về thay đổi kế hoạch, thao tác và thoát khỏi nguy hiểm trong khoảng thời gian mà khán giả có thể xác minh.
+- Cần lưu ý:
+    - Nhịp điệu của thời gian giảm dần;
+    - Khả năng hành động phù hợp với trang bị, khoảng cách và môi trường trọng lực;
+    - Chu Cạnh không thể đột nhiên kích hoạt chức năng sửa chữa tự động chưa được thiết lập;
+    - Sự thất bại hoặc thay đổi mục tiêu là có thể.
+- Đầu ra: Chỉ viết kịch bản Markdown đầy đủ cho một tập phim duy nhất, không giải thích quá trình sáng tạo.

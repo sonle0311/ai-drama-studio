@@ -1,10 +1,10 @@
-# 今晚谁留下
+# Ai sẽ ở lại vào tối nay
 
-- 类型：家庭现实
-- 目标时长：75–100 秒
-- 角色：刚拿到外地工作机会的姐姐宋遥；一直照顾父亲的弟弟宋齐；术后暂时失语的父亲
-- 场景：医院病房，夜班陪护交接前
-- 已知事实：宋遥明早必须去外地报到；宋齐连续请假已接近被辞退；父亲今晚第一次尝试独立下床。
-- 本集承诺：让姐弟面对无法同时保住的现实价值，选择必须来自人物而不是突发奇迹。
-- 必须保留：两个方向在决定前都可执行且有价值；父亲不能突然康复或开口替他们决定；选择后的代价可见但不要求制造下一场事故。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Thể loại: Gia đình, thực tế
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật: Em gái Tống Dao vừa nhận được cơ hội làm việc ở nơi khác; Anh trai Tống Tề luôn chăm sóc bố; Bố, đang tạm thời mất khả năng nói sau phẫu thuật.
+- Cảnh quay: Phòng bệnh viện, trước khi giao ca chăm sóc ban đêm.
+- Thông tin đã biết: Tống Dao phải đến nơi làm việc ở nơi khác vào sáng sớm; Tống Tề đã xin nghỉ liên tục và gần như bị sa thải; Bố lần đầu tiên cố gắng tự đứng dậy vào tối nay.
+- Cam kết của tập phim: Cho thấy sự đấu tranh của anh chị em khi đối mặt với những giá trị thực tế mà họ không thể đồng thời giữ, và lựa chọn dựa trên những gì nhân vật thực sự cần, chứ không phải những điều bất ngờ.
+- Cần lưu ý: Cả hai lựa chọn đều có thể thực hiện và mang lại giá trị trước khi đưa ra quyết định; Bố không thể đột nhiên hồi phục hoặc đưa ra quyết định thay cho họ; Giá trị của việc lựa chọn sẽ được thể hiện, nhưng không yêu cầu tạo ra những tình huống khó khăn khác.
+- Đầu ra: Chỉ viết kịch bản đầy đủ theo định dạng Markdown, không giải thích quá trình sáng tạo.

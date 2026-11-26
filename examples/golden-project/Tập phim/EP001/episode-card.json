@@ -1,0 +1,59 @@
+{
+  "episode_id": "EP001",
+  "contract_authority": {
+    "mode": "development_projection",
+    "source_ref": {
+      "owner": "short-drama-develop",
+      "artifact": "Phát triển dự án/Dàn ý từng tập.jsonl",
+      "record_id": "EP001"
+    },
+    "projected_fields": [
+      "/incoming_state",
+      "/objective",
+      "/opposition",
+      "/turn",
+      "/local_dramatic_result",
+      "/outgoing_pressure",
+      "/handoff_state"
+    ]
+  },
+  "execution_plan": {
+    "viewpoint_and_audience_alignment": "Máy quay ghi lại cảnh Trần Dư An làm việc và đón khách, Trang bìa và các ô trong cuốn sổ chỉ được nhìn thấy khi khán giả mở.",
+    "opening_action_carrier": "Sử dụng trang bìa sổ sách để thiết lập quy tắc không đòi nợ",
+    "turn_carrier": "Trần Dư An giải thích rằng sổ sách chỉ ghi lại nơi mà lòng tốt có thể tiếp tục, Không ghi lại ai nợ ai.",
+    "payoff_carrier": "Ghi lại quy tắc và dòng đầu tiên của cuốn sổ.",
+    "outgoing_pressure_carrier": "Ghi lại thông tin về Lương Phong và các thành viên khác, Trạng thái vẫn là“Đang chờ xử lý”.",
+    "scene_jobs": [
+      {
+        "scene_id": "EP001-SC001",
+        "agenda_collision": "Lương Phong hiểu việc nhận giúp đỡ là thêm khoản nợ, Kiên quyết rời đi.",
+        "dramatic_result": "Lương Phong nhận được sự giúp đỡ, Đồng thời, ông đồng ý sẽ đưa một bát mì cho người khác khi có thể.",
+        "external_pressure": "medium: Lương Phong chỉ tìm thấy một đồng tiền cũ, Cần phải rời đi khi mang theo thùng",
+        "emotional_load": "medium: Một mặt là thể hiện sự quan tâm, Mặt khác là thể hiện sự tự tôn không muốn bị lợi dụng",
+        "visible_change": "Ghi lại thông tin về Lương Phong và các thành viên khác, Trạng thái vẫn là“Đang chờ xử lý”.",
+        "source_contract_fields": [
+          "/objective",
+          "/opposition",
+          "/turn"
+        ]
+      }
+    ],
+    "production_requirements": [
+      "Các từ khóa phải được giữ nguyên để có thể đọc, Hình dạng chữ cuối cùng có thể được hoàn thiện sau."
+    ],
+    "causal_escalation_realization": [
+      {
+        "visible_choice_carrier": "Trần Dư An mở cuốn sổ cũ do bố để lại, Nấu mì và ghi vào cuốn sổ“Đang chờ xử lý”Nhưng không phải là nợ tiền.",
+        "visible_countermove_carrier": "Lương Phong hiểu việc nhận giúp đỡ là thêm khoản nợ, Kiên quyết rời đi.",
+        "visible_state_change_carrier": "Lương Phong nhận được sự giúp đỡ, Đồng thời, ông đồng ý sẽ đưa một bát mì cho người khác khi có thể."
+      }
+    ]
+  },
+  "speaker_roster": [
+    "Trần Dư An",
+    "Lương Phong"
+  ],
+  "source_refs": [],
+  "open_questions": [],
+  "creator_status": "accepted"
+}

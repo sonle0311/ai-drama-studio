@@ -1,11 +1,11 @@
-# 未发送的语音
+# Bản ghi âm chưa gửi
 
-- 类型：都市情感
-- 目标时长：75–100 秒
-- 角色：准备搬去外地的许乔；来取落下相机的前任顾言；可有一名只完成交接的快递员
-- 场景：许乔即将退租的空房，傍晚
-- 已知事实：两人三个月前因顾言“没有回复求婚语音”分手；许乔的旧手机已恢复出一段显示为未发送的录音，但恢复记录不能说明当时为什么没发出去。
-- 本集承诺：让一件争议证据改变两人对旧事的判断边界，但不要一次解决全部感情问题。
-- 必须保留：顾言起初不相信；证据只能证明录音未成功发送，不能证明许乔当时的全部动机；结尾关系状态要有变化。
-- 禁止偷懒：不能用第三者突然坦白、监控录像或系统全知说明真相。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Loại: Cảm xúc đô thị
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật: Hứa Kiều chuẩn bị chuyển đi, Cố Ngôn (người cũ), và có thể một nhân viên giao hàng.
+- Bối cảnh: Phòng trống sắp được Hứa Kiều trả lại, buổi tối.
+- Thông tin đã biết: Cả hai chia tay vì Cố Ngôn không trả lời tin nhắn cầu hôn; Hứa Kiều đã khôi phục lại một đoạn ghi âm hiển thị là chưa gửi, nhưng bản ghi không thể giải thích lý do tại sao nó không được gửi.
+- Cam kết của tập phim: Tạo ra bằng chứng gây tranh cãi để thay đổi cách cả hai nhìn nhận về quá khứ, nhưng không giải quyết toàn bộ vấn đề tình cảm.
+- Phải giữ: Cố Ngôn ban đầu không tin; bằng chứng chỉ chứng minh tin nhắn không thành công, không thể chứng minh động cơ của Hứa Kiều; trạng thái mối quan hệ phải thay đổi ở cuối tập.
+- Không được lười biếng: Không thể sử dụng người thứ ba thừa nhận, camera giám sát hoặc hệ thống toàn tri để giải thích sự thật.
+- Đầu ra: Chỉ viết kịch bản Markdown đầy đủ cho một tập phim duy nhất, không giải thích quá trình sáng tạo.

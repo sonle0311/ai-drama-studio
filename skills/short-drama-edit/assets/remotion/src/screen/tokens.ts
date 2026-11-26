@@ -40,9 +40,13 @@ export const SUBTITLE: { fill: Record<CueKind, string>; keyword: string; rim: st
   rim: "#0B0D12",
 };
 
-/** Unmarked items read as 稀有. */
-export const RARITY: Record<Rarity, string> = { 传说: "#FFC940", 史诗: "#B26BFF", 稀有: "#3FA9FF" };
-export const rarityOf = (rarity: Rarity | null): Rarity => rarity ?? "稀有";
+/** Unmarked items read as Hiếm. */
+export const RARITY: Record<Rarity, string> = {
+  "Huyền thoại": "#FFC940",
+  "Sử thi": "#B26BFF",
+  "Hiếm": "#3FA9FF",
+};
+export const rarityOf = (rarity: Rarity | null): Rarity => rarity ?? "Hiếm";
 
 /** Where each style sits, in `u` from the top. */
 export const TOP_U = { caption: 14, card: 16, system: 10, task: 9, corner: 5.5 };

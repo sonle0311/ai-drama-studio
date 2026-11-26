@@ -132,7 +132,7 @@ SCHEMA_VERSION = "1.0.0"
 SCREENPLAY_SOURCE_KEY = "screenplay"
 PREVIOUS_SCREENPLAY_SOURCE_KEY = "previous-screenplay"
 
-SUPPORTED_TAGS = ("VO", "OS", "SFX", "画面文字", "连续性", "转场")
+SUPPORTED_TAGS = ("VO", "OS", "SFX", "Chữ trên hình", "Tính liên tục", "Chuyển cảnh")
 KIND_CODES = {
     "scene_heading": "H",
     "action": "A",
@@ -155,31 +155,31 @@ EPISODE_HEADING_RE = re.compile(
 )
 # A project that scopes ids by season writes `S01-EP001-SC001`; the episode is
 # still the `EP` segment, and the cross-document checker accepts the same form.
-# Whitespace around `·` is optional so `内·客厅·夜` and `内 · 客厅 · 夜` both
+# Whitespace around `·` is optional so `Nội·客厅·Đêm` and `Nội · 客厅 · Đêm` both
 # parse instead of silently dropping the scene's blocks.
 SCENE_HEADING_RE = re.compile(
     rf"^##{_WS}+(?P<scene>(?:[A-Za-z0-9]+-)*?(?P<episode>{_EPISODE})-{_SCENE})"
     rf"(?:{_WS}+|{_WS}*·{_WS}*)"
-    rf"(?P<space>内外|内|外){_WS}*·{_WS}*(?P<location>[^\s·](?:.*?[^\s·])?){_WS}*·{_WS}*"
+    rf"(?P<space>Nội/Ngoại|Nội|Ngoại|内外|内|外){_WS}*·{_WS}*(?P<location>[^\s·](?:.*?[^\s·])?){_WS}*·{_WS}*"
     r"(?P<time>[^\s·](?:.*[^\s·])?)$"
 )
 CAST_LINE_RE = re.compile(
     rf"^{_WS}*(?:[-*+]{_WS}+)?(?:"
-    rf"人物{_WS}*[：:]"
-    rf"|\*\*\*人物(?:{_WS}*\*\*\*{_WS}*[：:]|{_WS}*[：:]{_WS}*\*\*\*)"
-    rf"|___人物(?:{_WS}*___{_WS}*[：:]|{_WS}*[：:]{_WS}*___)"
-    rf"|\*\*人物(?:{_WS}*\*\*{_WS}*[：:]|{_WS}*[：:]{_WS}*\*\*)"
-    rf"|__人物(?:{_WS}*__{_WS}*[：:]|{_WS}*[：:]{_WS}*__)"
-    rf"|\*人物(?:{_WS}*\*{_WS}*[：:]|{_WS}*[：:]{_WS}*\*)"
-    rf"|_人物(?:{_WS}*_{_WS}*[：:]|{_WS}*[：:]{_WS}*_)"
+    rf"(?:Nhân vật|人物){_WS}*[：:]"
+    rf"|\*\*\*Nhân vật(?:{_WS}*\*\*\*{_WS}*[：:]|{_WS}*[：:]{_WS}*\*\*\*)"
+    rf"|___Nhân vật(?:{_WS}*___{_WS}*[：:]|{_WS}*[：:]{_WS}*___)"
+    rf"|\*\*Nhân vật(?:{_WS}*\*\*{_WS}*[：:]|{_WS}*[：:]{_WS}*\*\*)"
+    rf"|__Nhân vật(?:{_WS}*__{_WS}*[：:]|{_WS}*[：:]{_WS}*__)"
+    rf"|\*Nhân vật(?:{_WS}*\*{_WS}*[：:]|{_WS}*[：:]{_WS}*\*)"
+    rf"|_Nhân vật(?:{_WS}*_{_WS}*[：:]|{_WS}*[：:]{_WS}*_)"
     rf"){_WS}*(?P<body>.*)$"
 )
 CAST_PLACEHOLDERS = frozenset(
     {
-        "无",
+        "Không",
         "暂无",
         "待定",
-        "待补",
+        "Cần bổ sung",
         "待确认",
         "待填",
         "填写",
@@ -206,7 +206,7 @@ MAX_SPEAKER_LENGTH = 40
 _SPEAKER_TOKEN = r"[^\s：:（）()\[\]#，。！？；,!?;—]+"
 _SPEAKER_LABEL = (
     rf"(?=.{{1,{MAX_SPEAKER_LENGTH}}}(?:{_WS}*[（(]|：|:))"
-    rf"{_SPEAKER_TOKEN}(?: {_SPEAKER_TOKEN}){{0,3}}"
+    rf"{_SPEAKER_TOKEN}(?: {_SPEAKER_TOKEN})*"
 )
 _OPTIONAL_CUE = rf"(?:{_WS}*(?:（(?P<cue_fw>[^（）\r\n]+)）|\((?P<cue_hw>[^()\r\n]+)\)))?"
 _OPTIONAL_CUE_UNNAMED = rf"(?:{_WS}*(?:（[^（）\r\n]+）|\([^()\r\n]+\)))?"
@@ -219,24 +219,24 @@ KNOWN_SPEAKER_DIALOGUE_RE = re.compile(
 ASCII_DIALOGUE_RE = re.compile(
     rf"^{_NOT_CLOCK_PREFIX}{_NOT_URL_PREFIX}{_SPEAKER_LABEL}{_OPTIONAL_CUE_UNNAMED}:{_WS}*\S"
 )
-TAG_RE = re.compile(r"^\[(?P<tag>VO|OS|SFX|画面文字|连续性|转场)\]\s*(?P<body>\S[\s\S]*)$")
+TAG_RE = re.compile(r"^\[(?P<tag>VO|OS|SFX|Chữ trên hình|Tính liên tục|Chuyển cảnh|画面文字|连续性|转场)\]\s*(?P<body>\S[\s\S]*)$")
 ANY_TAG_RE = re.compile(r"^\[(?P<tag>[^\]\r\n]+)\]")
-# Production dialects write tags with full-width brackets (【特写】/【闪回】).
+# Production dialects write tags with full-width brackets (【Cận đặc tả】/【闪回】).
 # Without this the paragraph matches nothing and is emitted as a plain action
 # block with no issue, so the owner never learns the source needs
 # normalization. The block is still emitted (see below) because block IDs are
 # the durable cross-artifact reference; only the diagnosis is added.
 # The lookahead keeps dialect dialogue on the dialogue path. The dialect writes
 # the performance cue with ASCII parens and a full-width colon
-# (【角色名】(表演括注)：台词, production-format-dialect.md), so both paren
+# (【Tên nhân vật】(表演括注)：Lời thoại, production-format-dialect.md), so both paren
 # styles must be exempted here.
 FULLWIDTH_TAG_RE = re.compile(
     r"^【(?P<tag>[^】\r\n]+)】"
     r"(?!\s*(?:（[^（）\r\n]*）|\([^()\r\n]*\))?\s*[：:])"
 )
-MALFORMED_TAG_RE = re.compile(r"^\[(?:VO|OS|SFX|画面文字|连续性|转场)(?:\s|：|:)")
+MALFORMED_TAG_RE = re.compile(r"^\[(?:VO|OS|SFX|Chữ trên hình|Tính liên tục|Chuyển cảnh|画面文字|连续性|转场)(?:\s|：|:)")
 # A voiced tag carries the same optional performance cue as plain dialogue
-# (``[OS] 角色（提示）：台词`` or ``[VO] Elena: ...``).
+# (``[OS] Vai diễn（提示）：Lời thoại`` or ``[VO] Elena: ...``).
 VOICE_TAG_BODY_RE = re.compile(
     rf"^{_NOT_CLOCK_PREFIX}{_NOT_URL_PREFIX}(?P<speaker>{_SPEAKER_LABEL}){_OPTIONAL_CUE}[：:]{_WS}*(?P<text>\S[\s\S]*)$"
 )
@@ -282,7 +282,7 @@ def _is_placeholder_cast_token(token: str) -> bool:
     if not token:
         return True
     lowered = token.lower()
-    if lowered in CAST_PLACEHOLDERS:
+    if lowered in {p.casefold() for p in CAST_PLACEHOLDERS}:
         return True
     if token.startswith(("【", "[", "<", "〈", "《", "{")) or token.endswith(
         ("】", "]", ">", "〉", "》", "}")
@@ -294,7 +294,7 @@ def _is_placeholder_cast_token(token: str) -> bool:
 
 
 def _parse_cast_speakers(raw_body: str) -> set[str]:
-    """Extract valid speaker names from a ``人物：`` declaration body."""
+    """Extract valid speaker names from a ``Nhân vật：`` declaration body."""
     cleaned = _HTML_COMMENT_RE.sub("", raw_body).strip()
     previous: str | None = None
     while previous != cleaned:
@@ -324,7 +324,7 @@ def _parse_cast_speakers(raw_body: str) -> set[str]:
 def _declared_script_speakers(
     lines: list[dict[str, Any]],
 ) -> tuple[bool, set[str]]:
-    """Collect speakers from ``人物：`` lines before the first scene and at scene heads."""
+    """Collect speakers from ``Nhân vật：`` lines before the first scene and at scene heads."""
     declared: set[str] = set()
     episode_id: str | None = None
     scene_id: str | None = None
@@ -533,7 +533,7 @@ def _parse_screenplay(
     data.decode("utf-8")
     lines = _line_table(data)
     active_speakers = speaker_names
-    if "人物" not in speaker_names:
+    if "Nhân vật" not in speaker_names:
         _, cast_speakers = _declared_script_speakers(lines)
         if cast_speakers:
             active_speakers = speaker_names | frozenset(cast_speakers)
@@ -614,7 +614,7 @@ def _parse_screenplay(
                 scene_id = None
                 at_scene_head = False
                 issues.append(
-                    _issue(span, "mixed_comment_content", "场景标题中混有多行注释，不能机械分块。")
+                    _issue(span, "mixed_comment_content", "Không gian cảnhTiêu đề中混有多行注释，不能机械分块。")
                 )
                 index = close_index + 1
                 continue
@@ -627,7 +627,7 @@ def _parse_screenplay(
                     _issue(
                         span,
                         "invalid_scene_heading",
-                        "场景标题必须为 ## <EP001-SC001> <内|外|内外> · <地点> · <时间/天气>。",
+                        "Không gian cảnhTiêu đề必须为 ## <EP001-SC001> <Nội|Ngoại|Nội/Ngoại> · <Bối cảnh> · <Thời gian/天气>。",
                     )
                 )
             else:
@@ -635,7 +635,7 @@ def _parse_screenplay(
                 heading_episode = match.group("episode")
                 if episode_id and episode_id != heading_episode:
                     issues.append(
-                        _issue(span, "episode_scene_mismatch", "场景 ID 与当前集标题的集 ID 不一致。")
+                        _issue(span, "episode_scene_mismatch", "Không gian cảnh ID 与当前集Tiêu đề的集 ID 不一致。")
                     )
                     scene_id = None
                     at_scene_head = False
@@ -664,7 +664,7 @@ def _parse_screenplay(
                 seen_scene_heading = True
                 at_scene_head = False
                 issues.append(
-                    _issue(span, "mixed_comment_content", "集标题中混有多行注释，不能机械分块。")
+                    _issue(span, "mixed_comment_content", "tậpTiêu đề中混有多行注释，不能机械分块。")
                 )
                 index = close_index + 1
                 continue
@@ -679,13 +679,13 @@ def _parse_screenplay(
                 scene_id = None
                 seen_scene_heading = True
                 at_scene_head = False
-                issues.append(_issue(span, "invalid_episode_heading", "集标题必须以 # EP001 开头（EP 加三位数字，超过 EP999 后不补零）。"))
+                issues.append(_issue(span, "invalid_episode_heading", "tậpTiêu đề必须以 # EP001 开头（EP 加三位数字，超过 EP999 后不补零）。"))
             index += 1
             continue
 
         if (
             (not seen_scene_heading or at_scene_head)
-            and (scene_id is None or "人物" not in speaker_names)
+            and (scene_id is None or "Nhân vật" not in speaker_names)
             and "<!--" not in after_closed
             and CAST_LINE_RE.match(after_closed) is not None
         ):
@@ -733,7 +733,7 @@ def _parse_screenplay(
 
         if scene_id is None:
             issues.append(
-                _issue(span, "content_outside_scene", "动作、对白和生产标签只能位于合法场景标题之后。")
+                _issue(span, "content_outside_scene", "Hành động、Đối thoại和生产标签只能位于合法Không gian cảnhTiêu đề之后。")
             )
             index = end_index + 1
             continue
@@ -761,7 +761,7 @@ def _parse_screenplay(
                     _issue(
                         span,
                         "missing_block_separator",
-                        "动作、对白与生产标签之间需要空行，不能把不同语法块合成动作段落。",
+                        "Hành động、Đối thoại与生产标签之间需要空行，不能把不同语法块合成Hành động段落。",
                     )
                 )
                 index = end_index + 1
@@ -771,7 +771,7 @@ def _parse_screenplay(
                     _issue(
                         span,
                         "ambiguous_dialogue_or_action",
-                        "冒号前缀不在本次说话者清单中；由 write owner 判断是动作、画面文字还是对白。",
+                        "冒号前缀不在本次说话者清单中；由 write owner 判断是Hành động、Chữ trên hình还是Đối thoại。",
                     )
                 )
                 index = end_index + 1
@@ -789,7 +789,7 @@ def _parse_screenplay(
                         _issue(
                             span,
                             "invalid_voice_tag_syntax",
-                            f"[{tag}] 写成「[{tag}] 角色（可选提示）：台词」：要有说话者与冒号，提示可用全角或半角括号。",
+                            f"[{tag}] 写成「[{tag}] Vai diễn（可选提示）：Lời thoại」：要有说话者与冒号，提示可用全角或半角括号。",
                         )
                     )
                     index = end_index + 1
@@ -835,7 +835,7 @@ def _parse_screenplay(
                 _issue(
                     span,
                     "ambiguous_dialogue_or_action",
-                    "冒号前缀不在本次说话者清单中；由 write owner 判断是动作、画面文字还是对白。",
+                    "冒号前缀不在本次说话者清单中；由 write owner 判断是Hành động、Chữ trên hình还是Đối thoại。",
                 )
             )
             index = end_index + 1
@@ -848,14 +848,14 @@ def _parse_screenplay(
             continue
         if _looks_like_markdown(paragraph):
             issues.append(
-                _issue(span, "unsupported_markdown", "该 Markdown 结构不属于受支持的剧本块。")
+                _issue(span, "unsupported_markdown", "该 Markdown 结构不属于受支持的Kịch bản块。")
             )
             index = end_index + 1
             continue
 
         # Diagnosed last, so only paragraphs that would already be plain action
-        # are reported. Anything a dialect writes with a colon (【音效：…】,
-        # 【角色名】(括注)：台词) has been claimed by the dialogue paths above
+        # are reported. Anything a dialect writes with a colon (【Hiệu ứng âm thanh：…】,
+        # 【Tên nhân vật】(括注)：Lời thoại) has been claimed by the dialogue paths above
         # and keeps main's disposition, and the block is still emitted here, so
         # no block ID moves in either direction.
         fullwidth_tag = FULLWIDTH_TAG_RE.match(paragraph)
@@ -866,7 +866,7 @@ def _parse_screenplay(
                     "unsupported_production_tag",
                     f"【{fullwidth_tag.group('tag')}】 是生产方言写法，不是本套件的生产标签；"
                     f"受支持的标签是半角 [ ] 加 {', '.join(SUPPORTED_TAGS)}。"
-                    "先经规范化入口判断它应当成为动作、画面文字还是转场，再发布。",
+                    "先经规范化入口判断它应当成为Hành động、Chữ trên hình还是Chuyển cảnh，再发布。",
                 )
             )
 
@@ -1387,7 +1387,7 @@ def build_index(
                 "status": "unresolved",
                 "previous_block_ids": old_ids,
                 "current_block_ids": new_ids,
-                "instruction": "创作者或 write owner 必须显式选择重映射；索引器不会猜测。",
+                "instruction": "创作者或 write owner 必须显式Chọn重映射；索引器不会猜测。",
             }
         )
 
@@ -1435,7 +1435,7 @@ def build_index(
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Build a byte-accurate derived screenplay-index.jsonl without editing 剧本.md."
+        description="Build a byte-accurate derived screenplay-index.jsonl without editing Kịch bản.md."
     )
     parser.add_argument("source", type=Path, help="UTF-8 Markdown screenplay source")
     parser.add_argument("--output", type=Path, help="output JSONL path")

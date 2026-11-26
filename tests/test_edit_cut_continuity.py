@@ -21,7 +21,7 @@ S2 = ("EP001-SC002",)
 
 
 def cut(cut_id, picture=None, untouched=False, screen_texts=()):
-    return edit.Cut(cut_id, "段", f"MOTION-{cut_id}", f"{cut_id}.mp4", 0.0, 1.0, 1.0, (),
+    return edit.Cut(cut_id, "đoạn", f"MOTION-{cut_id}", f"{cut_id}.mp4", 0.0, 1.0, 1.0, (),
                     picture or {}, 1, screen_texts, (), untouched)
 
 
@@ -101,17 +101,17 @@ class ShotMatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             episode = Path(directory)
             (episode / edit.MOTION_DOCUMENT).write_text(
-                "## MOTION-1 · 甲\n- 分镜：SHOT-1\n\n## MOTION-2 · 乙\n- 分镜：SHOT-2\n\n"
-                "## MOTION-3 · 丙\n- 分镜：SHOT-3\n\n## MOTION-4 · 丁\n- 时长：3s\n",
+                "## MOTION-1 · 甲\n- Phân cảnh：SHOT-1\n\n## MOTION-2 · 乙\n- Phân cảnh：SHOT-2\n\n"
+                "## MOTION-3 · 丙\n- Phân cảnh：SHOT-3\n\n## MOTION-4 · 丁\n- Thời lượng：3s\n",
                 encoding="utf-8",
             )
             (episode / edit.STORYBOARD_DOCUMENT).write_text(
-                "## SHOT-1 · 甲\n- 来源：EP001-SC001 周团推材料\n\n"
-                "## SHOT-2 · 乙\n- 来源：EP001-SC001\n\n"
-                "## SHOT-3 · 丙\n- 来源：EP001-SC001、EP001-SC002\n",
+                "## SHOT-1 · 甲\n- Nguồn：EP001-SC001 周团推材料\n\n"
+                "## SHOT-2 · 乙\n- Nguồn：EP001-SC001\n\n"
+                "## SHOT-3 · 丙\n- Nguồn：EP001-SC001、EP001-SC002\n",
                 encoding="utf-8",
             )
-            cuts = [edit.Cut(f"CUT-{i}", "段", f"MOTION-{i}", "x.mp4", 0, 1, 1, (), {}, 1)
+            cuts = [edit.Cut(f"CUT-{i}", "đoạn", f"MOTION-{i}", "x.mp4", 0, 1, 1, (), {}, 1)
                     for i in (1, 2, 3, 4)]
             keys = edit._scene_keys(episode, cuts)
         self.assertEqual(keys, [S1, S1, ("EP001-SC001", "EP001-SC002"), None])
@@ -119,22 +119,22 @@ class ShotMatchTests(unittest.TestCase):
     def test_cut_list_turns_the_match_off_or_keeps_one_cut_as_generated(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / edit.CUT_LIST_NAME
-            block = ("## CUT-{n} · 段\n- 来源：MOTION-{n} · a.mp4\n- 入点：0\n- 出点：1\n"
-                     "- 时长：1\n- 画面：{picture}\n\n")
-            body = block.format(n=1, picture="无") + block.format(n=2, picture="不校")
-            path.write_text("# 剪辑单\n\n" + body, encoding="utf-8")
+            block = ("## CUT-{n} · đoạn\n- Nguồn：MOTION-{n} · a.mp4\n- Điểm vào：0\n- Điểm ra：1\n"
+                     "- Thời lượng：1\n- Hình ảnh：{picture}\n\n")
+            body = block.format(n=1, picture="Không") + block.format(n=2, picture="Giữ màu gốc")
+            path.write_text("# Danh sách dựng\n\n" + body, encoding="utf-8")
             delivery, cuts, _ = edit.parse_cut_list(path)
             self.assertTrue(delivery.shot_match)
             self.assertEqual([(c.picture, c.untouched) for c in cuts], [({}, False), ({}, True)])
 
-            path.write_text("# 剪辑单\n\n- 接镜匹配：无\n\n" + body, encoding="utf-8")
+            path.write_text("# Danh sách dựng\n\n- Khớp nối cảnh：Không\n\n" + body, encoding="utf-8")
             self.assertFalse(edit.parse_cut_list(path)[0].shot_match)
 
 
 class ReplayOverlapTests(unittest.TestCase):
     def test_explicit_replay_reason_exempts_same_source_overlap_while_unmarked_overlap_fails(self):
         with tempfile.TemporaryDirectory() as directory:
-            episode = Path(directory) / "剧集" / "EP001"
+            episode = Path(directory) / "Tập phim" / "EP001"
             (episode / "media").mkdir(parents=True)
             (episode / "media" / "shared.mp4").write_bytes(b"")
             cut_list = episode / edit.CUT_LIST_NAME
@@ -143,13 +143,13 @@ class ReplayOverlapTests(unittest.TestCase):
                 motions = "## MOTION-1\n\n## MOTION-2\n" + ("\n## MOTION-3\n" if third_block else "")
                 (episode / edit.MOTION_DOCUMENT).write_text(motions, encoding="utf-8")
                 cut_list.write_text(
-                    "# 剪辑单\n\n"
+                    "# Danh sách dựng\n\n"
                     "## CUT-1 · 正片\n"
-                    "- 来源：MOTION-1 · media/shared.mp4\n"
-                    "- 入点：0.00\n- 出点：2.00\n- 时长：2.00\n- 声音：保留原声\n\n"
+                    "- Nguồn：MOTION-1 · media/shared.mp4\n"
+                    "- Điểm vào：0.00\n- Điểm ra：2.00\n- Thời lượng：2.00\n- Âm thanh：保留原声\n\n"
                     "## CUT-2 · 回放\n"
-                    "- 来源：MOTION-2 · media/shared.mp4\n"
-                    "- 入点：0.50\n- 出点：1.50\n- 时长：1.00\n- 声音：保留原声\n"
+                    "- Nguồn：MOTION-2 · media/shared.mp4\n"
+                    "- Điểm vào：0.50\n- Điểm ra：1.50\n- Thời lượng：1.00\n- Âm thanh：保留原声\n"
                     + second_extra + "\n" + third_block,
                     encoding="utf-8",
                 )
@@ -158,27 +158,27 @@ class ReplayOverlapTests(unittest.TestCase):
             unmarked = write_cuts()
             self.assertEqual(len(edit.check_cuts(episode, unmarked, Path(directory), probe=False)), 1)
 
-            excused = write_cuts("- 重放：高潮受击瞬间慢镜闪回\n")
+            excused = write_cuts("- Phát lại：高潮受击瞬间慢镜闪回\n")
             self.assertEqual(excused[1].replay, "高潮受击瞬间慢镜闪回")
             self.assertEqual(edit.check_cuts(episode, excused, Path(directory), probe=False), [])
 
-            # A third cut overlapping CUT-1 without 重放 is still caught.
+            # A third cut overlapping CUT-1 without Phát lại is still caught.
             third = (
                 "## CUT-3 · 误重用\n"
-                "- 来源：MOTION-3 · media/shared.mp4\n"
-                "- 入点：1.00\n- 出点：2.00\n- 时长：1.00\n- 声音：保留原声\n"
+                "- Nguồn：MOTION-3 · media/shared.mp4\n"
+                "- Điểm vào：1.00\n- Điểm ra：2.00\n- Thời lượng：1.00\n- Âm thanh：保留原声\n"
             )
-            partial_excuse = write_cuts("- 重放：高潮受击瞬间慢镜闪回\n", third)
+            partial_excuse = write_cuts("- Phát lại：高潮受击瞬间慢镜闪回\n", third)
             findings = edit.check_cuts(episode, partial_excuse, Path(directory), probe=False)
             self.assertEqual(len(findings), 1)
             self.assertIn("CUT-1", findings[0])
             self.assertIn("CUT-3", findings[0])
 
-            none_replay = write_cuts("- 重放：无\n")
+            none_replay = write_cuts("- Phát lại：Không\n")
             self.assertIsNone(none_replay[1].replay)
             self.assertEqual(len(edit.check_cuts(episode, none_replay, Path(directory), probe=False)), 1)
 
-            for malformed in ("- 重放：\n", "- 重放：   \n", "- 重放：闪回\n- 重放：再写一遍\n"):
+            for malformed in ("- Phát lại：\n", "- Phát lại：   \n", "- Phát lại：闪回\n- Phát lại：再写一遍\n"):
                 with self.subTest(malformed=malformed):
                     with self.assertRaises(edit.EditError):
                         write_cuts(malformed)
@@ -204,28 +204,28 @@ class FrameReportTests(unittest.TestCase):
         cuts = [cut("A"), cut("B"), cut("C")]
         report = edit._frame_report(frames, 10.0, cuts, [1.0, 1.0, 1.0], [S1, S1, S2])
         self.assertEqual(
-            [(row["切点秒"], row["前段"], row["后段"], row["亮度变化"], row["场景"])
-             for row in report["切点亮度变化"]],
-            [(1.0, "A", "B", 31.0, "同场"), (2.0, "B", "C", -4.0, "换场")],
+            [(row["Giây tại điểm cắt"], row["Đoạn trước"], row["Đoạn sau"], row["Chênh lệch độ sáng"], row["Không gian cảnh"])
+             for row in report["Thay đổi độ sáng tại điểm cắt"]],
+            [(1.0, "A", "B", 31.0, "Cùng cảnh"), (2.0, "B", "C", -4.0, "Đổi cảnh")],
         )
-        self.assertEqual(report["疑似坏帧"], [])
-        self.assertEqual(len(report["请逐帧查看"]), 1)
-        self.assertIn("A", report["请逐帧查看"][0])
+        self.assertEqual(report["Khung hình bị lỗi"], [])
+        self.assertEqual(len(report["Cần xem từng khung hình"]), 1)
+        self.assertIn("A", report["Cần xem từng khung hình"][0])
 
     def test_a_suspect_frame_at_a_panel_entrance_is_labelled_as_one(self):
-        entering = edit.ScreenText(0.5, 0.9, "系统面板", ("认证通过",))
+        entering = edit.ScreenText(0.5, 0.9, "Bảng hệ thống", ("认证通过",))
         cuts = [cut("A", screen_texts=(entering,))]
         frames = [frame(100)] * 5 + [frame(160)] + [frame(100)] * 4 + [frame(160)] + [frame(100)] * 4
         report = edit._frame_report(frames, 10.0, cuts, [1.0], [S1])
         self.assertEqual(
-            [(row["帧"], row["画面文字入场"]) for row in report["疑似坏帧"]],
+            [(row["Khung hình"], row["Chèn chữ vào hình ảnh"]) for row in report["Khung hình bị lỗi"]],
             [(5, True), (10, False)],
         )
-        self.assertEqual(len(report["请逐帧查看"]), 2)
+        self.assertEqual(len(report["Cần xem từng khung hình"]), 2)
 
     def test_unreadable_film_is_reported_unmeasured(self):
         report = edit._frame_report(None, 30.0, [cut("A")], [1.0], [S1])
-        self.assertTrue(report["疑似坏帧"].startswith("未测"))
+        self.assertTrue(report["Khung hình bị lỗi"].startswith("Chưa đo"))
 
     def test_silence_and_short_cuts_neither_break_nor_borrow_the_level_comparison(self):
         rate = 1000
@@ -233,14 +233,14 @@ class FrameReportTests(unittest.TestCase):
         # A tone, then silence, then a 0.05 s blip too short to judge, then the tone.
         samples = [3000, -3000] * 500 + [0] * 1000 + [30000] * 50 + [3000, -3000] * 500
         report = edit._level_report(samples, rate, cuts, [1.0, 1.0, 0.05, 1.0], [S1] * 4)
-        silenced, *blip = report["切点音量变化"]
-        self.assertEqual((silenced["后段"], silenced["切后 dBFS"]), ("B", edit.CUT_LEVEL_FLOOR))
+        silenced, *blip = report["Thay đổi âm lượng tại điểm cắt"]
+        self.assertEqual((silenced["Đoạn sau"], silenced["Sau điểm cắt (dBFS)"]), ("B", edit.CUT_LEVEL_FLOOR))
         # Both cuts around the blip are marked not compared rather than silently left out.
-        self.assertEqual([(row["前段"], "未比" in row, "音量变化 dB" in row) for row in blip],
+        self.assertEqual([(row["Đoạn trước"], "Chưa so sánh" in row, "Thay đổi âm lượng dB" in row) for row in blip],
                          [("B", True, False), ("C", True, False)])
-        self.assertEqual(len(report["请回听"]), 1)
+        self.assertEqual(len(report["Vui lòng nghe lại"]), 1)
         self.assertTrue(edit._level_report(None, rate, cuts, [1.0] * 4, [S1] * 4)
-                        ["切点音量变化"].startswith("未测"))
+                        ["Thay đổi âm lượng tại điểm cắt"].startswith("Chưa đo"))
 
     def test_sound_that_stops_before_the_picture_is_heard_as_a_drop_at_the_cut(self):
         rate = 1000
@@ -248,10 +248,10 @@ class FrameReportTests(unittest.TestCase):
         # Three seconds of picture, but the sound ends with the second cut.
         samples = [3000, -3000] * 1000
         report = edit._level_report(samples, rate, cuts, [1.0, 1.0, 1.0], [S1] * 3)
-        steady, dropped = report["切点音量变化"]
-        self.assertEqual(steady["音量变化 dB"], 0.0)
-        self.assertEqual((dropped["前段"], dropped["切后 dBFS"]), ("B", edit.CUT_LEVEL_FLOOR))
-        (listen,) = report["请回听"]
+        steady, dropped = report["Thay đổi âm lượng tại điểm cắt"]
+        self.assertEqual(steady["Thay đổi âm lượng dB"], 0.0)
+        self.assertEqual((dropped["Đoạn trước"], dropped["Sau điểm cắt (dBFS)"]), ("B", edit.CUT_LEVEL_FLOOR))
+        (listen,) = report["Vui lòng nghe lại"]
         self.assertIn("B → C", listen)
 
     def test_out_of_phase_stereo_is_measured_per_channel_and_does_not_cancel(self):
@@ -261,10 +261,10 @@ class FrameReportTests(unittest.TestCase):
         quiet = [300, -300, -300, 300] * 500
         loud = [9000, -9000, -9000, 9000] * 500
         report = edit._level_report(quiet + loud, rate, cuts, [1.0, 1.0], [S1] * 2, channels=2)
-        (row,) = report["切点音量变化"]
-        self.assertGreater(row["切前 dBFS"], edit.CUT_LEVEL_FLOOR)
-        self.assertAlmostEqual(row["音量变化 dB"], 29.5, delta=0.2)
-        self.assertEqual(len(report["请回听"]), 1)
+        (row,) = report["Thay đổi âm lượng tại điểm cắt"]
+        self.assertGreater(row["Trước điểm cắt (dBFS)"], edit.CUT_LEVEL_FLOOR)
+        self.assertAlmostEqual(row["Thay đổi âm lượng dB"], 29.5, delta=0.2)
+        self.assertEqual(len(report["Vui lòng nghe lại"]), 1)
 
 
 @unittest.skipUnless(has_ffmpeg(), "needs ffmpeg")
@@ -278,7 +278,7 @@ class RenderedMatchTests(unittest.TestCase):
     def render_and_measure(self, pixel_format):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            episode = root / "剧集" / "EP001"
+            episode = root / "Tập phim" / "EP001"
             (episode / "media").mkdir(parents=True)
             for index, level in ((1, "0x505050"), (2, "0x8C8C8C")):
                 made = subprocess.run(
@@ -290,22 +290,22 @@ class RenderedMatchTests(unittest.TestCase):
                 if made.returncode != 0:
                     self.skipTest(f"this ffmpeg cannot write {pixel_format}")
             (episode / edit.MOTION_DOCUMENT).write_text(
-                "## MOTION-1\n- 分镜：SHOT-1\n\n## MOTION-2\n- 分镜：SHOT-2\n", encoding="utf-8"
+                "## MOTION-1\n- Phân cảnh：SHOT-1\n\n## MOTION-2\n- Phân cảnh：SHOT-2\n", encoding="utf-8"
             )
             (episode / edit.STORYBOARD_DOCUMENT).write_text(
-                "## SHOT-1\n- 来源：EP001-SC001\n\n## SHOT-2\n- 来源：EP001-SC001\n", encoding="utf-8"
+                "## SHOT-1\n- Nguồn：EP001-SC001\n\n## SHOT-2\n- Nguồn：EP001-SC001\n", encoding="utf-8"
             )
-            cuts = [edit.Cut(f"CUT-{i}", "段", f"MOTION-{i}", f"media/{i}.mp4", 0, 1, 1, (), {}, 1)
+            cuts = [edit.Cut(f"CUT-{i}", "đoạn", f"MOTION-{i}", f"media/{i}.mp4", 0, 1, 1, (), {}, 1)
                     for i in (1, 2)]
             delivery = edit.Delivery(None, None, False, None, None, None)
             report = edit.render(episode, root, cuts, delivery, burn_subtitles=False)
             measured = edit.verify(episode, cuts, delivery)
 
-        self.assertEqual(set(report["自动接镜"]), {"CUT-1", "CUT-2"})
-        (jump,) = measured["切点亮度变化"]
+        self.assertEqual(set(report["Tự khớp nối cảnh"]), {"CUT-1", "CUT-2"})
+        (jump,) = measured["Thay đổi độ sáng tại điểm cắt"]
         # 60 apart before; each side moves 70% toward the middle, leaving 30%.
-        self.assertAlmostEqual(jump["亮度变化"], 0.3 * 60, delta=3)
-        self.assertEqual(measured["疑似坏帧"], [])
+        self.assertAlmostEqual(jump["Chênh lệch độ sáng"], 0.3 * 60, delta=3)
+        self.assertEqual(measured["Khung hình bị lỗi"], [])
 
 
 
@@ -321,7 +321,7 @@ class RenderedAudioTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            episode = root / "剧集" / "EP001"
+            episode = root / "Tập phim" / "EP001"
             (episode / "media").mkdir(parents=True)
             for index in (1, 2):
                 subprocess.run(
@@ -333,17 +333,17 @@ class RenderedAudioTests(unittest.TestCase):
                     check=True,
                 )
             (episode / edit.MOTION_DOCUMENT).write_text(
-                "## MOTION-1\n- 分镜：SHOT-1\n\n## MOTION-2\n- 分镜：SHOT-2\n", encoding="utf-8"
+                "## MOTION-1\n- Phân cảnh：SHOT-1\n\n## MOTION-2\n- Phân cảnh：SHOT-2\n", encoding="utf-8"
             )
             (episode / edit.STORYBOARD_DOCUMENT).write_text(
-                "## SHOT-1\n- 来源：EP001-SC001\n\n## SHOT-2\n- 来源：EP001-SC002\n", encoding="utf-8"
+                "## SHOT-1\n- Nguồn：EP001-SC001\n\n## SHOT-2\n- Nguồn：EP001-SC002\n", encoding="utf-8"
             )
-            cuts = [edit.Cut(f"CUT-{i}", "段", f"MOTION-{i}", f"media/{i}.mp4", 0, 0.9, 0.9, (), {}, 1)
+            cuts = [edit.Cut(f"CUT-{i}", "đoạn", f"MOTION-{i}", f"media/{i}.mp4", 0, 0.9, 0.9, (), {}, 1)
                     for i in (1, 2)]
             delivery = edit.Delivery(None, None, False, None, None, None)
             report = edit.render(episode, root, cuts, delivery, burn_subtitles=False)
             samples = subprocess.run(
-                ["ffmpeg", "-v", "error", "-i", report["成片"], "-ac", "1", "-ar", "8000",
+                ["ffmpeg", "-v", "error", "-i", report["Phim hoàn chỉnh"], "-ac", "1", "-ar", "8000",
                  "-f", "s16le", "-"], capture_output=True, check=True,
             ).stdout
         values = [int.from_bytes(samples[i:i + 2], "little", signed=True)
@@ -352,12 +352,12 @@ class RenderedAudioTests(unittest.TestCase):
         # Skip the first and last 0.1 s, where the tone itself starts and stops.
         levels = [max(abs(v) for v in values[at:at + window])
                   for at in range(800, len(values) - 800 - window, window)]
-        self.assertGreater(min(levels), max(levels) * 0.5, "切点处不应有掉音")
+        self.assertGreater(min(levels), max(levels) * 0.5, "Điểm cắt处不应有掉音")
 
     def render_three_tones(self, root):
         """Render three 0.9 s cuts whose tones go 0.05, 0.05, 0.7: level, then up about 23 dB."""
 
-        episode = root / "剧集" / "EP001"
+        episode = root / "Tập phim" / "EP001"
         (episode / "media").mkdir(parents=True)
         for index, gain in ((1, 0.05), (2, 0.05), (3, 0.7)):
             subprocess.run(
@@ -368,9 +368,9 @@ class RenderedAudioTests(unittest.TestCase):
                  "-c:a", "aac", "-shortest", str(episode / "media" / f"{index}.mp4")],
                 check=True,
             )
-        (episode / edit.CUT_LIST_NAME).write_text("# 剪辑单\n\n- 字幕：无\n\n" + "".join(
-            f"## CUT-{i} · 段\n\n- 来源：MOTION-{i} · media/{i}.mp4\n"
-            "- 入点：0.00\n- 出点：0.90\n- 时长：0.90\n- 声音：保留原声\n\n"
+        (episode / edit.CUT_LIST_NAME).write_text("# Danh sách dựng\n\n- Phụ đề：Không\n\n" + "".join(
+            f"## CUT-{i} · đoạn\n\n- Nguồn：MOTION-{i} · media/{i}.mp4\n"
+            "- Điểm vào：0.00\n- Điểm ra：0.90\n- Thời lượng：0.90\n- Âm thanh：保留原声\n\n"
             for i in (1, 2, 3)
         ), encoding="utf-8")
         delivery, cuts, _ = edit.parse_cut_list(episode / edit.CUT_LIST_NAME)
@@ -389,18 +389,18 @@ class RenderedAudioTests(unittest.TestCase):
             status, measured = self.verify_printed(root, self.render_three_tones(root))
 
         self.assertEqual(status, 0)
-        smooth, step = measured["切点音量变化"]
-        self.assertEqual((smooth["前段"], step["前段"]), ("CUT-1", "CUT-2"))
-        self.assertLess(abs(smooth["音量变化 dB"]), 1)
-        self.assertAlmostEqual(step["音量变化 dB"], 23, delta=2)
-        (listen,) = measured["请回听"]
+        smooth, step = measured["Thay đổi âm lượng tại điểm cắt"]
+        self.assertEqual((smooth["Đoạn trước"], step["Đoạn trước"]), ("CUT-1", "CUT-2"))
+        self.assertLess(abs(smooth["Thay đổi âm lượng dB"]), 1)
+        self.assertAlmostEqual(step["Thay đổi âm lượng dB"], 23, delta=2)
+        (listen,) = measured["Vui lòng nghe lại"]
         self.assertIn("CUT-2 → CUT-3", listen)
 
     def test_verify_reports_a_film_without_sound_unmeasured_and_still_exits_zero(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             episode = self.render_three_tones(root)
-            final = episode / edit.OUTPUT_DIRECTORY / "成片.mp4"
+            final = episode / edit.OUTPUT_DIRECTORY / "Phim hoàn chỉnh.mp4"
             silent = final.with_name("无声.mp4")
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(final), "-an", "-c", "copy",
                             str(silent)], check=True)
@@ -408,14 +408,14 @@ class RenderedAudioTests(unittest.TestCase):
             status, measured = self.verify_printed(root, episode)
 
         self.assertEqual(status, 0)
-        self.assertTrue(measured["切点音量变化"].startswith("未测"))
-        self.assertNotIn("请回听", measured)
+        self.assertTrue(measured["Thay đổi âm lượng tại điểm cắt"].startswith("Chưa đo"))
+        self.assertNotIn("Vui lòng nghe lại", measured)
 
     def test_render_normalizes_sar_and_vfr_segments_for_stream_copy_concat(self):
         quiet = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            episode = root / "剧集" / "EP001"
+            episode = root / "Tập phim" / "EP001"
             media = episode / "media"
             media.mkdir(parents=True)
             subprocess.run(
@@ -457,23 +457,23 @@ class RenderedAudioTests(unittest.TestCase):
                 check=True,
             )
             (episode / edit.MOTION_DOCUMENT).write_text(
-                "## MOTION-1\n- 分镜：SHOT-1\n\n## MOTION-2\n- 分镜：SHOT-2\n",
+                "## MOTION-1\n- Phân cảnh：SHOT-1\n\n## MOTION-2\n- Phân cảnh：SHOT-2\n",
                 encoding="utf-8",
             )
             (episode / edit.STORYBOARD_DOCUMENT).write_text(
-                "## SHOT-1\n- 来源：EP001-SC001\n\n## SHOT-2\n- 来源：EP001-SC002\n",
+                "## SHOT-1\n- Nguồn：EP001-SC001\n\n## SHOT-2\n- Nguồn：EP001-SC002\n",
                 encoding="utf-8",
             )
             (episode / edit.CUT_LIST_NAME).write_text(
-                "# 剪辑单\n\n"
-                "- 画幅与帧率：9:16 · 180×320 · 24fps\n"
-                "- 字幕：无\n\n"
+                "# Danh sách dựng\n\n"
+                "- Tỷ lệ khung và tốc độ khung：9:16 · 180×320 · 24fps\n"
+                "- Phụ đề：Không\n\n"
                 "## CUT-1 · 首镜\n\n"
-                "- 来源：MOTION-1 · media/1.mp4\n"
-                "- 入点：0.00\n- 出点：1.00\n- 时长：1.00\n- 声音：无\n\n"
+                "- Nguồn：MOTION-1 · media/1.mp4\n"
+                "- Điểm vào：0.00\n- Điểm ra：1.00\n- Thời lượng：1.00\n- Âm thanh：Không\n\n"
                 "## CUT-2 · 次镜\n\n"
-                "- 来源：MOTION-2 · media/2.mp4\n"
-                "- 入点：0.00\n- 出点：1.00\n- 时长：1.00\n- 声音：无\n",
+                "- Nguồn：MOTION-2 · media/2.mp4\n"
+                "- Điểm vào：0.00\n- Điểm ra：1.00\n- Thời lượng：1.00\n- Âm thanh：Không\n",
                 encoding="utf-8",
             )
             delivery, cuts, _ = edit.parse_cut_list(episode / edit.CUT_LIST_NAME)
@@ -504,7 +504,7 @@ class RenderedAudioTests(unittest.TestCase):
             seg2 = probe_video_stream(
                 episode / edit.OUTPUT_DIRECTORY / edit.SEGMENT_DIRECTORY / "CUT-2.mp4"
             )
-            final = probe_video_stream(Path(report["成片"]))
+            final = probe_video_stream(Path(report["Phim hoàn chỉnh"]))
 
         self.assertEqual(seg1["sample_aspect_ratio"], "1:1")
         self.assertEqual(seg2["sample_aspect_ratio"], "1:1")
@@ -521,7 +521,7 @@ class OverlapContinuityTests(unittest.TestCase):
     def test_overlap_catches_unmarked_cut_overlapping_replay_and_normalizes_paths(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            episode = root / "剧集" / "EP001"
+            episode = root / "Tập phim" / "EP001"
             media = episode / "media"
             media.mkdir(parents=True)
             (media / "shared.mp4").write_bytes(b"video")
@@ -541,7 +541,7 @@ class OverlapContinuityTests(unittest.TestCase):
                 ),
                 edit.Cut(
                     "CUT-2",
-                    "重放段",
+                    "Phát lạiđoạn",
                     "MOTION-1",
                     "media/shared.mp4",
                     0.5,
@@ -550,13 +550,13 @@ class OverlapContinuityTests(unittest.TestCase):
                     (),
                     {},
                     10,
-                    replay="高潮动作强调重放",
+                    replay="高潮Hành động强调Phát lại",
                 ),
                 edit.Cut(
                     "CUT-3",
-                    "同片别名路径未标重放",
+                    "同片别名路径未标Phát lại",
                     "MOTION-1",
-                    "剧集/EP001/media/shared.mp4",
+                    "Tập phim/EP001/media/shared.mp4",
                     1.2,
                     1.9,
                     0.7,
@@ -567,7 +567,7 @@ class OverlapContinuityTests(unittest.TestCase):
             ]
             findings = edit._overlap_findings(cuts, episode, root)
             self.assertEqual(len(findings), 1, findings)
-            self.assertIn("CUT-2 与 CUT-3", findings[0])
+            self.assertIn("CUT-2 và CUT-3", findings[0])
 
     def test_scene_keys_ignore_quoted_scene_mentions_and_accept_markdown_emphasis_and_comments(
         self,
@@ -575,23 +575,23 @@ class OverlapContinuityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             episode = Path(directory)
             (episode / edit.MOTION_DOCUMENT).write_text(
-                "<!-- 审阅备注：旧分镜 SHOT-999 已废弃 -->\n"
+                "<!-- 审阅Ghi chú thêm：旧Phân cảnh SHOT-999 已废弃 -->\n"
                 "## MOTION-1 · 首镜\n"
-                "* **分镜**: SHOT-1\n\n"
+                "* **Phân cảnh**: SHOT-1\n\n"
                 "## MOTION-2 · 次镜\n"
-                "+ __分镜__: SHOT-2\n",
+                "+ __Phân cảnh__: SHOT-2\n",
                 encoding="utf-8",
             )
             (episode / edit.STORYBOARD_DOCUMENT).write_text(
-                "<!--\n## SHOT-999 · 注释草稿\n- 来源：EP001-SC099\n-->\n"
+                "<!--\n## SHOT-999 · 注释草稿\n- Nguồn：EP001-SC099\n-->\n"
                 "## SHOT-1 · 首镜\n"
-                "- **来源**: EP001-SC001 承接「EP001-SC099」台词与『B2-SC02』道具\n\n"
+                "- **Nguồn**: EP001-SC001 承接「EP001-SC099」Lời thoại与『B2-SC02』Đạo cụ\n\n"
                 "## SHOT-2 · 次镜\n"
-                "* _来源_: EP001-SC001\n",
+                "* _Nguồn_: EP001-SC001\n",
                 encoding="utf-8",
             )
             cuts = [
-                edit.Cut(f"CUT-{i}", "段", f"MOTION-{i}", "x.mp4", 0, 1, 1, (), {}, 1)
+                edit.Cut(f"CUT-{i}", "đoạn", f"MOTION-{i}", "x.mp4", 0, 1, 1, (), {}, 1)
                 for i in (1, 2)
             ]
             keys = edit._scene_keys(episode, cuts)
@@ -604,22 +604,22 @@ class OverlapContinuityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             episode = Path(directory)
             (episode / edit.MOTION_DOCUMENT).write_text(
-                "## MOTION-1 · 一\n- 分镜：SHOT-1\n\n"
-                "## MOTION-2 · 二\n- 分镜：SHOT-2\n\n"
-                "## MOTION-3 · 三\n- 分镜：SHOT-3\n\n"
-                "## MOTION-4 · 四\n- 分镜：SHOT-MISSING\n\n"
-                "## GROUP-SAME · 同场合拍\n- 成员：MOTION-1、MOTION-2\n\n"
-                "## GROUP-CROSS · 跨场合拍\n- 成员：MOTION-1、MOTION-3\n\n"
-                "## GROUP-BROKEN · 缺分镜合拍\n- 成员：MOTION-1、MOTION-4\n",
+                "## MOTION-1 · \u4e00\n- Phân cảnh：SHOT-1\n\n"
+                "## MOTION-2 · 二\n- Phân cảnh：SHOT-2\n\n"
+                "## MOTION-3 · 三\n- Phân cảnh：SHOT-3\n\n"
+                "## MOTION-4 · 四\n- Phân cảnh：SHOT-MISSING\n\n"
+                "## GROUP-SAME · 同场合拍\n- Thành viên：MOTION-1、MOTION-2\n\n"
+                "## GROUP-CROSS · 跨场合拍\n- Thành viên：MOTION-1、MOTION-3\n\n"
+                "## GROUP-BROKEN · 缺Phân cảnh合拍\n- Thành viên：MOTION-1、MOTION-4\n",
                 encoding="utf-8",
             )
             (episode / edit.STORYBOARD_DOCUMENT).write_text(
-                "## SHOT-1 · 一\n"
-                '- 来源：EP001-SC001 闪回台词 "EP001-SC099" 与 “EP001-SC098”\n\n'
+                "## SHOT-1 · \u4e00\n"
+                '- Nguồn：EP001-SC001 闪回Lời thoại "EP001-SC099" 与 “EP001-SC098”\n\n'
                 "## SHOT-2 · 二\n"
-                "- 来源：EP001-SC001\n\n"
+                "- Nguồn：EP001-SC001\n\n"
                 "## SHOT-3 · 三\n"
-                "- 来源：EP001-SC002\n",
+                "- Nguồn：EP001-SC002\n",
                 encoding="utf-8",
             )
             cuts = [

@@ -1,0 +1,8 @@
+{
+  "--target-seconds must be a finite number >= 0.001": "--target-seconds phải là số hữu hạn từ 0,001 trở lên.",
+  "pass --script <Kịch bản.md> or a positional screenplay path": "Nhập đường dẫn tới kịch bản hoặc dùng --script.",
+  "pass either --script or positional screenplay, not both": "Chỉ chọn đường dẫn kịch bản theo vị trí hoặc dùng --script.",
+  "project file not found: {}": "Không tìm thấy tệp dự án: {}",
+  "screenplay not found: {}": "Không tìm thấy kịch bản: {}",
+  "{}: project file must be a JSON object": "{}: tệp dự án phải là một đối tượng JSON."
+}

@@ -39,6 +39,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 import shutil
 import statistics
 import subprocess
@@ -46,6 +47,89 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
+from functools import lru_cache
+from typing import NoReturn
+
+
+# BEGIN SHARED: vi_cli
+@lru_cache(maxsize=1)
+def _vi_message_catalog() -> dict[str, str]:
+    """Load the consumer skill’s Vietnamese interface messages."""
+    location = Path(__file__).resolve().parents[1] / "assets" / "cli-vi.json"
+    if not location.is_file():
+        return {}
+    value = json.loads(location.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in value.items()}
+
+
+def vi_message(value: object) -> str:
+    """Translate a diagnostic at the display boundary and retain its arguments."""
+    if isinstance(value, OSError) and value.filename is not None:
+        labels = {2: "Không tìm thấy", 13: "Không có quyền truy cập", 17: "Đã tồn tại",
+                  20: "Cần đường dẫn thư mục", 21: "Cần đường dẫn tệp", 28: "Hết dung lượng"}
+        detail = labels.get(value.errno or 0, f"Lỗi hệ thống {value.errno}")
+        return f"{detail}: {value.filename}"
+    if isinstance(value, json.JSONDecodeError):
+        return f"JSON không hợp lệ tại dòng {value.lineno}, cột {value.colno}."
+    message = str(value)
+    catalog = _vi_message_catalog()
+    if message in catalog:
+        return catalog[message]
+    for template, translation in catalog.items():
+        if "{}" in template:
+            pattern = "(.*?)".join(re.escape(part) for part in template.split("{}"))
+            match = re.fullmatch(pattern, message, re.DOTALL)
+            if match:
+                return translation.format(*(catalog.get(group, group) for group in match.groups()))
+    return message
+
+
+def _vi_argparse(text: str) -> str:
+    # argparse's headings and diagnostics differ slightly across Python releases.
+    phrases = {
+        "usage: ": "Cách dùng: ", "positional arguments:": "Tham số vị trí:",
+        "optional arguments:": "Tùy chọn:", "options:": "Tùy chọn:",
+        "show this help message and exit": "hiển thị hướng dẫn rồi thoát",
+        "the following arguments are required: ": "thiếu tham số bắt buộc: ",
+        "unrecognized arguments: ": "tham số không hợp lệ: ",
+        "invalid choice: ": "giá trị không hợp lệ: ", "(choose from ": "(chọn trong ",
+        "invalid int value: ": "cần số nguyên, đã nhận: ",
+        "invalid float value: ": "cần một số, đã nhận: ",
+        "expected one argument": "cần một giá trị",
+        "expected at least one argument": "cần ít nhất một giá trị",
+        "not allowed with argument ": "không dùng chung với ",
+        "one of the arguments ": "cần một trong các tham số ",
+        " is required": " (bắt buộc)", "argument ": "tham số ",
+    }
+    for original, translated in phrases.items():
+        text = text.replace(original, translated)
+    return text
+
+
+def vi_console_text(message: str, encoding: str | None) -> str:
+    """Keep redirected CLI output portable on legacy non-Unicode terminals."""
+    if (encoding or "utf8").lower().replace("-", "").replace("_", "") in {"utf8", "cp65001"}:
+        return message
+    import unicodedata
+    folded = unicodedata.normalize("NFD", message.replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(c for c in folded if not unicodedata.combining(c))
+    return plain.encode("ascii", "backslashreplace").decode("ascii")
+
+
+class VietnameseArgumentParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_help()), sys.stdout.encoding)
+
+    def format_usage(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_usage()), sys.stderr.encoding)
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        notice = f"{self.prog}: lỗi: {_vi_argparse(vi_message(message))}\n"
+        self.exit(2, vi_console_text(notice, sys.stderr.encoding))
+# END SHARED: vi_cli
+
 
 MINIMUM_PYTHON = (3, 9)
 if sys.version_info < MINIMUM_PYTHON:
@@ -66,16 +150,16 @@ OVERRUN_TOLERANCE_SECONDS = 0.5
 # Episodes after the opening ones count as fixed length when the 10th and
 # 90th percentiles sit this close.
 FIXED_LENGTH_SPREAD_SECONDS = 3.0
-# Strongest first: 第N集, then an EPISODE/EP/E marker that does not sit inside
-# a word (``Love2026_EP001``, ``Season2_Episode03``), then a 第N that is not a
+# Strongest first: SốNtập, then an EPISODE/EP/E marker that does not sit inside
+# a word (``Love2026_EP001``, ``Season2_Episode03``), then a SốN that is not a
 # season or a part.
 EPISODE_MARKERS = (
-    re.compile(r"第\s*0*(\d{1,4})\s*[集话話]"),
+    re.compile(r"(?:第|Số)\s*0*(\d{1,4})\s*(?:集|话|話|tập)"),
     re.compile(
-        r"(?<![A-Za-z])(?:(?:EPISODE|EP)[\s._-]*|E\s*)0*(\d{1,4})(?!\d)",
+        r"(?<![A-Za-z])(?:(?:EPISODE|EP|TẬP)[\s._-]*|E\s*)0*(\d{1,4})(?!\d)",
         re.IGNORECASE,
     ),
-    re.compile(r"第\s*0*(\d{1,4})(?![\d季部])"),
+    re.compile(r"(?:第|Số)\s*0*(\d{1,4})(?![\d季部])"),
 )
 EPISODE_BARE = re.compile(r"(?<!\d)0*(\d{1,4})(?!\d)")
 SRT_TIME = re.compile(
@@ -102,7 +186,7 @@ SUBTITLE_SAMPLE_WIDTH = 720
 # Glyph outlines: a pixel this dark exactly this many pixels left or right of a bright one.
 SUBTITLE_DARK = 80
 SUBTITLE_OUTLINE_REACH = 2
-# A frame shows text when this share of the band is bright; single-character cues ("是", "嗯") are small.
+# A frame shows text when this share of the band is bright; single-character cues ("Có", "嗯") are small.
 SUBTITLE_MIN_SHARE = 0.0007
 # The text changed when this share of its bright pixels moved between frames.
 SUBTITLE_CHANGE_SHARE = 0.5
@@ -175,7 +259,7 @@ def _require(name: str) -> str:
                 return candidate
     if found is None:
         raise BreakdownError(
-            f"PATH 上没有 {name}。请先安装 ffmpeg 与 ffprobe 后再测量真实视频。"
+            f"PATH Không có {name}. Vui lòng cài đặt trước ffmpeg và ffprobe Đo lại video thực tế sau."
         )
     return found
 
@@ -258,13 +342,13 @@ def probe(video: Path) -> Dict[str, Any]:
         capture_output=True, text=True, check=False,
     )
     if result.returncode != 0:
-        raise BreakdownError(f"ffprobe 读不出 {video}: {result.stderr.strip()}")
+        raise BreakdownError(f"ffprobe Không thể đọc được {video}: {result.stderr.strip()}")
     data = json.loads(result.stdout or "{}")
     streams = data.get("streams") or [{}]
     try:
         duration = float(data["format"]["duration"])
     except (KeyError, TypeError, ValueError) as error:
-        raise BreakdownError(f"{video} 没有可读时长") from error
+        raise BreakdownError(f"{video} Không có thời lượng đọc được") from error
     width, height = streams[0].get("width"), streams[0].get("height")
     # Phone footage is often stored landscape with a display rotation; report
     # the picture as shown, as the contact sheet frames are.
@@ -288,7 +372,7 @@ def detect_cuts(video: Path, threshold: float) -> List[float]:
         capture_output=True, text=True, check=False,
     )
     if result.returncode != 0:
-        raise BreakdownError(f"ffmpeg 切点检测失败 {video}: {result.stderr.strip()[-300:]}")
+        raise BreakdownError(f"ffmpeg Phát hiện điểm cắt thất bại {video}: {result.stderr.strip()[-300:]}")
     return [round(float(value), 3) for value in re.findall(r"pts_time:([\d.]+)", result.stderr)]
 
 
@@ -461,7 +545,7 @@ def measure_video(video: Path, out_dir: Path, threshold: float, sheet: bool) -> 
                 record["segments"] = earlier["segments"]
                 record["transcript_source"] = earlier.get("transcript_source")
             else:
-                print(f"注意：{video.name} 和上次测量的不是同一个文件，之前挂的转写已清除，请重新挂接",
+                print(f"Lưu ý: {video.name} Không phải cùng một tệp với lần đo trước, Bản ghi trước đó đã bị xóa, Vui lòng kết nối lại",
                       file=sys.stderr)
     target.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
     if sheet:
@@ -479,7 +563,7 @@ def has_audio(video: Path) -> bool:
         capture_output=True, text=True, check=False,
     )
     if result.returncode != 0:
-        raise BreakdownError(f"ffprobe 读不出 {video}: {result.stderr.strip()}")
+        raise BreakdownError(f"ffprobe Không thể đọc được {video}: {result.stderr.strip()}")
     return bool(json.loads(result.stdout or "{}").get("streams"))
 
 
@@ -492,7 +576,7 @@ def audio_end(video: Path) -> Optional[float]:
         capture_output=True, text=True, check=False,
     )
     if result.returncode != 0:
-        raise BreakdownError(f"ffprobe 读不出 {video}: {result.stderr.strip()}")
+        raise BreakdownError(f"ffprobe Không thể đọc được {video}: {result.stderr.strip()}")
     streams = json.loads(result.stdout or "{}").get("streams") or []
     try:
         stream = streams[0]
@@ -552,7 +636,7 @@ def measure_audio(video: Path, out_dir: Path, noise_db: float, min_silence: floa
         "evidence": "measured",
         "method": {"silence_noise_db": noise_db, "silence_min_seconds": min_silence},
         "has_audio": has_audio(video),
-        "blind_spot": "有声区间不分对白、旁白、配乐与音效；整段配乐铺底时几乎全程算有声",
+        "blind_spot": "Phép đo chỉ nhận biết có âm thanh, không phân biệt thoại, lời dẫn, nhạc và hiệu ứng. Nhạc nền chạy suốt sẽ khiến gần như cả đoạn được tính là có âm thanh.",
     }
     if record["has_audio"]:
         result = subprocess.run(
@@ -561,7 +645,7 @@ def measure_audio(video: Path, out_dir: Path, noise_db: float, min_silence: floa
             capture_output=True, text=True, check=False,
         )
         if result.returncode != 0:
-            raise BreakdownError(f"ffmpeg 读音轨失败 {video}: {result.stderr.strip()[-300:]}")
+            raise BreakdownError(f"ffmpeg Lỗi khi đọc âm thanh {video}: {result.stderr.strip()[-300:]}")
         # Past the end of a shorter audio track there is no sound, not unbroken voice.
         end = audio_end(video)
         voiced = voiced_intervals(result.stderr, min(duration, end) if end else duration)
@@ -665,17 +749,17 @@ def _refuse_source_folder(video: Path, out_dir: Path) -> None:
     folder = out_dir.resolve()
     source = video.resolve().parent
     if folder == source or folder in source.parents:
-        raise BreakdownError(f"输出目录 {out_dir} 是原片所在目录或它的上级；换一个单独的目录")
+        raise BreakdownError(f"Thư mục đầu ra {out_dir} Là thư mục nơi bộ phim gốc hoặc thư mục cấp trên của nó; Tạo một thư mục riêng")
 
 
 def cut_shots(video: Path, measure: Path, out_dir: Path,
               inner_threshold: Optional[float] = DEFAULT_INNER_THRESHOLD) -> Path:
     record = json.loads(measure.read_text(encoding="utf-8"))
     if record.get("kind", "footage") != "footage" or record.get("duration") is None:
-        raise BreakdownError(f"{measure} 不是成片的测量结果；shots 只按 measure 测出的切点切")
+        raise BreakdownError(f"{measure} Không phải là kết quả đo toàn bộ; shots Chỉ theo measure Cắt theo điểm đo")
     expected = record.get("source_sha256")
     if expected and file_sha256(video) != expected:
-        raise BreakdownError(f"{video.name} 和 {measure.name} 测量的不是同一个文件；先对这个文件重新 measure")
+        raise BreakdownError(f"{video.name} và {measure.name} Không phải là cùng một tệp; Hãy làm lại cho tệp này measure")
     ffmpeg = _require("ffmpeg")
     side = SHOT_CLIP_SHORT_SIDE
     scale = (f"scale='if(gt(iw,ih),-2,trunc(min({side},iw)/2)*2)':"
@@ -704,7 +788,7 @@ def cut_shots(video: Path, measure: Path, out_dir: Path,
             capture_output=True, text=True, check=False,
         )
         if result.returncode != 0:
-            raise BreakdownError(f"ffmpeg 切镜失败 {shot['id']}: {result.stderr.strip()[-300:]}")
+            raise BreakdownError(f"ffmpeg Lỗi khi cắt cảnh {shot['id']}: {result.stderr.strip()[-300:]}")
         frames = {}
         moments = {"first": start, "mid": (start + end) / 2,
                    "last": max(start, min(end, picture_end) - LAST_FRAME_LEAD_FRAMES / fps)}
@@ -722,8 +806,8 @@ def cut_shots(video: Path, measure: Path, out_dir: Path,
         "inner_threshold": inner_threshold,
         "duration": record["duration"],
         "evidence": "measured",
-        "note": ("镜头边界来自 measure 的帧差切点；烟雾、火光、闪白、慢溶这类过渡可能整段并在一镜里。"
-                 "candidate_cuts 是低阈值下镜内的候选切点，相邻 0.3 秒内的并成一段（frames>1 多半是闪光、粒子或快摇），逐镜那一遍看片确认后才算切"),
+        "note": ("Điểm cắt khung từ measure Điểm cắt khung giữa các cảnh; Khói、Lửa、Chớp sáng、Các hiệu ứng chuyển cảnh như fade-in/fade-out có thể được sử dụng trong toàn bộ đoạn phim."
+                 "candidate_cuts Đây là các điểm cắt tiềm năng trong khung hình ở mức độ thấp, Tiếp theo 0.3 Trong một giây và tạo thành một đoạn（frames>1 Thường là do chớp sáng、Các hạt hoặc rung lắc nhanh）, Chỉ cắt sau khi đã xem lại toàn bộ phim từng khung"),
         "shots": shots,
     }
     target = out_dir / "manifest.json"
@@ -737,7 +821,7 @@ def cut_shots(video: Path, measure: Path, out_dir: Path,
 def parse_color(text: str) -> Tuple[int, int, int]:
     value = text.strip().lstrip("#")
     if not re.fullmatch(r"[0-9A-Fa-f]{6}", value):
-        raise BreakdownError(f"--color 要写成六位十六进制，例如 FFD400：{text}")
+        raise BreakdownError(f"--color Cần viết dưới dạng sáu chữ số thập lục phân, Ví dụ: FFD400: {text}")
     return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
 
 
@@ -769,7 +853,7 @@ def _band_frames(video: Path, crop: str, fps: Optional[float],
         capture_output=True, check=False,
     )
     if result.returncode != 0 or not result.stdout:
-        raise BreakdownError(f"ffmpeg 扫字幕区失败 {video}: {result.stderr.decode(errors='replace')[-300:]}")
+        raise BreakdownError(f"ffmpeg Quét khu vực phụ đề thất bại {video}: {result.stderr.decode(errors='replace')[-300:]}")
     return result.stdout
 
 
@@ -927,13 +1011,13 @@ def scan_subtitles(video: Path, out_dir: Path, band: Tuple[float, float, float, 
                    change_share: float = SUBTITLE_CHANGE_SHARE) -> Path:
     left, top, right, bottom = band
     if not (0 <= left < right <= 1 and 0 <= top < bottom <= 1):
-        raise BreakdownError("--band 要写成 左,上,右,下 四个 0–1 之间的比例，且左<右、上<下")
+        raise BreakdownError("--band nhận bốn tỷ lệ từ 0 đến 1 theo thứ tự trái,trên,phải,dưới. Trái phải nhỏ hơn phải, trên phải nhỏ hơn dưới.")
     if fps <= 0:
-        raise BreakdownError("--fps 要大于 0")
+        raise BreakdownError("--fps Phải lớn hơn 0")
     if not 0 < min_share <= 1:
-        raise BreakdownError("--min-share 要在 (0, 1] 之间")
+        raise BreakdownError("--min-share phải lớn hơn 0 và không vượt quá 1")
     if not 0 < change_share <= 1:
-        raise BreakdownError("--change-share 要在 (0, 1] 之间")
+        raise BreakdownError("--change-share phải lớn hơn 0 và không vượt quá 1")
     info = probe(video)
     crop = (f"crop=trunc(iw*{right - left:.4f}/2)*2:trunc(ih*{bottom - top:.4f}/2)*2:"
             f"trunc(iw*{left:.4f}):trunc(ih*{top:.4f})")
@@ -976,9 +1060,9 @@ def scan_subtitles(video: Path, out_dir: Path, band: Tuple[float, float, float, 
                    "color_tolerance": tolerance if color else None,
                    "dark": SUBTITLE_DARK, "min_share": min_share,
                    "change_share": change_share, "min_seconds": SUBTITLE_MIN_SECONDS},
-        "blind_spot": ("只测字幕区里带深色描边的亮字（或指定颜色的字）何时出现、何时换；不认字，文字读 sheets 拼版或 crop。"
-                       "字幕区里的白衣、亮背景、系统面板会多出事件；跨切镜背景明暗突变可能把同一句拆成相邻两条，"
-                       "连说两句无空隙或同屏合排也可能并成一条；极小单字仍可能漏检；字幕时间不等于开口时间"),
+        "blind_spot": ("Chỉ đo các chữ có viền màu tối trong vùng phụ đề（Hoặc các chữ với màu sắc được chỉ định） Khi nào xuất hiện、Khi nào thay đổi; Không nhận ra chữ, Đọc chữ sheets Kết hợp hoặc crop."
+                       "Trang trắng trong vùng phụ đề、Nền sáng、Hệ thống có thể hiển thị các sự kiện; Sự thay đổi đột ngột về ánh sáng và bóng tối giữa các khung hình có thể tách một câu thành hai câu liền kề,"
+                       "Nói liên tục hai câu không có khoảng trống hoặc xếp chồng các khung hình cùng lúc cũng có thể tạo thành một câu; Ngay cả một chữ cái nhỏ cũng có thể bị bỏ qua; Thời gian phụ đề không bằng thời gian nói"),
         "shown_seconds": shown,
         "shown_share": round(shown / info["duration"], 3) if info["duration"] else None,
         "voiced_shown_share": voiced_shown,
@@ -1132,7 +1216,7 @@ def suggest_subtitle_band(
 def subtitle_sheet(videos: Sequence[Path], out_dir: Path, frames: int = SUBTITLE_SHEET_FRAMES,
                    bright: int = DEFAULT_SUBTITLE_BRIGHT) -> Path:
     if frames < 1:
-        raise BreakdownError("--frames 至少 1")
+        raise BreakdownError("--frames phải ít nhất là 1")
     ffmpeg = _require("ffmpeg")
     out_dir.mkdir(parents=True, exist_ok=True)
     per_video = max(1, math.ceil(frames / len(videos)))
@@ -1186,12 +1270,12 @@ def subtitle_sheet(videos: Sequence[Path], out_dir: Path, frames: int = SUBTITLE
         "evidence": "measured",
         "sheet": sheet.name if sheet.is_file() else None,
         "suggested_band": merged_band,
-        "grid": "四边红色刻度：短的每 0.05，长的每 0.1；淡红横线每 0.1 画面高。最上沿、最左沿是 0",
+        "grid": "Đánh dấu màu đỏ trên bốn cạnh: Mỗi đoạn ngắn 0.05, Mỗi đoạn dài 0.1; Mỗi đường kẻ đỏ nhạt 0.1 Độ cao của khung hình. Trên cùng、Ở rìa trái 0",
         "method": {"fps": SUBTITLE_SHEET_FPS, "bright": bright, "dark": SUBTITLE_DARK,
                    "row_min_share": SUBTITLE_ROW_MIN_SHARE, "change_share": SUBTITLE_CHANGE_SHARE},
-        "blind_spot": ("只认带深色描边的亮字；黄字、彩字、无描边字可能整段不出现，要看图。"
-                       "shown 高、changed 近 0 的多是水印或台标；名条、系统面板也会出现在这里；"
-                       "suggested_band 按下半屏描边亮字位置给出候选框，跑 subtitles 前要对照 subtitle-sheet.jpg 确认"),
+        "blind_spot": ("Chỉ nhận các chữ nổi có viền màu đậm; Màu vàng、Chữ in màu、Các chữ không có viền có thể không xuất hiện trong toàn bộ đoạn, Cần xem hình ảnh."
+                       "shown cao、changed gần 0 Thường là dấu hiệu hoặc logo của đài; Danh sách、Thanh điều khiển cũng có thể xuất hiện ở đây;"
+                       "suggested_band đề xuất vùng chữ sáng có viền ở nửa dưới khung hình. Đối chiếu với subtitle-sheet.jpg trước khi chạy subtitles."),
         "videos": sources,
     }
     target = out_dir / "subtitle-rows.json"
@@ -1204,7 +1288,7 @@ def subtitle_sheet(videos: Sequence[Path], out_dir: Path, frames: int = SUBTITLE
 
 def episode_number(stem: str) -> Optional[int]:
     for marker in (*EPISODE_MARKERS, EPISODE_BARE):
-        found = marker.search(stem)
+        found = marker.search(unicodedata.normalize("NFC", stem))
         if found:
             return int(found.group(1))
     return None
@@ -1223,28 +1307,28 @@ def parse_transcript(text: str, suffix: str) -> List[Dict[str, Any]]:
         try:
             data = json.loads(text)
         except json.JSONDecodeError as error:
-            raise BreakdownError(f"JSON 转写无法解析：{error}") from error
+            raise BreakdownError(f"JSON Bản ghi không thể giải mã: {error}") from error
         from_subtitles = isinstance(data, dict) and "events" in data and "segments" not in data
         items = (data.get("events") if from_subtitles else data.get("segments", data)) if isinstance(data, dict) else data
         if not isinstance(items, list):
-            raise BreakdownError("JSON 转写须为列表，或包含 segments / events 列表的对象")
+            raise BreakdownError("JSON Cần tạo danh sách, Hoặc bao gồm segments / events Đối tượng trong danh sách")
         raw_segments: List[Dict[str, Any]] = []
         any_text_field = False
         for item in items:
             if not isinstance(item, dict):
-                raise BreakdownError("JSON 转写的每段都须为对象")
+                raise BreakdownError("JSON Mỗi đoạn được dịch phải là đối tượng")
             start = item.get("s", item.get("start"))
             end = item.get("e", item.get("end"))
             if "t" in item or "text" in item:
                 any_text_field = True
             words = item.get("t", item.get("text", ""))
             if start is None or end is None:
-                raise BreakdownError("JSON 转写的每段都要有 start/end（或 s/e）秒数")
+                raise BreakdownError("JSON Mỗi đoạn được dịch phải có start/end（hoặc s/e） Số giây")
             raw_segments.append({"s": float(start), "e": float(end), "t": str(words).strip()})
         if from_subtitles and items and not any_text_field:
             raise BreakdownError(
-                "这份 *.subtitles.json 只有时间轴和裁图，还没有填写 text 台词文本；"
-                "先对照字幕拼版填入每条事件的 text（跨镜碎段合并或非台词留空），再挂接"
+                "Bản này *.subtitles.json Chỉ có trục thời gian và cắt cảnh, Chưa điền text Văn bản thoại;"
+                "Đầu tiên, so sánh với bản phụ đề để điền vào từng sự kiện text（Kết hợp hoặc bỏ trống các đoạn không có thoại）, Sau đó, nối lại"
             )
         segments = [segment for segment in raw_segments if segment["t"]]
         return _filter_valid_intervals(segments)
@@ -1264,7 +1348,7 @@ def parse_transcript(text: str, suffix: str) -> List[Dict[str, Any]]:
                 segments.append({"s": round(start, 3), "e": round(end, 3), "t": words})
             break
     if not segments:
-        raise BreakdownError("没有读出任何带时间的字幕段；支持 .srt、.vtt 与 JSON segments")
+        raise BreakdownError("Không có đoạn nào có phụ đề hiển thị thời gian; Hỗ trợ .srt、.vtt và JSON segments")
     return _filter_valid_intervals(segments)
 
 
@@ -1276,17 +1360,17 @@ def _filter_valid_intervals(segments: List[Dict[str, Any]]) -> List[Dict[str, An
         start, end = segment["s"], segment["e"]
         if not (math.isfinite(start) and math.isfinite(end)):
             raise BreakdownError(
-                f"转写里有一段时间不成立（{start}–{end} 秒）：开始与结束须为有限秒数"
+                f"Trong quá trình chuyển, đôi khi không đúng（{start}–{end} giây）: Thời gian bắt đầu và kết thúc phải là một khoảng thời gian giới hạn"
             )
         if start < 0 or start >= end:
             print(
-                f"注意：转写里有一段时间不成立（{start}–{end} 秒），已跳过该字幕行",
+                f"Lưu ý: Trong quá trình chuyển, đôi khi không đúng（{start}–{end} giây）, Đã bỏ qua dòng thoại này",
                 file=sys.stderr,
             )
             continue
         valid.append(segment)
     if not valid:
-        raise BreakdownError("转写里没有有效时间段（开始要不小于 0 且早于结束）；先修正字幕再挂接")
+        raise BreakdownError("Không có khoảng thời gian hiệu quả trong bản dịch（Cần ít nhất 0 Và trước thời điểm kết thúc）; Sửa lỗi phụ đề trước khi gắn")
     return valid
 
 
@@ -1297,11 +1381,11 @@ _CUE_MAP_LINE_RE = re.compile(
 
 
 def parse_subtitle_cue_map(cue_text: str, subtitles_data: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Build timed segments from ``T001 台词`` / ``T005-T010 合并台词`` lines against ``*.subtitles.json``."""
+    """Build timed segments from ``T001 Lời thoại`` / ``T005-T010 合并Lời thoại`` lines against ``*.subtitles.json``."""
 
     events = subtitles_data.get("events") if isinstance(subtitles_data, dict) else None
     if not isinstance(events, list):
-        raise BreakdownError("--subtitles 需要传入 subtitles 子命令生成的 *.subtitles.json")
+        raise BreakdownError("--subtitles Cần nhập subtitles Tạo ra từ lệnh con *.subtitles.json")
     by_number: Dict[int, Dict[str, Any]] = {}
     for item in events:
         if not isinstance(item, dict):
@@ -1321,16 +1405,16 @@ def parse_subtitle_cue_map(cue_text: str, subtitles_data: Dict[str, Any]) -> Lis
         matched = _CUE_MAP_LINE_RE.match(stripped)
         if matched is None:
             raise BreakdownError(
-                f"第 {line_no} 行格式不认得（应写为 'T001 台词' 或 'T005-T010 合并台词'）：{stripped}"
+                f"Số {line_no} Định dạng dòng không được nhận（Nên ghi như thế nào 'T001 Lời thoại' hoặc 'T005-T010 Hợp nhất lời thoại'）: {stripped}"
             )
         first_num = int(matched.group(1))
         last_num = int(matched.group(2) or first_num)
         if first_num > last_num:
-            raise BreakdownError(f"第 {line_no} 行编号范围倒挂：T{first_num:03d}-T{last_num:03d}")
+            raise BreakdownError(f"Số {line_no} Phạm vi số thứ tự bị đảo ngược: T{first_num:03d}-T{last_num:03d}")
         missing = [num for num in range(first_num, last_num + 1) if num not in by_number]
         if missing:
             raise BreakdownError(
-                f"第 {line_no} 行引用的字幕事件不存在：T{missing[0]:03d}"
+                f"Số {line_no} Sự kiện chú thích không tồn tại: T{missing[0]:03d}"
             )
         words = matched.group(3).strip()
         if not words:
@@ -1353,8 +1437,8 @@ def attach_transcript(measure: Path, transcript: Path, subtitles: Optional[Path]
     record["segments"] = sorted(segments, key=lambda segment: segment["s"])
     record["transcript_source"] = transcript.name
     if transcript_overrun(record):
-        print(f"注意：{transcript.name} 的字幕时间超出片长 {record['duration']} 秒，超出部分不计入统计；"
-              "多半是识别错误，抽查这一集", file=sys.stderr)
+        print(f"Lưu ý: {transcript.name} Thời gian thoại vượt quá độ dài phim {record['duration']} giây, Phần vượt quá không được tính;"
+              "Thường là lỗi nhận dạng, Kiểm tra tập này", file=sys.stderr)
     measure.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
@@ -1468,14 +1552,14 @@ def profile(records: Sequence[Dict[str, Any]], opening: int) -> Dict[str, Any]:
     warnings: List[str] = []
     for ep, names in sorted(duplicate_sources.items()):
         warnings.append(
-            f"集号 {ep} 重复出现 {len(names)} 次（{', '.join(names)}）；"
-            "已全部保留未覆盖，请核对文件名或集号解析"
+            f"Số tập {ep} lặp lại {len(names)} lần（{', '.join(names)}）;"
+            "Đã giữ tất cả bản ghi. Hãy kiểm tra tên tệp và cách xác định số tập"
         )
     if unnumbered:
-        names = [str(record.get("source") or "未命名") for record in unnumbered]
+        names = [str(record.get("source") or "Chưa đặt tên") for record in unnumbered]
         warnings.append(
-            f"有 {len(unnumbered)} 份记录未识别出集号（{', '.join(names)}），"
-            "未计入按集分组统计；请核对文件名"
+            f"có {len(unnumbered)} bản ghi không nhận dạng được số tập; kiểm tra tên tệp（{', '.join(names)}）,"
+            "Không được tính vào thống kê theo tập; Vui lòng kiểm tra tên tệp"
         )
 
     keys = sorted({key for _, _, row in entries for key in row})
@@ -1515,19 +1599,19 @@ def load_records(paths: Sequence[Path]) -> List[Dict[str, Any]]:
         for file in files:
             records.append(json.loads(_normalize_text(file.read_text(encoding="utf-8"))))
     if not records:
-        raise BreakdownError("没有找到 *.measure.json；先运行 measure")
+        raise BreakdownError("Không tìm thấy *.measure.json; Chạy trước measure")
     return records
 
 
 def render_table(profiles: Dict[str, Dict[str, Any]]) -> str:
     columns = [
-        ("duration", "集长s"), ("avg_shot", "平均镜长"), ("median_shot", "中位镜长"),
-        ("long_shot_share", ">4s镜占比"), ("speech_share", "有声占比"),
-        ("chars_per_speech_second", "字/发声秒"), ("chars_per_second", "字/秒"),
-        ("first_line_at", "首句s"), ("tail_after_last_line", "末句后s"),
-        ("longest_silence", "最长静默s"),
+        ("duration", "Thời lượng tập (s)"), ("avg_shot", "Thời lượng trung bình mỗi cú máy"), ("median_shot", "Độ dài trung bình"),
+        ("long_shot_share", ">4s Tỷ lệ khung hình"), ("speech_share", "Tỷ lệ âm thanh"),
+        ("chars_per_speech_second", "ký tự/Thời gian phát âm"), ("chars_per_second", "ký tự/giây"),
+        ("first_line_at", "Câu đầu (s)"), ("tail_after_last_line", "Sau câu cuối s"),
+        ("longest_silence", "Thời gian im lặng dài nhất s"),
     ]
-    lines = ["| 系列 | 分组 | 集数 | " + " | ".join(label for _, label in columns) + " |",
+    lines = ["| Loạt phim | Nhóm | Số tập | " + " | ".join(label for _, label in columns) + " |",
              "|" + "---|" * (len(columns) + 3)]
     for name, result in profiles.items():
         for label in ("opening", "later"):
@@ -1541,13 +1625,13 @@ def render_table(profiles: Dict[str, Dict[str, Any]]) -> str:
         regime = result["length_regime"]
         fixed = regime.get("later_fixed_length")
         lines.append(
-            f"- {name}：开头几集时长 {regime['opening_durations']}"
-            + (f"；之后 p10–p90 为 {regime['later_p10']}–{regime['later_p90']} 秒"
-               + ("（近似定长）" if fixed else "") if "later_p10" in regime else "")
-            + (f"；转写超出片长的集：{result['transcript_overruns']}，超出部分未计入" if result["transcript_overruns"] else "")
+            f"- {name}: Thời lượng của vài tập đầu {regime['opening_durations']}"
+            + (f". Các tập sau có p10–p90 là {regime['later_p10']}–{regime['later_p90']} giây"
+               + ("（Gần như cố định）" if fixed else "") if "later_p10" in regime else "")
+            + (f"; Tập có thời lượng vượt quá độ dài phim: {result['transcript_overruns']}, Phần vượt quá không được tính" if result["transcript_overruns"] else "")
         )
         for warning in result.get("warnings") or []:
-            lines.append(f"- 注意（{name}）：{warning}")
+            lines.append(f"- Lưu ý ({name}): {warning}")
     return "\n".join(lines) + "\n"
 
 
@@ -1555,69 +1639,69 @@ def render_table(profiles: Dict[str, Dict[str, Any]]) -> str:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = VietnameseArgumentParser(description='Đo video tham khảo và đối chiếu các tập phim theo cùng một cách.')
     sub = parser.add_subparsers(dest="command", required=True)
 
-    measure = sub.add_parser("measure", help="测量视频：时长、切点、镜长与代表帧拼图")
+    measure = sub.add_parser("measure", help='Đo thời lượng, điểm cắt, độ dài từng cú máy và tạo bảng khung hình đại diện.')
     measure.add_argument("videos", nargs="+", type=Path)
     measure.add_argument("--out", type=Path, required=True)
     measure.add_argument("--scene-threshold", type=float, default=DEFAULT_SCENE_THRESHOLD)
-    measure.add_argument("--no-sheet", action="store_true", help="不出代表帧拼图")
+    measure.add_argument("--no-sheet", action="store_true", help='Bỏ qua bảng khung hình đại diện.')
 
-    transcript = sub.add_parser("transcript", help="把带时间的转写挂到已测量的一集上")
+    transcript = sub.add_parser("transcript", help='Gắn bản chép lời có mốc thời gian vào tập đã đo.')
     transcript.add_argument("measure", type=Path)
     transcript.add_argument("transcript", type=Path)
     transcript.add_argument("--subtitles", type=Path,
-                            help="配 T001/T005-T010 文本映射文件时传入同集 *.subtitles.json，自动合并区间起止时间")
+                            help='Tệp *.subtitles.json của cùng tập để ghép khoảng thời gian vào bản chép lời.')
 
-    prof = sub.add_parser("profile", help="按系列汇总已测量的集")
-    prof.add_argument("series", nargs="+", help="名称=目录，例如 REF-A=输入/对标/REF-A/measure")
-    prof.add_argument("--opening", type=int, default=3, help="单列统计的开头集数（默认 3）")
-    prof.add_argument("--json", action="store_true", help="输出完整 JSON 而不是表格")
+    prof = sub.add_parser("profile", help='Tổng hợp các tập đã đo theo loạt phim.')
+    prof.add_argument("series", nargs="+", help='Các cặp TÊN=THƯ_MỤC chứa kết quả đo.')
+    prof.add_argument("--opening", type=int, default=3, help='Số tập đầu cần thống kê riêng (mặc định 3).')
+    prof.add_argument("--json", action="store_true", help='In toàn bộ kết quả dưới dạng JSON.')
 
-    audio = sub.add_parser("audio", help="测音轨：有声区间与响度（不分对白和配乐）")
+    audio = sub.add_parser("audio", help='Đo các đoạn có tiếng và mức âm lượng của cả bản trộn âm thanh.')
     audio.add_argument("videos", nargs="+", type=Path)
     where = audio.add_mutually_exclusive_group(required=True)
-    where.add_argument("--measure", type=Path, help="写在这份 *.measure.json 旁边（只能配一个视频）")
-    where.add_argument("--out", type=Path, help="写进这个目录")
+    where.add_argument("--measure", type=Path, help='Ghi cạnh tệp *.measure.json đã chọn; dùng cho một video.')
+    where.add_argument("--out", type=Path, help='Thư mục lưu kết quả.')
     audio.add_argument("--noise-db", type=float, default=DEFAULT_SILENCE_DB,
-                       help=f"低于这个电平算静音（默认 {DEFAULT_SILENCE_DB:g} dB）")
+                       help='Ngưỡng âm lượng để nhận diện im lặng, tính bằng dB.')
     audio.add_argument("--min-silence", type=float, default=DEFAULT_SILENCE_SECONDS,
-                       help=f"静音至少持续这么多秒才算（默认 {DEFAULT_SILENCE_SECONDS:g}）")
+                       help='Thời gian im lặng tối thiểu, tính bằng giây.')
 
-    shots = sub.add_parser("shots", help="按测量切点切出每镜小段与首、中、尾三帧，写 manifest.json")
+    shots = sub.add_parser("shots", help='Cắt clip theo từng cú máy và trích khung đầu, giữa, cuối cùng danh mục tệp.')
     shots.add_argument("video", type=Path)
     shots.add_argument("measure", type=Path)
-    shots.add_argument("--out", type=Path, help="默认 <REF-ID>/shots/<集名>/，与 measure 目录同级")
+    shots.add_argument("--out", type=Path, help='Thư mục lưu kết quả.')
     shots.add_argument("--inner-threshold", type=float, default=DEFAULT_INNER_THRESHOLD,
-                       help=f"列镜内候选切点用的低阈值（默认 {DEFAULT_INNER_THRESHOLD:g}；不低于测量阈值时不列）")
-    subs = sub.add_parser("subtitles", help="扫烧录字幕区：每句字幕的出现与消失时间，并存字幕裁图与分页拼版")
+                       help='Ngưỡng phát hiện điểm cắt bên trong cú máy.')
+    subs = sub.add_parser("subtitles", help='Tìm thời điểm xuất hiện và biến mất của phụ đề gắn trong hình; tạo ảnh vùng chữ và bảng ảnh.')
     subs.add_argument("videos", nargs="+", type=Path)
     subs.add_argument("--out", type=Path, required=True)
     subs.add_argument("--band", default=",".join(f"{value:g}" for value in DEFAULT_SUBTITLE_BAND),
-                      help="字幕区：左,上,右,下 的画面比例（默认底部居中 %(default)s）")
+                      help='Vùng phụ đề theo tỷ lệ của khung hình.')
     subs.add_argument("--fps", type=float, default=DEFAULT_SUBTITLE_FPS,
-                      help=f"每秒采样帧数（默认 {DEFAULT_SUBTITLE_FPS:g}，时间精度约 1/fps 秒）")
+                      help='Số khung hình mỗi giây dùng để dò phụ đề.')
     subs.add_argument("--bright", type=int, default=DEFAULT_SUBTITLE_BRIGHT,
-                      help=f"白亮字形的亮度下限 0–255（默认 {DEFAULT_SUBTITLE_BRIGHT}；黄字、彩字改用 --color）")
-    subs.add_argument("--color", help="字色，六位十六进制（如黄字 FFD400）；给了就按颜色找字形，不再看 --bright")
+                      help='Ngưỡng độ sáng tối thiểu của chữ, từ 0 đến 255.')
+    subs.add_argument("--color", help='Màu chữ dạng sáu chữ số thập lục phân, ví dụ FFD400. Nếu chọn màu, bỏ qua --bright.')
     subs.add_argument("--color-tolerance", type=int, default=DEFAULT_COLOR_TOLERANCE,
-                      help=f"每个通道与字色最多差多少仍算字形（默认 {DEFAULT_COLOR_TOLERANCE}）")
+                      help='Sai số màu cho phép trên mỗi kênh màu của chữ.')
     subs.add_argument("--min-share", type=float, default=SUBTITLE_MIN_SHARE,
-                      help=f"描边亮像素占裁剪框比例下限（默认 {SUBTITLE_MIN_SHARE:g}；单字仍漏检时可再调低）")
+                      help='Tỷ lệ điểm ảnh có nét chữ tối thiểu trong vùng dò.')
     subs.add_argument("--change-share", type=float, default=SUBTITLE_CHANGE_SHARE,
-                      help=f"相邻帧字形像素变动超过这个比例算换句（默认 {SUBTITLE_CHANGE_SHARE:g}）")
+                      help='Ngưỡng thay đổi điểm ảnh để nhận diện câu phụ đề mới.')
     subs.add_argument("--audio", type=Path,
-                      help="audio 子命令的输出目录；给了就记下有声时间里有字幕的比例 voiced_shown_share")
-    subs.add_argument("--no-crops", action="store_true", help="不存字幕裁图与字幕拼版")
+                      help='Thư mục kết quả từ lệnh audio để đo phần thời gian có tiếng kèm phụ đề.')
+    subs.add_argument("--no-crops", action="store_true", help='Bỏ qua ảnh cắt phụ đề và các bảng ảnh.')
 
     sheet = sub.add_parser("subtitle-sheet",
-                           help="字幕区校准图：描边字最多的几帧叠比例网格，加各高度出现与变化描边字的比例")
-    sheet.add_argument("videos", nargs="+", type=Path, help="同一部剧的几集，帧从各集平均抽")
+                           help='Tạo bảng mẫu khung hình để xác định vùng phụ đề.')
+    sheet.add_argument("videos", nargs="+", type=Path, help='Các tập cùng loạt phim để lấy mẫu khung hình.')
     sheet.add_argument("--out", type=Path, required=True)
     sheet.add_argument("--frames", type=int, default=SUBTITLE_SHEET_FRAMES,
-                       help=f"图里放几帧（默认 {SUBTITLE_SHEET_FRAMES}）")
-    sheet.add_argument("--bright", type=int, default=DEFAULT_SUBTITLE_BRIGHT, help="字形亮度下限 0–255")
+                       help='Số khung hình cần đặt trên bảng hiệu chỉnh.')
+    sheet.add_argument("--bright", type=int, default=DEFAULT_SUBTITLE_BRIGHT, help='Ngưỡng độ sáng tối thiểu của chữ, từ 0 đến 255.')
 
     args = parser.parse_args(argv)
     try:
@@ -1629,7 +1713,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(args.measure)
         elif args.command == "audio":
             if args.measure is not None and len(args.videos) > 1:
-                raise BreakdownError("--measure 只能配一个视频；多个视频用 --out 指定目录")
+                raise BreakdownError("--measure Chỉ có thể sử dụng một video; Sử dụng nhiều video --out Chỉ định thư mục")
             out_dir = args.measure.parent if args.measure is not None else args.out
             for video in args.videos:
                 print(measure_audio(video, out_dir, args.noise_db, args.min_silence))
@@ -1643,32 +1727,32 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             except ValueError:
                 band = ()
             if not 0 <= args.bright <= 255:
-                raise BreakdownError("--bright 要在 0–255 之间")
+                raise BreakdownError("--bright phải nằm trong khoảng 0–255")
             if len(band) != 4:
-                raise BreakdownError("--band 要写成 左,上,右,下 四个 0–1 之间的比例，例如 0.08,0.78,0.92,0.99")
+                raise BreakdownError("--band nhận bốn tỷ lệ từ 0 đến 1 theo thứ tự trái,trên,phải,dưới, ví dụ 0.08,0.78,0.92,0.99")
             color = parse_color(args.color) if args.color else None
             if not 0 <= args.color_tolerance <= 255:
-                raise BreakdownError("--color-tolerance 要在 0–255 之间")
+                raise BreakdownError("--color-tolerance phải nằm trong khoảng 0–255")
             for video in args.videos:
                 print(scan_subtitles(video, args.out, band, args.fps, args.bright, not args.no_crops,
                                      color, args.color_tolerance, args.audio, args.min_share, args.change_share))
         elif args.command == "subtitle-sheet":
             if not 0 <= args.bright <= 255:
-                raise BreakdownError("--bright 要在 0–255 之间")
+                raise BreakdownError("--bright phải nằm trong khoảng 0–255")
             print(subtitle_sheet(args.videos, args.out, args.frames, args.bright))
         else:
             results = {}
             for item in args.series:
                 name, _, folder = item.partition("=")
                 if not folder:
-                    raise BreakdownError(f"系列要写成 名称=目录：{item}")
+                    raise BreakdownError(f"Cần ghi Tên=Mục lục: {item}")
                 results[name] = profile(load_records([Path(folder)]), args.opening)
             if args.json:
                 print(json.dumps(results, ensure_ascii=False, indent=1))
             else:
                 print(render_table(results), end="")
     except BreakdownError as error:
-        print(f"错误：{error}", file=sys.stderr)
+        print(f"Lỗi: {error}", file=sys.stderr)
         return 2
     return 0
 

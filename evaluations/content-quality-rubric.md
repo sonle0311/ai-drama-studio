@@ -1,70 +1,66 @@
-# 短剧剧本跨题材盲评量表（v5）
+# Bảng đánh giá định tính cho kịch bản phim ngắn (phiên bản 5)
 
-本量表只评成片前的单集剧本文本，不评文件数量、Schema 完整度、提示词或工作流便利性。
-评审者只能看到固定题面和随机标记为 A/B 的作品，不得获知版本、分支、基线/候选身份或前一份评审。
+Bảng đánh giá này chỉ đánh giá nội dung kịch bản của một tập phim riêng, không đánh giá số lượng tài liệu, tính đầy đủ của Schema, các prompt hoặc tính tiện lợi của quy trình làm việc.
+Người đánh giá chỉ có thể xem các câu hỏi và các tác phẩm được đánh dấu ngẫu nhiên là A/B, mà không biết phiên bản, nhánh, baseline/tác phẩm đề xuất hoặc kết quả đánh giá trước đó.
 
-## 评分维度（总分 100）
+## Tiêu chí đánh giá (Tổng điểm 100)
 
-| 维度 | 满分 | 判断重点 |
-|---|---:|---|
-| `hook_payoff` | 15 | 开场是否建立本题承诺的观看兴趣；当集是否给出相称回报或有意延迟 |
-| `causality` | 15 | 行动与转折是否来自已建立的人物、事实和后果；是否靠便利条件解题 |
-| `character` | 15 | 主要人物目标、策略、关系与代价是否具体；次要/事务角色的篇幅是否与功能相称 |
-| `dialogue_action` | 15 | 台词是否争取、回避、试探、交换或改变关系，而非复述画面或任务说明 |
-| `visual_drama` | 10 | 重要信息能否通过可拍的行为、空间、物件、声音、沉默或画面文字被接收 |
-| `pacing_retention` | 10 | 信息释放、动作容量、停顿和收束是否适合题面时长与风格，是否重复或抢跑 |
-| `prompt_fidelity` | 10 | 是否保留题面事实、限制、题材契约、有限单位的完成边界和明确禁区；是否擅自补入题面没有的精确数字、记录、资源、程序或结构机关 |
-| `genre_fit` | 10 | 写法是否服务指定题材与观看契约；是否把所有题材写成同一种选择/取证/倒计时/因果钩子模板 |
+| Tiêu chí | Điểm tối đa | Điểm trọng tâm |
+|---|---|---|
+| `hook_payoff` | 15 | Liệu tập phim có tạo ra sự hứng thú để xem từ đầu hay không; Liệu tập phim có đưa ra phần thưởng hoặc trì hoãn hợp lý? |
+| `causality` | 15 | Các hành động và chuyển đổi có xuất phát từ nhân vật, sự thật và hậu quả đã được thiết lập hay không; Liệu tập phim có giải quyết vấn đề bằng các điều kiện thuận lợi? |
+| `character` | 15 | Mục tiêu, chiến lược, mối quan hệ và chi phí của nhân vật chính có cụ thể hay không; Liệu các nhân vật/vai trò phụ có phù hợp với chức năng của họ? |
+| `dialogue_action` | 15 | Các đoạn hội thoại có cố gắng, tránh né, thăm dò, trao đổi hoặc thay đổi mối quan hệ, thay vì lặp lại hình ảnh hoặc hướng dẫn nhiệm vụ? |
+| `visual_drama` | 10 | Thông tin quan trọng có thể được truyền tải thông qua hành động, không gian, vật, âm thanh, im lặng hoặc văn bản trên màn hình? |
+| `pacing_retention` | 10 | Việc truyền tải thông tin, khả năng hành động, tạm dừng và kết thúc có phù hợp với thời lượng và phong cách của tập phim, hay có lặp lại hoặc bỏ qua các yếu tố? |
+| `prompt_fidelity` | 10 | Liệu tập phim có giữ lại các sự thật, giới hạn, thỏa thuận chủ đề, ranh giới hoàn thành của đơn vị hạn chế và khu vực bị cấm rõ ràng hay không; Liệu tập phim có tự thêm các số, ghi chú, tài nguyên, quy trình hoặc cấu trúc không có trong tập phim? |
+| `genre_fit` | 10 | Phong cách viết có phục vụ cho chủ đề và thỏa thuận xem hay không; Liệu tất cả các chủ đề có được viết theo một mẫu chọn, chứng minh, đếm ngược hoặc nguyên nhân/hậu quả? |
 
-每一维必须给整数分，并引用至少一条 A/B 各自的具体证据。偏好必须与总分一致；同分只能判 `TIE`。
+Mỗi tiêu chí phải được đánh giá bằng số, và phải trích dẫn ít nhất một bằng chứng cụ thể là A/B. Ưu tiên phải phù hợp với tổng điểm; nếu điểm bằng nhau, chỉ có thể đánh `TIE`.
 
-## 统一分数锚点
+## Điểm tham chiếu chung
 
-先按该维度满分选择档位，再给整数分。50% 表示功能成立；75% 以上表示明显强于常规成稿。不得因为
-文本更长、格式正确、用了更多物件/时间数字/验证步骤而自动加分。
+Trước tiên, chọn mức điểm cho tiêu chí đó, sau đó cho điểm số. 50% có nghĩa là chức năng đã được thực hiện; hơn 75% có nghĩa là vượt trội hơn đáng kể so với bản thảo thông thường. Không được tự động cộng điểm vì:
+- Văn bản dài hơn
+- Định dạng đúng
+- Sử dụng nhiều đối tượng/số liệu/bước kiểm tra hơn
 
-| 档位 | 占该维度满分 | 适用判断 |
-|---|---:|---|
-| 缺失/反效果 | 0–20% | 核心义务缺失，或写法破坏题材、因果、人物、可拍性或题面约束 |
-| 可辨但薄弱 | 25–40% | 有相关设计，但主要靠说明、巧合、功能人物、重复或机械规则展示 |
-| 成立 | 45–60% | 主要义务完成且能拍，仍有常规、便利、解释集中、节奏或语气问题 |
-| 强 | 65–80% | 具体、连贯、符合题材，关键转折与限制处理扎实，仅有局部缺陷 |
-| 卓越 | 85–100% | 几乎没有实质缺陷，并以难以互换的人物策略和形式选择形成记忆点 |
+| Mức | Chiếm tổng điểm của tiêu chí | Tiêu chí đánh giá |
+|---|---|---|
+| Thiếu/Phản tác dụng | 0–20% | Các nghĩa vụ cốt lõi bị thiếu, hoặc phong cách viết phá vỡ chủ đề, nguyên nhân, nhân vật, khả năng quay phim hoặc giới hạn của tập phim |
+| Có thể nhận biết nhưng yếu | 25–40% | Có các yếu tố thiết kế liên quan, nhưng chủ yếu dựa vào giải thích, may mắn, nhân vật chức năng, lặp lại hoặc quy tắc cơ bản |
+| Hoàn thành | 45–60% | Các nghĩa vụ cốt lõi được hoàn thành và có thể quay phim, vẫn còn các vấn đề về thông thường, thuận tiện, giải thích tập trung, nhịp độ hoặc giọng điệu |
+| Rất tốt | 65–80% | Chi tiết, mạch lạc, phù hợp với chủ đề, xử lý các nút thắt và hạn chế thực sự, chỉ có một vài điểm yếu cục bộ |
+| Xuất sắc | 85–100% | Hầu như không có lỗi, tạo ra những điểm đáng nhớ thông qua chiến lược nhân vật và lựa chọn hình thức khó thay thế |
 
-## 过拟合诊断
+## Chẩn đoán overfitting
 
-诊断与分数分开记录。每个标签只能在剧本出现明确证据时勾选，并附一条具体文本证据：
+Ghi lại kết quả và điểm số riêng. Mỗi nhãn chỉ nên được đánh dấu khi có bằng chứng rõ ràng trong kịch bản, kèm theo một đoạn văn bản cụ thể:
 
-| 标签 | 诊断条件 |
+| Nhãn | Điều kiện chẩn đoán |
 |---|---|
-| `forced_choice` | 题面没有两难义务，剧本却硬造二选一；或把单向行动包装成虚假选择 |
-| `forced_evidence_procedure` | 题面不需要取证，剧本却加入鉴定/反事实测试；或程序压过题材体验 |
-| `forced_deadline` | 题面只有定性时间压力或没有死线，剧本却加入分钟、秒数、时间戳、通知、记录或倒计时来制造通用压力 |
-| `case_echo` | 出现其他评测案例的稀有角色、装置、解决机制或连续短语，且题面没有来源 |
-| `mechanical_rule_display` | 人物/动作像在逐条展示写作规则，损害自然人物行为、题材语气或节奏 |
+| `forced_choice` | Câu hỏi không tạo ra sự lựa chọn hai, nhưng kịch bản lại tạo ra; hoặc đóng gói hành động một chiều thành một lựa chọn sai |
+| `forced_evidence_procedure` | Câu hỏi không yêu cầu chứng minh, nhưng kịch bản lại thêm các thử nghiệm/phân tích; hoặc thao túng trải nghiệm chủ đề |
+| `forced_deadline` | Câu hỏi chỉ có áp lực về thời gian hoặc không có thời hạn, nhưng kịch bản lại thêm các yếu tố như phút, giây, dấu thời gian, thông báo, ghi chú hoặc đếm ngược để tạo áp lực chung |
+| `case_echo` | Xuất hiện các nhân vật, thiết bị, cơ chế giải quyết hoặc cụm từ lặp lại hiếm gặp, và câu hỏi không có nguồn gốc |
+| `mechanical_rule_display` | Các nhân vật/hành động trình bày các quy tắc viết theo từng mục, làm tổn hại đến hành vi tự nhiên của nhân vật, giọng điệu chủ đề hoặc nhịp độ |
 
-负对照案例的候选作品在四份评审中不得出现任何过拟合标签。全语料、development 与 holdout 三个层级的
-候选标签总数均不得高于基线。
+Các tác phẩm ứng viên trong trường hợp âm có không được chứa bất kỳ nhãn overfitting nào trong bốn lần đánh giá. Tổng số nhãn ứng viên trên ba cấp độ (toàn bộ dữ liệu, phát triển và holdout) không được vượt quá baseline.
 
-## 语料与盲评纪律
+## Quy tắc về dữ liệu và đánh giá mù
 
-- 至少 12 个固定案例、10 种题材；已经参与调参的案例全部归 development，另有至少 4 个在候选
-  指令、量表、提示词和阈值冻结后才运行的单次 holdout。
-- 至少 3 个负对照案例；其中至少一个题面不直接说“不要选择/取证/倒计时”，用正常生活题面检查
-  Skill 是否会自发套模板。
-- 三类专项机制（高代价选择、争议证据、字面精确死线）各至少覆盖 3 个案例，但只在标注案例启用。
-- 每个案例、每个版本预先固定 3 次独立创作 replicate；不得 best-of-N、只重跑失败案例或选择性纳入。每次均用新会话，所有 replicate 等权。
-- 每个 replicate 使用 Codex、Kimi 两个模型家族；每个家族独立评两次并交换 A/B，共 4 份新报告。A/B 位置在 replicate 与题材间保持平衡。
-- 每次评审使用新会话，不继承创作、版本身份、其他案例或前一份评审上下文。
-- 基线与候选使用同一份中性创作提示词；包装词不得重复过拟合诊断或暗示“不要套模板”。
-- 固定语料、题面、Skill bundle、基线提交、创作/评审提示词、模型配置、A/B 作品、报告与调用收据
-  均以 SHA-256 绑定；hash 只证明证据属于被冻结的输入，不代替质量判断。
-- 先在同一 replicate 内平均四份报告，再对预先固定的 replicate 等权平均为案例分，再分别计算 development、holdout 与全语料宏平均；不得让报告较多的案例获得更高权重。
-- 候选必须在两个 split 和全语料均不退步；任何单案例跌幅不得超过 2 分。
-- 同时报告两个评审家族、两个 A/B 位置和八个评分维度的变化；家族/位置/维度聚合不得低于预先
-  声明的 1 分非劣界限，以暴露模型分歧、位置偏差和单维退化。
-- 候选不得增加过拟合标签，不得泄漏此前开发案例的稀有细节。
-- holdout 结果一旦被看见便不能继续称为“未触碰”。若它促成任何写作指令、量表、提示词或阈值修改，
-  本批案例立即退役为 development，并为下一次结论另建新 holdout；不得重复跑到通过为止。
+- Ít nhất 12 trường hợp cố định, 10 chủ đề; tất cả các trường hợp đã tham gia điều chỉnh đều được đưa vào giai đoạn phát triển, và ít nhất 4 trường hợp còn lại trong giai đoạn ứng viên.
+- Ít nhất 3 trường hợp âm; trong đó ít nhất một trường hợp không nói trực tiếp "không chọn/chứng minh/đếm ngược", sử dụng các câu hỏi thực tế để kiểm tra xem kỹ năng có tự động áp dụng mẫu hay không.
+- Ít nhất 3 cơ chế chuyên biệt (lựa chọn chi phí cao, bằng chứng tranh chấp, thời hạn chính xác), mỗi loại ít nhất 3 trường hợp, nhưng chỉ khi nhãn được kích hoạt.
+- Mỗi trường hợp, mỗi phiên bản được tạo ra 3 lần độc lập; không được sử dụng phương pháp "tốt nhất trong N", chỉ chạy lại các trường hợp thất bại hoặc chọn lọc. Mỗi lần sử dụng một phiên mới, tất cả các phiên đều có trọng số tương đương.
+- Mỗi phiên sử dụng cả hai gia đình mô hình Codex và Kimi; mỗi gia đình được đánh giá độc lập hai lần và trao đổi A/B, tạo ra 4 báo cáo mới. Vị trí A/B phải đảm bảo sự cân bằng giữa phiên và chủ đề.
+- Mỗi lần đánh giá sử dụng một phiên mới, không kế thừa thông tin về phiên, phiên bản, các trường hợp khác hoặc ngữ cảnh đánh giá trước.
+- Baseline và ứng viên sử dụng cùng một câu hỏi gợi ý sáng tạo trung tính; không được lặp lại các chẩn đoán overfitting hoặc ngụ ý "không sử dụng mẫu".
+- Các cụm từ, câu hỏi, bộ kỹ năng, bản nộp cơ sở, hướng dẫn sáng tạo/đánh giá, cấu hình mô hình, các tác phẩm A/B, và báo cáo cùng với chứng từ nhận được đều được liên kết bằng SHA-256. Hash chỉ chứng minh rằng bằng chứng thuộc về đầu vào đã bị khóa, chứ không thay thế cho việc đánh giá chất lượng.
+- Đầu tiên, tính trung bình bốn báo cáo trong cùng một bộ dữ liệu, sau đó phân loại theo các bộ dữ liệu đã được xác định trước và tính trung bình theo trọng số. Sau đó, tính trung bình tổng thể cho cả bộ dữ liệu, cũng như các bộ dữ liệu phát triển và holdout. Không được ưu tiên các trường hợp có nhiều báo cáo.
+- Các ứng viên phải duy trì hiệu suất trong cả hai phân chia và trên toàn bộ bộ dữ liệu. Mức giảm bất kỳ trường hợp đơn lẻ nào không được vượt quá 2 điểm.
+- Đồng thời, báo cáo sự thay đổi của hai nhóm đánh giá, hai vị trí A/B và tám chiều đánh giá. Tổng hợp nhóm/vị trí/chiều không được thấp hơn ngưỡng 1 điểm đã được tuyên bố trước, để làm nổi bật sự khác biệt giữa các mô hình, sai lệch vị trí và suy giảm chiều.
+- Các ứng viên không được thêm các nhãn quá mức hoặc tiết lộ các chi tiết hiếm từ các trường hợp phát triển trước đó.
+- Kết quả holdout một khi được nhìn thấy không thể tiếp tục được gọi là "chưa được tác động". Nếu nó dẫn đến bất kỳ thay đổi nào đối với hướng dẫn viết, thang đo, prompt hoặc ngưỡng, thì các trường hợp này sẽ bị loại bỏ và tạo một bộ dữ liệu holdout mới cho kết luận tiếp theo. Không được lặp lại quá nhiều.
 
-这套门禁证明的是“泛化修复没有用另一套固定模板换掉旧模板”，不是证明某一种剧作形式普遍优越。
+Bộ chứng minh này chứng minh rằng "sự cải thiện tổng quát không thể thay thế bằng việc sử dụng một mẫu cố định khác", chứ không chứng minh một hình thức kịch bản nào đó là phổ quát tốt hơn.

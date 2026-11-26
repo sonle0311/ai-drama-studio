@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unicodedata
 from unittest import mock
 from pathlib import Path
 from typing import Any
@@ -71,6 +72,16 @@ class ChineseNumeralTests(unittest.TestCase):
 
 
 class ChapterIndexTests(unittest.TestCase):
+    def test_vietnamese_chapters_keep_numbers_and_source_line_ranges(self) -> None:
+        text = "Chương I: Bến sông\nMai kéo thuyền vào bờ.\n\nCHƯƠNG 2: Cơn mưa\nBình tìm chiếc áo.\n"
+        for form in ("NFC", "NFD"):
+            source = unicodedata.normalize(form, text)
+            index = build_from(source)
+            self.assertEqual([row["source_number"] for row in index["chapters"]], [1, 2])
+            self.assertEqual(index["chapter_unit"], "Chương")
+            self.assertEqual([(c["line_start"], c["line_end"]) for c in index["chapters"]], [(1, 3), (4, 6)])
+
+
     def test_plain_source_indexes_every_chapter(self) -> None:
         index = build_from(chapters(["一", "二", "三", "四", "五", "六"]) + "\n")
         self.assertEqual(index["schema_version"], "1.0.0")
@@ -811,7 +822,7 @@ class CommandLineTests(unittest.TestCase):
             source = root / "输入" / "原著.txt"
             source.parent.mkdir()
             source.write_text(chapters(["一", "二", "三"]) + "\n", encoding="utf-8")
-            index_path = root / "项目开发/source-analysis/_work/_index.next.json"
+            index_path = root / "Phát triển dự án/source-analysis/_work/_index.next.json"
 
             self.assertEqual(
                 novel_index.main(["index", str(source), "--out", str(index_path)]), 0
@@ -890,9 +901,9 @@ class CommandLineTests(unittest.TestCase):
             )
             document = json.loads(index_path.read_text(encoding="utf-8"))
             self.assertEqual(document["problems"], [])
-            self.assertTrue(any("almost no body text" in w for w in document["warnings"]))
-            self.assertTrue(any("duplicate chapter number 2" in w for w in document["warnings"]))
-            self.assertTrue(any("jumps from 2 to 5" in w for w in document["warnings"]))
+            self.assertTrue(any("có rất ít nội dung" in w for w in document["warnings"]))
+            self.assertTrue(any("Số chương 2 xuất hiện nhiều lần" in w for w in document["warnings"]))
+            self.assertTrue(any("từ 2 đến 5" in w for w in document["warnings"]))
 
             self.assertEqual(
                 novel_index.main(["verify", str(index_path), str(source)]), 0

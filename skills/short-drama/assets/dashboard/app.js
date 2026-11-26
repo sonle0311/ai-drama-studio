@@ -4,7 +4,7 @@
  *
  * The server parses every document (GET /api/series, /api/episode,
  * /api/search); this file only lays the structures out. Markdown is the one
- * source of truth: structured views are read-only, 编辑原文 opens the raw
+ * source of truth: structured views are read-only, Sửa bản gốc opens the raw
  * Markdown, and a save goes through PUT /api/file with the version it was
  * opened at. Nothing here generates, renders or submits production; actions
  * become a sentence copied for the assistant.
@@ -26,15 +26,15 @@ const local = {
 /* ================================================================ vocabulary */
 
 const ROOT_ROLES = {
-  inputs: "sources", "输入": "sources",
-  development: "project", "项目开发": "project",
-  bible: "bible", "设定集": "bible",
-  episodes: "episodes", "剧集": "episodes",
+  inputs: "sources", "Đầu vào": "sources",
+  development: "project", "Phát triển dự án": "project",
+  bible: "bible", "Hồ sơ thiết kế": "bible",
+  episodes: "episodes", "Tập phim": "episodes",
 };
 
 const HIDDEN_ROOTS = new Set([
-  ".short-drama", "creator-decisions", "创作者决策", "reviews", "审查",
-  "delivery", "交付", "transactions", "事务",
+  ".short-drama", "creator-decisions", "Quyết định sáng tác", "reviews", "Thẩm định",
+  "delivery", "Bàn giao", "transactions", "Giao dịch",
 ]);
 
 const HIDDEN_FILES = new Set([
@@ -46,17 +46,17 @@ const HIDDEN_FILES = new Set([
 const SECTION_ORDER = ["story", "project", "sources", "analysis", "cast", "visual", "storyboard", "prompts", "production", "review", "other"];
 
 const CONTENT_META = {
-  sources: { label: "原始资料" },
-  analysis: { label: "原著分析" },
-  project: { label: "项目设定" },
-  cast: { label: "人物场景" },
-  story: { label: "故事与剧本" },
-  prompts: { label: "生成文案" },
-  visual: { label: "画面设计" },
-  storyboard: { label: "分镜画面" },
-  production: { label: "制作成果" },
-  review: { label: "审查意见" },
-  other: { label: "其他内容" },
+  sources: { label: "Tư liệu nguồn" },
+  analysis: { label: "Phân tích nguyên tác" },
+  project: { label: "Thiết lập dự án" },
+  cast: { label: "Nhân vật và bối cảnh" },
+  story: { label: "Câu chuyện và kịch bản" },
+  prompts: { label: "Prompt tạo nội dung" },
+  visual: { label: "Thiết kế hình ảnh" },
+  storyboard: { label: "Khung hình phân cảnh" },
+  production: { label: "Kết quả sản xuất" },
+  review: { label: "Nhận xét thẩm định" },
+  other: { label: "Nội dung khác" },
 };
 
 // Which stage owns a file travels with /api/status. Path rules stay in charge;
@@ -80,32 +80,32 @@ const EPISODE_ID = /^EP(?:[0-9]{3}|[1-9][0-9]{3,})$/;
 
 // The eight things an episode can have, in the order the work runs.
 const STAGES = [
-  { key: "script", label: "剧本", doc: "剧本.md", name: "剧本" },
-  { key: "settings", label: "设定", doc: "视觉设定.md", name: "视觉设定" },
-  { key: "board", label: "分镜", doc: "分镜.md", name: "分镜" },
-  { key: "imgp", label: "图片词", doc: "图片提示词.md", name: "图片提示词" },
-  { key: "vidp", label: "视频词", doc: "视频提示词.md", name: "视频提示词" },
-  { key: "cut", label: "剪辑", doc: "剪辑单.md", name: "剪辑单" },
-  { key: "film", label: "成片", doc: "", name: "成片" },
-  { key: "review", label: "审查", doc: "", name: "审查意见" },
+  { key: "script", label: "Kịch bản", doc: "Kịch bản.md", name: "Kịch bản" },
+  { key: "settings", label: "Thiết kế", doc: "Thiết kế hình ảnh.md", name: "Thiết kế hình ảnh" },
+  { key: "board", label: "Phân cảnh", doc: "Phân cảnh.md", name: "Phân cảnh" },
+  { key: "imgp", label: "Prompt ảnh", doc: "Prompt ảnh.md", name: "Prompt ảnh" },
+  { key: "vidp", label: "Prompt video", doc: "Prompt video.md", name: "Prompt video" },
+  { key: "cut", label: "Dựng phim", doc: "Danh sách dựng.md", name: "Danh sách dựng" },
+  { key: "film", label: "Phim hoàn chỉnh", doc: "", name: "Phim hoàn chỉnh" },
+  { key: "review", label: "Thẩm định", doc: "", name: "Nhận xét thẩm định" },
 ];
 const DOCUMENT_STAGES = STAGES.slice(0, 5);
 
 // The episode workspace's views, in the stage bar's order.
 const VIEWS = [
-  { key: "", label: "概况" }, { key: "script", label: "剧本" }, { key: "settings", label: "设定" },
-  { key: "board", label: "分镜" }, { key: "prompts", label: "提示词" }, { key: "film", label: "成片" },
-  { key: "review", label: "审查" },
+  { key: "", label: "Tổng quan" }, { key: "script", label: "Kịch bản" }, { key: "settings", label: "Thiết kế" },
+  { key: "board", label: "Phân cảnh" }, { key: "prompts", label: "Prompt" }, { key: "film", label: "Phim hoàn chỉnh" },
+  { key: "review", label: "Thẩm định" },
 ];
-const VIEW_DOCS = { script: "剧本.md", settings: "视觉设定.md", board: "分镜.md", film: "剪辑单.md", review: "review" };
+const VIEW_DOCS = { script: "Kịch bản.md", settings: "Thiết kế hình ảnh.md", board: "Phân cảnh.md", film: "Danh sách dựng.md", review: "review" };
 
-// Ordered far to close. 中近景 is its own rung; the rhythm profile's 近景类
-// is 近景、特写、大特写、细节 (the server marks each shot's `close`).
-const SCALE_RUNG = { "远景": 1, "全景": 1, "中景": 2, "中近景": 3, "近景": 4, "特写": 5, "细节": 5, "大特写": 6 };
+// Ordered far to close. Trung cận is its own rung; the rhythm profile's Nhóm cận cảnh
+// is Cận cảnh, đặc tả, đại đặc tả và chi tiết (the server marks each shot's `close`).
+const SCALE_RUNG = { "Viễn cảnh": 1, "Toàn cảnh": 1, "Trung cảnh": 2, "Trung cận": 3, "Cận cảnh": 4, "Cận đặc tả": 5, "Chi tiết": 5, "Đặc tả": 6 };
 
-const SEVERITY_LABEL = { must: "必须改", should: "建议改", could: "可以更好" };
+const SEVERITY_LABEL = { must: "Bắt buộc sửa", should: "Nên sửa", could: "Có thể cải thiện" };
 
-const COPYABLE_PROMPT_HEADINGS = new Set(["可复制提示词", "首帧提示词", "尾帧提示词"]);
+const COPYABLE_PROMPT_HEADINGS = new Set(["Prompt có thể sao chép", "Prompt khung đầu", "Prompt khung cuối"]);
 const IMAGE_SUFFIXES = new Set(["png", "jpg", "jpeg", "webp", "gif"]);
 const VIDEO_SUFFIXES = new Set(["mp4", "webm", "mov"]);
 const AUDIO_SUFFIXES = new Set(["wav", "mp3", "m4a", "aac", "flac", "opus"]);
@@ -119,7 +119,7 @@ const INTERNAL_INLINE_VALUE_PATTERNS = [
   /\b[a-f0-9]{20,128}\b/gi,
   /\bshort-drama-[a-z0-9-]+\b/gi,
   /\b(?:[a-z][a-z0-9+.-]*:\/\/|file:)[^\s，。；、）》\]]*/gi,
-  /(?:\.short-drama|剧集|设定集|项目开发|输入|创作者决策|审查|交付|事务|episodes|bible|development|inputs|creator-decisions|reviews|delivery|transactions)[\\/][^\s，。；、）》\]]*/gi,
+  /(?:\.short-drama|Tập phim|Hồ sơ thiết kế|Phát triển dự án|Đầu vào|Quyết định sáng tác|Thẩm định|Bàn giao|Giao dịch|episodes|bible|development|inputs|creator-decisions|reviews|delivery|transactions)[\\/][^\s，。；、）》\]]*/gi,
   /(?:^|[\s(（])(?:[/\\~]|\.\.?[/\\]|[a-z]:[/\\])[^\s，。；、）》\]]*/gi,
 ];
 const INTERNAL_WHOLE_VALUE_PATTERNS = [
@@ -139,44 +139,44 @@ const INTERNAL_EXACT_KEYS = new Set([
 ]);
 
 const FILE_LABELS = {
-  "readme.md": "项目说明", "creative-brief.md": "创作简报", "story-engine.md": "核心设定",
-  "director-brief.md": "导演阐述", "adaptation-map.jsonl": "改编要点", "series-arc.json": "全剧走向",
-  "episode-map.jsonl": "分集安排", "characters.jsonl": "人物设定", "looks.jsonl": "造型设定",
-  "locations.jsonl": "场景设定", "location-views.jsonl": "场景视角", "props.jsonl": "关键道具",
-  "prop-states.jsonl": "道具变化", "episode-card.json": "本集提要", "beats.jsonl": "剧情节拍",
-  "screenplay.md": "剧本", "剧本.md": "剧本", "视觉设定.md": "视觉设定", "分镜.md": "分镜",
-  "图片提示词.md": "图片提示词", "视频提示词.md": "视频提示词", "剪辑单.md": "剪辑单",
-  "screenplay-index.jsonl": "场次索引", "voice-record-sheet.jsonl": "配音稿",
-  "occurrences.jsonl": "出场安排", "decisions.jsonl": "画面选择", "continuity.jsonl": "连续性",
-  "image-prompt-specs.jsonl": "图片生成方案", "image-prompts.md": "图片生成文案",
-  "shots.jsonl": "镜头表", "keyframes.jsonl": "关键帧", "keyframe-prompts.md": "关键帧生成文案",
-  "motion-specs.jsonl": "镜头运动", "video-prompts.md": "视频生成文案",
+  "readme.md": "Giới thiệu dự án", "creative-brief.md": "Đề bài sáng tác", "đề cương sáng tác.md": "Đề bài sáng tác", "story-engine.md": "Thiết lập cốt lõi", "cấu trúc truyện.md": "Thiết lập cốt lõi",
+  "director-brief.md": "Ý đồ đạo diễn", "adaptation-map.jsonl": "Điểm chính khi chuyển thể", "bản đồ chuyển thể.jsonl": "Điểm chính khi chuyển thể", "series-arc.json": "Mạch truyện toàn phim",
+  "episode-map.jsonl": "Kế hoạch từng tập", "dàn ý từng tập.jsonl": "Kế hoạch từng tập", "characters.jsonl": "Hồ sơ nhân vật", "looks.jsonl": "Tạo hình",
+  "locations.jsonl": "Hồ sơ bối cảnh", "location-views.jsonl": "Góc nhìn bối cảnh", "props.jsonl": "Đạo cụ chính",
+  "prop-states.jsonl": "Diễn biến đạo cụ", "episode-card.json": "Tóm tắt tập", "beats.jsonl": "Nhịp truyện",
+  "screenplay.md": "Kịch bản", "Kịch bản.md": "Kịch bản", "Thiết kế hình ảnh.md": "Thiết kế hình ảnh", "Phân cảnh.md": "Phân cảnh",
+  "Prompt ảnh.md": "Prompt ảnh", "Prompt video.md": "Prompt video", "Danh sách dựng.md": "Danh sách dựng",
+  "screenplay-index.jsonl": "Mục lục cảnh", "voice-record-sheet.jsonl": "Lời lồng tiếng",
+  "occurrences.jsonl": "Lịch xuất hiện", "decisions.jsonl": "Phương án hình ảnh", "continuity.jsonl": "Tính liên tục",
+  "image-prompt-specs.jsonl": "Kế hoạch tạo ảnh", "image-prompts.md": "Prompt tạo ảnh",
+  "shots.jsonl": "Danh sách cú máy", "keyframes.jsonl": "Khung hình chính", "keyframe-prompts.md": "Prompt khung hình chính",
+  "motion-specs.jsonl": "Chuyển động máy", "video-prompts.md": "Prompt tạo video",
 };
 
 // The server speaks a fixed English protocol; each known message becomes a
 // sentence that also says what to do next.
 const FAILURE_COPY = {
-  "file changed since it was opened": "这份内容在别处已经更新，请重新打开后再修改。",
-  "text file cannot be opened safely": "这份内容暂时无法打开，请刷新后重试。",
-  "text file cannot be replaced safely": "这份内容暂时无法保存，请刷新后重试。",
-  "file is locked or not writable": "这份文件被其他程序占用或不可写；关掉正在用它的程序，或检查文件权限。",
-  "file is protected and read-only": "这份文件受保护，只能阅读。",
-  "media file cannot be opened safely": "这段画面暂时无法打开，请刷新后重试。",
-  "file type is not editable text": "这种内容不能在创作台里直接修改。",
-  "content exceeds file limit": "内容太长，无法保存。",
-  "file exceeds preview limit": "内容太长，无法在这里展示。",
-  "media exceeds preview limit": "这段画面太大，无法在这里预览。",
-  "path is not a file": "找不到这份内容，可能已被移动。",
-  "media path is not a file": "找不到这段画面，可能已被移动。",
-  "project not found": "找不到这个项目。",
-  "episode not found": "找不到这一集，可能已被移动或改名。",
-  "unknown episode": "集号写法不对，应当像 EP001 这样。",
-  "search query is too long": "搜索词太长，请缩短一些。",
-  "project path changed during the save": "项目位置在保存过程中发生变化，请重新打开。",
-  "unsupported preview media": "这种画面格式无法在这里预览。",
-  "request body is too large": "内容太长，无法提交。",
-  "internal dashboard error": "创作台遇到问题，请刷新后重试。",
-  "invalid dashboard response": "创作台收到无效数据，请刷新后重试。",
+  "file changed since it was opened": "Tệp đã được sửa ở nơi khác. Hãy mở lại trước khi chỉnh sửa.",
+  "text file cannot be opened safely": "Chưa thể mở tệp. Hãy tải lại trang và thử lại.",
+  "text file cannot be replaced safely": "Chưa thể lưu tệp. Hãy tải lại trang và thử lại.",
+  "file is locked or not writable": "Tệp đang được chương trình khác sử dụng hoặc bạn thiếu quyền ghi. Hãy đóng chương trình đó hoặc kiểm tra quyền truy cập.",
+  "file is protected and read-only": "Tệp được bảo vệ và chỉ cho phép đọc.",
+  "media file cannot be opened safely": "Chưa thể mở tư liệu này. Hãy tải lại trang và thử lại.",
+  "file type is not editable text": "Loại tệp này không hỗ trợ chỉnh sửa trực tiếp.",
+  "content exceeds file limit": "Nội dung quá dài để lưu.",
+  "file exceeds preview limit": "Nội dung quá dài để hiển thị ở đây.",
+  "media exceeds preview limit": "Tệp quá lớn để xem trước.",
+  "path is not a file": "Không tìm thấy tệp. Có thể tệp đã được di chuyển.",
+  "media path is not a file": "Không tìm thấy tư liệu. Có thể tệp đã được di chuyển.",
+  "project not found": "Không tìm thấy dự án.",
+  "episode not found": "Không tìm thấy tập phim. Có thể tập đã được di chuyển hoặc đổi tên.",
+  "unknown episode": "Mã tập phải có dạng EP001.",
+  "search query is too long": "Từ khóa quá dài. Hãy nhập cụm từ ngắn hơn.",
+  "project path changed during the save": "Thư mục dự án đã thay đổi trong khi lưu. Hãy mở lại dự án.",
+  "unsupported preview media": "Định dạng này không hỗ trợ xem trước.",
+  "request body is too large": "Nội dung quá dài để gửi.",
+  "internal dashboard error": "Bàn làm phim gặp lỗi. Hãy tải lại trang và thử lại.",
+  "invalid dashboard response": "Dữ liệu trả về không hợp lệ. Hãy tải lại trang và thử lại.",
 };
 
 /* ================================================================ pure helpers */
@@ -186,7 +186,7 @@ function friendlyFailure(message) {
 }
 
 function creatorTitle(title) {
-  return typeof title === "string" && title.trim() ? title.trim() : "未命名短剧";
+  return typeof title === "string" && title.trim() ? title.trim() : "Phim ngắn chưa có tên";
 }
 
 function pathSegments(path) {
@@ -202,12 +202,13 @@ function creatorSection(path, ownership = null) {
   const parts = pathSegments(path);
   const first = parts[0] || "";
   const lowerFirst = first.toLowerCase();
-  const filename = (parts.at(-1) || "").toLowerCase();
-  if (["reviews", "审查"].includes(lowerFirst) && filename.endsWith("-审查.md")) return "review";
+  const filename = parts.at(-1) || "";
+  const lowerName = filename.toLowerCase();
+  if (["reviews", "thẩm định"].includes(lowerFirst) && lowerName.endsWith("-thẩm định.md")) return "review";
   if (!parts.length || HIDDEN_ROOTS.has(first) || HIDDEN_ROOTS.has(lowerFirst)) return null;
-  if (HIDDEN_FILES.has(filename)) return null;
+  if (HIDDEN_FILES.has(lowerName)) return null;
   if (parts.length === 1) {
-    if (filename === "readme.md") return "project";
+    if (lowerName === "readme.md") return "project";
     return ownerSection(path, ownership) || "other";
   }
   const root = ROOT_ROLES[first] || ROOT_ROLES[lowerFirst];
@@ -215,16 +216,16 @@ function creatorSection(path, ownership = null) {
   if (root === "sources" || root === "project") return root;
   if (root === "bible") return "cast";
   if (root !== "episodes") return ownerSection(path, ownership) || "other";
-  const area = (parts[2] || "").toLowerCase();
-  if (["production", "制作成果"].includes(area)) return "production";
-  if (filename === "视觉设定.md") return "cast";
-  if (filename === "分镜.md") return "storyboard";
-  if (["图片提示词.md", "视频提示词.md"].includes(filename)) return "prompts";
-  if (filename === "剧本.md") return "story";
-  if (filename === "剪辑单.md") return "production";
-  if (/prompts?\.(?:md|jsonl?)$/i.test(filename) || filename.includes("prompt")) return "prompts";
-  if (["assets", "资产"].includes(area)) return "visual";
-  if (["storyboard", "分镜"].includes(area)) return "storyboard";
+  const area = parts[2] || "";
+  if (["production", "Kết quả sản xuất"].includes(area)) return "production";
+  if (filename === "Thiết kế hình ảnh.md") return "cast";
+  if (filename === "Phân cảnh.md") return "storyboard";
+  if (["Prompt ảnh.md", "Prompt video.md"].includes(filename)) return "prompts";
+  if (filename === "Kịch bản.md") return "story";
+  if (filename === "Danh sách dựng.md") return "production";
+  if (/prompts?\.(?:md|jsonl?)$/i.test(filename) || lowerName.includes("prompt")) return "prompts";
+  if (["assets", "Tài sản"].includes(area)) return "visual";
+  if (["storyboard", "Phân cảnh"].includes(area)) return "storyboard";
   return "story";
 }
 
@@ -244,7 +245,7 @@ function creatorProjection(value) {
     const normalized = String(key)
       .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
       .toLowerCase()
-      .replace(/[^a-z0-9一-鿿]+/g, "_")
+      .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "_")
       .replace(/^_+|_+$/g, "");
     const keyParts = normalized.split("_").filter(Boolean);
     if (INTERNAL_EXACT_KEYS.has(normalized) || INTERNAL_KEY_PARTS.some((part) => keyParts.includes(part))) continue;
@@ -273,27 +274,27 @@ function hasTrackedArtifactState(axis) {
 
 function episodeSeriesStatus(rows) {
   const active = (Array.isArray(rows) ? rows : []).filter((row) => row && !row.legacy);
-  if (!active.length) return ["创作中", "neutral"];
+  if (!active.length) return ["Đang thực hiện", "neutral"];
   const steps = active.map((row) => ({ row, next: nextFor(row) }));
-  if (steps.some((item) => item.next.kind === "fix")) return ["需要修改", "danger"];
-  if (steps.every((item) => item.next.kind === "done")) return ["可以导出", "success"];
+  if (steps.some((item) => item.next.kind === "fix")) return ["Cần chỉnh sửa", "danger"];
+  if (steps.every((item) => item.next.kind === "done")) return ["Sẵn sàng xuất", "success"];
   if (
     steps.some((item) => item.row.has?.review && reviewNeedsAttention(item.row))
     || steps.every((item) => item.next.kind === "review")
-  ) return ["待你确认", "warning"];
-  return ["创作中", "neutral"];
+  ) return ["Chờ bạn xác nhận", "warning"];
+  return ["Đang thực hiện", "neutral"];
 }
 
 function creatorStatus(lifecycle, recovery = null, rows = null) {
   if (lifecycle && typeof lifecycle === "object") {
     const simple = lifecycle.artifact_state;
     if (hasTrackedArtifactState(simple)) {
-      if (valueIs(simple, "revise")) return ["需要修改", "danger"];
-      if (valueIs(simple, "update_needed")) return ["需要更新", "warning"];
-      if (valueIs(simple, "needs_confirmation")) return ["待你确认", "warning"];
-      if (axisOnly(simple, ["approved"])) return ["可以导出", "success"];
-      if (valueIs(simple, "accepted") || valueIs(simple, "approved")) return ["已采用", "success"];
-      return ["创作中", "neutral"];
+      if (valueIs(simple, "revise")) return ["Cần chỉnh sửa", "danger"];
+      if (valueIs(simple, "update_needed")) return ["Cần cập nhật", "warning"];
+      if (valueIs(simple, "needs_confirmation")) return ["Chờ bạn xác nhận", "warning"];
+      if (axisOnly(simple, ["approved"])) return ["Sẵn sàng xuất", "success"];
+      if (valueIs(simple, "accepted") || valueIs(simple, "approved")) return ["Đã chấp nhận", "success"];
+      return ["Đang thực hiện", "neutral"];
     }
     const hasLegacyAxes = [
       "build_state", "validation_state", "creator_acceptance", "independent_review", "delivery_gate",
@@ -304,24 +305,24 @@ function creatorStatus(lifecycle, recovery = null, rows = null) {
         valueIs(lifecycle.validation_state, "failed") || valueIs(lifecycle.validation_state, "fail") ||
         valueIs(lifecycle.creator_acceptance, "rejected") || valueIs(lifecycle.independent_review, "rejected") ||
         valueIs(lifecycle.independent_review, "reject") || valueIs(lifecycle.independent_review, "revise")
-      ) return ["需要修改", "danger"];
-      if (recovery?.needed) return ["需要更新", "warning"];
-      if (valueIs(lifecycle.build_state, "stale")) return ["需要更新", "warning"];
-      if (valueIs(lifecycle.creator_acceptance, "pending")) return ["待你确认", "warning"];
+      ) return ["Cần chỉnh sửa", "danger"];
+      if (recovery?.needed) return ["Cần cập nhật", "warning"];
+      if (valueIs(lifecycle.build_state, "stale")) return ["Cần cập nhật", "warning"];
+      if (valueIs(lifecycle.creator_acceptance, "pending")) return ["Chờ bạn xác nhận", "warning"];
       const accepted = axisOnly(lifecycle.creator_acceptance, ["accepted"]);
       const reviewed = axisOnly(lifecycle.independent_review, ["approve", "approve_with_notes", "pass"]);
       const ready = axisOnly(lifecycle.delivery_gate, ["ready", "delivered"]);
       const built = lifecycle.build_state === undefined || axisOnly(lifecycle.build_state, ["materialized"]);
       const valid = lifecycle.validation_state === undefined || axisOnly(lifecycle.validation_state, ["pass", "pass_with_warnings"]);
-      if (accepted && reviewed && ready && built && valid) return ["可以导出", "success"];
+      if (accepted && reviewed && ready && built && valid) return ["Sẵn sàng xuất", "success"];
       const unfinished =
         valueIs(lifecycle.build_state, "absent") || valueIs(lifecycle.build_state, "in_progress") ||
         valueIs(lifecycle.validation_state, "not_run") || valueIs(lifecycle.independent_review, "not_requested") ||
         valueIs(lifecycle.independent_review, "provisional") || valueIs(lifecycle.delivery_gate, "not_evaluated") ||
         valueIs(lifecycle.delivery_gate, "blocked");
-      if (accepted && unfinished) return ["已采用", "neutral"];
-      if (accepted) return ["已采用", "success"];
-      return ["创作中", "neutral"];
+      if (accepted && unfinished) return ["Đã chấp nhận", "neutral"];
+      if (accepted) return ["Đã chấp nhận", "success"];
+      return ["Đang thực hiện", "neutral"];
     }
   }
   return episodeSeriesStatus(rows);
@@ -350,8 +351,8 @@ function savedContentIsCurrent(submitted, current) {
 // IDs such as SHOT-EP001-001 are how the documents cite one another, so an
 // unmapped name is shown as written: same case, same hyphens.
 function fileLabel(path) {
-  const name = pathSegments(path).at(-1) || "内容";
-  return FILE_LABELS[name.toLowerCase()] || name.replace(/\.(md|jsonl?|txt)$/i, "");
+  const name = pathSegments(path).at(-1) || "Nội dung";
+  return FILE_LABELS[name] || FILE_LABELS[name.toLowerCase()] || name.replace(/\.(md|jsonl?|txt)$/i, "");
 }
 
 function episodeName(path) {
@@ -359,7 +360,7 @@ function episodeName(path) {
   const root = ROOT_ROLES[parts[0]] || ROOT_ROLES[(parts[0] || "").toLowerCase()];
   if (root === "episodes") return parts[1] || "";
   if (creatorSection(path) !== "review") return "";
-  const subject = /^(.+)-审查\.md$/i.exec(parts.at(-1))?.[1] || "";
+  const subject = /^(.+)-Thẩm định\.md$/i.exec(parts.at(-1))?.[1] || "";
   return EPISODE_ID.test(subject) ? subject : "";
 }
 
@@ -387,14 +388,14 @@ function parseRoute(hash) {
   return { page: "overview", ep: null, view: "", arg: null, q };
 }
 
-/** Where a structured view of a document lives, for 返回 from its editor. */
+/** Where a structured view of a document lives, for Quay lại from its editor. */
 function viewForPath(path) {
   const parts = pathSegments(path);
   const name = parts.at(-1) || "";
   const episode = episodeName(path);
   if (!episode) return "#/";
-  if (/-审查\.md$/.test(name)) return `#/${episode}/review`;
-  const view = { "剧本.md": "script", "视觉设定.md": "settings", "分镜.md": "board", "图片提示词.md": "prompts/image", "视频提示词.md": "prompts/video", "剪辑单.md": "film" }[name];
+  if (/-Thẩm định\.md$/.test(name)) return `#/${episode}/review`;
+  const view = { "Kịch bản.md": "script", "Thiết kế hình ảnh.md": "settings", "Phân cảnh.md": "board", "Prompt ảnh.md": "prompts/image", "Prompt video.md": "prompts/video", "Danh sách dựng.md": "film" }[name];
   return view ? `#/${episode}/${view}` : `#/${episode}`;
 }
 
@@ -414,22 +415,22 @@ function reviewNeedsAttention(row, review = null) {
 /** The next thing an episode needs, as a sentence to hand to the assistant. */
 function nextFor(row) {
   const id = row.id;
-  if (row.legacy) return { kind: "legacy", rank: 6, text: "旧版格式，按原文阅读", detail: "这一集没有五份创作文档，创作台只列出原文件", ask: "", href: `#/${id}` };
+  if (row.legacy) return { kind: "legacy", rank: 6, text: "Định dạng cũ, xem bản gốc", detail: "Tập này dùng định dạng cũ. Bạn có thể đọc các tệp gốc", ask: "", href: `#/${id}` };
   const must = row.must || [];
   if (must.length) {
-    const ids = must.map((item) => item.id).join("、");
+    const ids = must.map((item) => item.id).join(", ");
     return {
-      kind: "fix", rank: 0, text: `处理 ${must.length} 条必须改的审查意见`, detail: must[0].title,
-      ask: `请按 ${id} 的审查意见，先改必须改的 ${must.length} 条（${ids}）。`, href: `#/${id}/review`,
+      kind: "fix", rank: 0, text: `Xử lý ${must.length} nhận xét bắt buộc sửa`, detail: must[0].title,
+      ask: `Hãy sửa trước ${must.length} mục bắt buộc của ${id} (${ids}) theo nhận xét thẩm định.`, href: `#/${id}/review`,
     };
   }
   if (row.has.review && row.reviewTone === "bad") {
-    const redo = /重做/.test(row.reviewLabel || "");
+    const redo = /làm lại/i.test(row.reviewLabel || "");
     return {
       kind: "fix", rank: 0,
-      text: redo ? "按审查结论重做这一集" : "按审查意见修改这一集",
-      detail: row.reviewLabel || (redo ? "需要重做" : "需要修改"),
-      ask: redo ? `请按 ${id} 的审查结论重做这一集。` : `请按 ${id} 的审查意见修改这一集。`,
+      text: redo ? "Làm lại tập theo kết quả thẩm định" : "Chỉnh sửa tập theo nhận xét",
+      detail: row.reviewLabel || (redo ? "Cần làm lại" : "Cần chỉnh sửa"),
+      ask: redo ? `Hãy làm lại tập ${id} theo kết quả thẩm định.` : `Hãy chỉnh sửa tập ${id} theo nhận xét thẩm định.`,
       href: `#/${id}/review`,
     };
   }
@@ -438,24 +439,24 @@ function nextFor(row) {
   const missing = DOCUMENT_STAGES.find((stage) => !row.has[stage.key] && !(stage.key === "imgp" && skipImgp));
   if (missing) {
     return {
-      kind: started ? "write" : "start", rank: started ? 1 : 5, text: `写${missing.name}`,
-      ask: `请为 ${id} 写${missing.doc}。`, href: `#/${id}`,
+      kind: started ? "write" : "start", rank: started ? 1 : 5, text: `Viết ${missing.name.toLocaleLowerCase("vi")}`,
+      ask: `Hãy viết ${missing.doc} cho tập ${id}.`, href: `#/${id}`,
     };
   }
-  if (!row.has.cut) return { kind: "cut", rank: 2, text: "出片后写剪辑单", ask: `请为 ${id} 写剪辑单.md。`, href: `#/${id}/film` };
-  if (!row.has.film) return { kind: "render", rank: 3, text: "按剪辑单渲染成片", ask: `请按 ${id} 的剪辑单.md 渲染成片。`, href: `#/${id}/film` };
-  if (!row.has.review) return { kind: "review", rank: 4, text: "审查这一集", ask: `请审查 ${id}。`, href: `#/${id}` };
+  if (!row.has.cut) return { kind: "cut", rank: 2, text: "Lập danh sách dựng sau khi có tư liệu", ask: `Hãy viết Danh sách dựng.md cho tập ${id}.`, href: `#/${id}/film` };
+  if (!row.has.film) return { kind: "render", rank: 3, text: "Kết xuất phim theo danh sách dựng", ask: `Hãy kết xuất tập ${id} theo Danh sách dựng.md.`, href: `#/${id}/film` };
+  if (!row.has.review) return { kind: "review", rank: 4, text: "Thẩm định tập phim", ask: `Hãy thẩm định ${id}.`, href: `#/${id}` };
   if (!reviewPassed(row)) {
-    const provisional = /待补/.test(row.reviewLabel || "");
+    const provisional = /Cần bổ sung/i.test(row.reviewLabel || "");
     return {
       kind: "review", rank: 4,
-      text: provisional ? "补齐材料后复核审查" : "确认审查结论",
-      detail: row.reviewLabel || "审查结论待确认",
-      ask: provisional ? `请补齐 ${id} 待核对的材料后重新审查。` : `请核对 ${id} 的审查结论。`,
+      text: provisional ? "Bổ sung tư liệu rồi thẩm định lại" : "Xác nhận kết quả thẩm định",
+      detail: row.reviewLabel || "Kết quả thẩm định đang chờ xác nhận",
+      ask: provisional ? `Hãy bổ sung tư liệu cần đối chiếu cho ${id} rồi thẩm định lại.` : `Hãy kiểm tra kết quả thẩm định của ${id}.`,
       href: `#/${id}/review`,
     };
   }
-  return { kind: "done", rank: 8, text: "可以导出", ask: `请导出 ${id} 的完整制作资料。`, href: `#/${id}` };
+  return { kind: "done", rank: 8, text: "Sẵn sàng xuất", ask: `Hãy xuất trọn bộ tư liệu sản xuất của tập ${id}.`, href: `#/${id}` };
 }
 
 /** Up to three next steps across the series: must-fix, then the first missing document, then editing. */
@@ -471,16 +472,16 @@ function seriesTodos(rows, limit = 3) {
 function rhythmChecks(metrics, profile, target) {
   const checks = [];
   if (target != null && metrics?.shots) {
-    checks.push({ key: "seconds", label: "全集时长", value: metrics.seconds, unit: " 秒", rule: "目标", goal: target, ok: null });
+    checks.push({ key: "seconds", label: "Thời lượng tập", value: metrics.seconds, unit: " giây", rule: "Mục tiêu", goal: target, ok: null });
   }
   if (profile?.target_avg_shot_seconds != null && metrics?.avg != null) {
-    checks.push({ key: "avg", label: "平均镜长", value: metrics.avg, unit: " 秒", rule: "目标", goal: profile.target_avg_shot_seconds, ok: null });
+    checks.push({ key: "avg", label: "Thời lượng trung bình mỗi cú máy", value: metrics.avg, unit: " giây", rule: "Mục tiêu", goal: profile.target_avg_shot_seconds, ok: null });
   }
   if (profile?.close_shot_share_min != null && metrics?.close != null) {
-    checks.push({ key: "close", label: "近景类占比", value: metrics.close, share: true, rule: "不少于", goal: profile.close_shot_share_min, ok: metrics.close >= profile.close_shot_share_min });
+    checks.push({ key: "close", label: "Tỷ lệ cận cảnh", value: metrics.close, share: true, rule: "tối thiểu", goal: profile.close_shot_share_min, ok: metrics.close >= profile.close_shot_share_min });
   }
   if (profile?.vo_share_max != null && metrics?.vo != null) {
-    checks.push({ key: "vo", label: "旁白占台词", value: metrics.vo, share: true, rule: "不超过", goal: profile.vo_share_max, ok: metrics.vo <= profile.vo_share_max });
+    checks.push({ key: "vo", label: "Tỷ lệ lời dẫn", value: metrics.vo, share: true, rule: "tối đa", goal: profile.vo_share_max, ok: metrics.vo <= profile.vo_share_max });
   }
   return checks;
 }
@@ -488,16 +489,16 @@ function rhythmChecks(metrics, profile, target) {
 function rhythmProfileRows(profile) {
   if (!profile) return [];
   const rows = [];
-  if (profile.form != null && profile.form !== "") rows.push(["制作形态", String(profile.form)]);
-  if (profile.first_hook_seconds != null) rows.push(["第一个钩子最迟", `${num(profile.first_hook_seconds)} 秒`]);
-  if (profile.target_avg_shot_seconds != null) rows.push(["目标平均镜长", `${num(profile.target_avg_shot_seconds)} 秒`]);
-  if (profile.close_shot_share_min != null) rows.push(["近景类镜头不少于", pct(profile.close_shot_share_min)]);
-  if (profile.vo_share_max != null) rows.push(["旁白占台词不超过", pct(profile.vo_share_max)]);
-  if (profile.beat_interval_seconds_max != null) rows.push(["情绪触点最长间隔", `${num(profile.beat_interval_seconds_max)} 秒`]);
-  if (profile.opposed_reversals_per_episode_min != null) rows.push(["每集至少反转", `${profile.opposed_reversals_per_episode_min} 次`]);
-  if (profile.end_on_peak != null) rows.push(["集尾停在峰值", profile.end_on_peak ? "是" : "否"]);
-  if (profile.reprise_previous_last_beat != null) rows.push(["承接上集尾钩", profile.reprise_previous_last_beat ? "是" : "否"]);
-  if (profile.first_major_payoff_by_episode != null) rows.push(["第一个大爽点不晚于", `第 ${profile.first_major_payoff_by_episode} 集`]);
+  if (profile.form != null && profile.form !== "") rows.push(["Hình thức sản xuất", String(profile.form)]);
+  if (profile.first_hook_seconds != null) rows.push(["Mốc muộn nhất cho điểm thu hút đầu tiên", `${num(profile.first_hook_seconds)} giây`]);
+  if (profile.target_avg_shot_seconds != null) rows.push(["Thời lượng trung bình mục tiêu", `${num(profile.target_avg_shot_seconds)} giây`]);
+  if (profile.close_shot_share_min != null) rows.push(["Tỷ lệ cận cảnh tối thiểu", pct(profile.close_shot_share_min)]);
+  if (profile.vo_share_max != null) rows.push(["Tỷ lệ lời dẫn tối đa", pct(profile.vo_share_max)]);
+  if (profile.beat_interval_seconds_max != null) rows.push(["Khoảng cách tối đa giữa hai nhịp cảm xúc", `${num(profile.beat_interval_seconds_max)} giây`]);
+  if (profile.opposed_reversals_per_episode_min != null) rows.push(["Số lần đảo chiều tối thiểu mỗi tập", `${profile.opposed_reversals_per_episode_min} lần`]);
+  if (profile.end_on_peak != null) rows.push(["Kết tập ở cao trào", profile.end_on_peak ? "Có" : "Không"]);
+  if (profile.reprise_previous_last_beat != null) rows.push(["Nối tiếp nút thắt cuối tập trước", profile.reprise_previous_last_beat ? "Có" : "Không"]);
+  if (profile.first_major_payoff_by_episode != null) rows.push(["Mốc muộn nhất cho cao trào đầu tiên", `Tập ${profile.first_major_payoff_by_episode}`]);
   return rows;
 }
 
@@ -546,7 +547,7 @@ function appendInlineText(node, text) {
 // removed, lines joined by newlines -- not the rendering.
 function copyablePrompt(block) {
   const wrapper = element("div", "copy-block");
-  const control = button("复制", "copy-button", () => copyPrompt(control, block));
+  const control = button("Sao chép", "copy-button", () => copyPrompt(control, block));
   control.type = "button";
   control.dataset.copyText = "";
   wrapper.append(block, control);
@@ -574,16 +575,16 @@ async function copyPrompt(control, block) {
   const copied = await writeClipboard(control.dataset.copyText);
   control.focus({ preventScroll: true });
   if (copied) {
-    control.textContent = "已复制";
+    control.textContent = "Đã sao chép";
     control.dataset.state = "copied";
-    setTimeout(() => { control.textContent = "复制"; delete control.dataset.state; }, 1600);
+    setTimeout(() => { control.textContent = "Sao chép"; delete control.dataset.state; }, 1600);
     return;
   }
   const range = document.createRange();
   range.selectNodeContents(block);
   getSelection().removeAllRanges();
   getSelection().addRange(range);
-  toast("无法直接写入剪贴板，已选中这段提示词，请按 ⌘/Ctrl + C 复制。");
+  toast("Đã chọn prompt. Nhấn ⌘/Ctrl + C để sao chép.");
 }
 
 function renderMarkdown(content) {
@@ -725,19 +726,19 @@ function readJsonLines(content) {
 
 function friendlyKey(key) {
   const labels = {
-    id: "编号", name: "名称", title: "标题", description: "说明", summary: "概要",
-    character: "人物", character_id: "人物编号", location: "场景", location_id: "场景编号",
-    dialogue: "台词", action: "动作", prompt: "生成文案", role: "作用", type: "类型",
-    episode_id: "剧集", scene_id: "场次", shot_id: "镜头", beat_id: "剧情节拍",
-    objective: "目标", conflict: "冲突", turn: "转折", emotion: "情绪", relationship: "关系",
-    costume: "服装", prop: "道具", props: "道具", lighting: "光线", camera: "摄影",
-    composition: "构图", duration: "时长", start_boundary: "开始画面", end_boundary: "结束画面",
-    boundary_role: "画面位置", continuity_state: "连续性", notes: "备注", value: "内容",
+    id: "Mã số", name: "Tên", title: "Tiêu đề", description: "Ghi chú", summary: "Tóm tắt",
+    character: "Nhân vật", character_id: "Mã nhân vật", location: "Không gian cảnh", location_id: "Mã bối cảnh",
+    dialogue: "Lời thoại", action: "Hành động", prompt: "Prompt tạo nội dung", role: "Vai trò", type: "Loại",
+    episode_id: "Tập phim", scene_id: "Cảnh", shot_id: "Cú máy", beat_id: "Nhịp truyện",
+    objective: "Mục tiêu", conflict: "Xung đột", turn: "Bước ngoặt", emotion: "Cảm xúc", relationship: "Quan hệ",
+    costume: "Trang phục", prop: "Đạo cụ", props: "Đạo cụ", lighting: "Ánh sáng", camera: "Quay phim",
+    composition: "Bố cục", duration: "Thời lượng", start_boundary: "Khung đầu", end_boundary: "Khung cuối",
+    boundary_role: "Vị trí trong khung", continuity_state: "Tính liên tục", notes: "Ghi chú thêm", value: "Nội dung",
   };
   const normalized = String(key).toLowerCase().replace(/-/g, "_");
   if (labels[normalized]) return labels[normalized];
-  if (/[一-鿿]/.test(String(key))) return String(key).replace(/[_-]/g, " ");
-  return String(key).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim() || "补充信息";
+  if (/[\u4e00-\u9fff]/.test(String(key))) return String(key).replace(/[_-]/g, " ");
+  return String(key).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim() || "Thông tin bổ sung";
 }
 
 function appendStructuredValue(node, value) {
@@ -767,17 +768,17 @@ function structuredCard(value, index) {
   const card = element("article", "structured-card");
   const projected = creatorProjection(value);
   if (projected === undefined || projected === null || typeof projected !== "object") {
-    card.append(element("p", "", projected === undefined ? "暂无可展示内容" : String(projected)));
+    card.append(element("p", "", projected === undefined ? "Chưa có nội dung để hiển thị" : String(projected)));
     return card;
   }
-  if (index !== null) card.append(element("span", "record-number", `第 ${index + 1} 项`));
+  if (index !== null) card.append(element("span", "record-number", `Mục ${index + 1}`));
   const list = element("dl");
   for (const [key, raw] of Object.entries(projected)) {
     const detail = element("dd");
     appendStructuredValue(detail, raw);
     list.append(element("dt", "", friendlyKey(key)), detail);
   }
-  if (!list.childNodes.length) list.append(element("dt", "", "内容"), element("dd", "", "暂无可展示内容"));
+  if (!list.childNodes.length) list.append(element("dt", "", "Nội dung"), element("dd", "", "Chưa có nội dung để hiển thị"));
   card.append(list);
   return card;
 }
@@ -791,11 +792,11 @@ function renderDocument(path, content) {
       readJsonLines(content)
         .filter((row) => !(row.record && typeof row.record === "object" && row.record.record_type === "sources"))
         .forEach((row, index) => host.append(row.error
-          ? element("p", "preview-warning", `第 ${row.line} 项内容还不完整，暂时无法展示。`)
+          ? element("p", "preview-warning", `Mục ${row.line} chưa đủ dữ liệu để hiển thị.`)
           : structuredCard(row.record, index)));
     } else host.append(element("pre", "", content));
   } catch (_error) {
-    host.replaceChildren(element("p", "preview-warning", "这份内容还不完整，暂时无法展示。"));
+    host.replaceChildren(element("p", "preview-warning", "Nội dung chưa đủ để hiển thị."));
   }
   return host;
 }
@@ -874,7 +875,7 @@ async function establishSession() {
   const response = await fetch("/api/session", { method: "POST", headers: { "X-Short-Drama-Token": token } });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-  if (typeof data.apiBase !== "string" || !data.apiBase.startsWith("/_short_drama/")) throw new Error("本机会话响应无效");
+  if (typeof data.apiBase !== "string" || !data.apiBase.startsWith("/_short_drama/")) throw new Error("Phản hồi từ phiên cục bộ không hợp lệ");
   S.apiBase = data.apiBase;
   try { sessionStorage.setItem(storageKey, S.apiBase); } catch (_error) { /* private window */ }
   history.replaceState(null, "", `${location.pathname}${location.search}#/`);
@@ -962,21 +963,21 @@ function renderTop(route) {
   const index = row ? rows.indexOf(row) : -1;
   const title = creatorTitle(S.series?.title);
   const project = S.projects.length > 1
-    ? `<select id="projectSelect" aria-label="选择短剧项目">${S.projects.map((item) => `<option value="${esc(item.id)}" ${item.id === S.project ? "selected" : ""}>《${esc(creatorTitle(item.title))}》</option>`).join("")}</select>`
-    : `<span class="t">《${esc(title)}》</span>`;
+    ? `<select id="projectSelect" aria-label="Chọn dự án phim">${S.projects.map((item) => `<option value="${esc(item.id)}" ${item.id === S.project ? "selected" : ""}>“${esc(creatorTitle(item.title))}”</option>`).join("")}</select>`
+    : `<span class="t">“${esc(title)}”</span>`;
   const viewKey = route.page === "episode" ? route.view : "";
   $("#topbar").innerHTML = `
-    <a class="zs-mark" href="#/" aria-label="回到全剧">场</a>
-    <nav class="crumbs" aria-label="位置">
-      ${S.projects.length > 1 ? `<span class="crumb proj">${project}</span>` : `<a class="crumb proj" href="#/">${project}${row ? "" : '<span class="s">全剧</span>'}</a>`}
+    <a class="zs-mark" href="#/" aria-label="Về tổng quan toàn phim">DS</a>
+    <nav class="crumbs" aria-label="Vị trí">
+      ${S.projects.length > 1 ? `<span class="crumb proj">${project}</span>` : `<a class="crumb proj" href="#/">${project}${row ? "" : '<span class="s">Toàn phim</span>'}</a>`}
       ${row ? `<span class="crumb-sep hide-s">/</span>
-        <button class="crumb" id="epMenuBtn" type="button" aria-haspopup="true"><span class="t mono">${esc(row.id)}</span><span class="s">${esc(row.title || "未命名")}</span>${icon("down")}</button>
-        <button class="step-btn" type="button" data-go="#/${esc(rows[index - 1]?.id || "")}/${esc(viewKey)}" ${index > 0 ? "" : "disabled"} aria-label="上一集">${icon("left")}</button>
-        <button class="step-btn" type="button" data-go="#/${esc(rows[index + 1]?.id || "")}/${esc(viewKey)}" ${index >= 0 && index < rows.length - 1 ? "" : "disabled"} aria-label="下一集">${icon("right")}</button>` : ""}
+        <button class="crumb" id="epMenuBtn" type="button" aria-haspopup="true"><span class="t mono">${esc(row.id)}</span><span class="s">${esc(row.title || "Chưa đặt tên")}</span>${icon("down")}</button>
+        <button class="step-btn" type="button" data-go="#/${esc(rows[index - 1]?.id || "")}/${esc(viewKey)}" ${index > 0 ? "" : "disabled"} aria-label="Tập trước">${icon("left")}</button>
+        <button class="step-btn" type="button" data-go="#/${esc(rows[index + 1]?.id || "")}/${esc(viewKey)}" ${index >= 0 && index < rows.length - 1 ? "" : "disabled"} aria-label="Tập sau">${icon("right")}</button>` : ""}
     </nav>
     <span class="spacer"></span>
-    <button class="search-trigger" type="button" data-act="search" aria-label="搜索">${icon("search")}<span>搜索台词、镜头、设定…</span><kbd>⌘K</kbd></button>
-    <button class="icon-btn theme-btn" type="button" data-act="theme" aria-label="${isDark() ? "切换到浅色" : "切换到深色"}">${icon(isDark() ? "sun" : "moon")}</button>`;
+    <button class="search-trigger" type="button" data-act="search" aria-label="Tìm kiếm">${icon("search")}<span>Tìm lời thoại, cú máy, thiết kế…</span><kbd>⌘K</kbd></button>
+    <button class="icon-btn theme-btn" type="button" data-act="theme" aria-label="${isDark() ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}">${icon(isDark() ? "sun" : "moon")}</button>`;
   const bar = $("#stagebar");
   bar.hidden = !(route.page === "episode" && row) || Boolean(row?.legacy);
   if (bar.hidden) { bar.innerHTML = ""; return; }
@@ -1004,12 +1005,12 @@ function stageMeta(row, E) {
   const prompts = E ? (E.imagePrompts?.length || 0) + (E.videoPrompts?.length || 0) + (E.musicPrompts?.length || 0) : null;
   return {
     "": "",
-    script: row.has.script ? (E?.script ? `${E.script.scenes.length} 场` : "已写") : "未写",
-    settings: row.has.settings ? (E?.settings ? `${E.settings.items.length} 项` : "已写") : "未写",
-    board: row.has.board ? `${row.shots || "—"} 镜` : "未写",
-    prompts: row.has.imgp || row.has.vidp ? (prompts != null ? `${prompts} 条` : "已写") : "未写",
-    film: row.has.film ? fmt(row.cutSeconds || row.seconds) : row.has.cut ? "未渲染" : "未剪",
-    review: row.has.review ? (findings ? `${findings} 条` : "已审") : "无",
+    script: row.has.script ? (E?.script ? `${E.script.scenes.length} cảnh` : "Đã viết") : "Chưa viết",
+    settings: row.has.settings ? (E?.settings ? `${E.settings.items.length} mục` : "Đã viết") : "Chưa viết",
+    board: row.has.board ? `${row.shots || "—"} cú máy` : "Chưa viết",
+    prompts: row.has.imgp || row.has.vidp ? (prompts != null ? `${prompts} mục` : "Đã viết") : "Chưa viết",
+    film: row.has.film ? fmt(row.cutSeconds || row.seconds) : row.has.cut ? "Chưa kết xuất" : "Chưa dựng",
+    review: row.has.review ? (findings ? `${findings} mục` : "Đã thẩm định") : "Không",
   };
 }
 
@@ -1019,7 +1020,7 @@ function episodeMenu(anchor) {
   const menu = document.createElement("div");
   menu.className = "menu";
   menu.id = "epMenu";
-  menu.innerHTML = (S.series?.episodes || []).map((row) => `<a href="#/${esc(row.id)}/${esc(route.view)}" ${row.id === route.ep ? 'aria-current="true"' : ""}><span class="menu-id">${esc(row.id)}</span><span class="menu-t">${esc(row.title || "未开始")}</span>${pips(row)}</a>`).join("");
+  menu.innerHTML = (S.series?.episodes || []).map((row) => `<a href="#/${esc(row.id)}/${esc(route.view)}" ${row.id === route.ep ? 'aria-current="true"' : ""}><span class="menu-id">${esc(row.id)}</span><span class="menu-t">${esc(row.title || "Chưa bắt đầu")}</span>${pips(row)}</a>`).join("");
   const box = anchor.getBoundingClientRect();
   menu.dataset.css = `left:${Math.max(8, Math.min(box.left, innerWidth - 300))}px;top:${box.bottom + 6}px`;
   document.body.append(menu);
@@ -1033,60 +1034,60 @@ function pips(row) {
 
 /* ================================================================ shared bits */
 
-function copyButton(text, key, label = "复制") {
+function copyButton(text, key, label = "Sao chép") {
   const done = key && S.copied.has(key);
-  return `<button class="btn sm ${done ? "done" : ""}" type="button" data-copy="${esc(text)}" ${key ? `data-key="${esc(key)}"` : ""}>${icon(done ? "check" : "copy")}${done ? "已复制" : label}</button>`;
+  return `<button class="btn sm ${done ? "done" : ""}" type="button" data-copy="${esc(text)}" ${key ? `data-key="${esc(key)}"` : ""}>${icon(done ? "check" : "copy")}${done ? "Đã sao chép" : label}</button>`;
 }
-function askButton(ask, primary = true, label = "复制给助手") {
+function askButton(ask, primary = true, label = "Sao chép cho trợ lý") {
   if (!ask) return "";
-  return `<button class="btn sm ${primary ? "primary" : ""}" type="button" data-copy="${esc(ask)}" data-copy-label="已复制，去对话里发送">${icon("copy")}${label}</button>`;
+  return `<button class="btn sm ${primary ? "primary" : ""}" type="button" data-copy="${esc(ask)}" data-copy-label="Đã sao chép. Dán vào cuộc trò chuyện với trợ lý">${icon("copy")}${label}</button>`;
 }
 /** Distance from a target value, stated without judging it: the profile gives the target, not a tolerance. */
 function gapText(value, goal) {
   const d = Math.round((value - goal) * 10) / 10;
-  return d === 0 ? "与目标相同" : `${d > 0 ? "多" : "少"} ${num(Math.abs(d))} 秒`;
+  return d === 0 ? "Đạt đúng mục tiêu" : `${d > 0 ? "dài hơn" : "ngắn hơn"} ${num(Math.abs(d))} giây`;
 }
 const gap = (value, goal) => `<span class="status">${esc(gapText(value, goal))}</span>`;
-function statusMark(ok, words = ["符合", "偏离"]) {
+function statusMark(ok, words = ["Đạt", "Lệch mục tiêu"]) {
   return `<span class="status ${ok ? "ok" : "warn"}">${icon(ok ? "check" : "alert")}${ok ? words[0] : words[1]}</span>`;
 }
 function problemNotices(E) {
   return (E.problems || []).map((problem) => `<div class="notice" role="note">${icon("alert")}<span>${esc(problem)}</span></div>`).join("");
 }
-function editButton(path, at = "", label = "编辑原文", cls = "btn") {
+function editButton(path, at = "", label = "Sửa bản gốc", cls = "btn") {
   if (!path) return "";
   const back = (typeof location !== "undefined" && location.hash) || "#/";
   return `<a class="${cls}" href="#/edit?${esc(query({ path, ...(at ? { at } : {}), back }))}">${icon("edit")}${label}</a>`;
 }
 function missingView(row, what) {
-  const stage = { script: "剧本", settings: "视觉设定", board: "分镜", prompts: "提示词", film: "剪辑单", review: "审查意见" }[what];
-  const ask = what === "film" ? `请为 ${row.id} 写剪辑单.md。` : what === "review" ? `请审查 ${row.id}。` : what === "prompts" ? `请为 ${row.id} 写图片提示词.md 和视频提示词.md。` : `请为 ${row.id} 写${stage}.md。`;
-  return `<div class="wrap"><div class="empty"><h3>${esc(row.id)} 还没有${stage}</h3><p>在和助手的对话里开始这一步；写好后回到这里就能看到。</p><button class="btn primary" type="button" data-copy="${esc(ask)}" data-copy-label="已复制，去对话里发送">${icon("copy")}复制给助手：${esc(ask)}</button></div></div>`;
+  const stage = { script: "Kịch bản", settings: "Thiết kế hình ảnh", board: "Phân cảnh", prompts: "Prompt", film: "Danh sách dựng", review: "Nhận xét thẩm định" }[what];
+  const ask = what === "film" ? `Hãy viết Danh sách dựng.md cho tập ${row.id}.` : what === "review" ? `Hãy thẩm định ${row.id}.` : what === "prompts" ? `Hãy viết Prompt ảnh.md và Prompt video.md cho tập ${row.id}.` : `Hãy viết ${stage}.md cho tập ${row.id}.`;
+  return `<div class="wrap"><div class="empty"><h3>${esc(row.id)} chưa có ${stage.toLocaleLowerCase("vi")}</h3><p>Bắt đầu bước này trong cuộc trò chuyện với trợ lý. Mở lại trang khi bản thảo đã sẵn sàng.</p><button class="btn primary" type="button" data-copy="${esc(ask)}" data-copy-label="Đã sao chép. Dán vào cuộc trò chuyện với trợ lý">${icon("copy")}Sao chép cho trợ lý: ${esc(ask)}</button></div></div>`;
 }
 function rawFallback(E, path, heading) {
-  return `<div class="wrap"><div class="head"><div><h2>${esc(heading)}</h2><div class="sub">按原文显示</div></div><div class="actions">${editButton(path)}</div></div>${problemNotices(E)}<div data-raw="${esc(path)}"><div class="loading">正在读取原文…</div></div></div>`;
+  return `<div class="wrap"><div class="head"><div><h2>${esc(heading)}</h2><div class="sub">Hiển thị bản gốc</div></div><div class="actions">${editButton(path)}</div></div>${problemNotices(E)}<div data-raw="${esc(path)}"><div class="loading">Đang đọc bản gốc…</div></div></div>`;
 }
 
 function placeholderSVG(shot) {
   // A framing diagram: how much of a person this shot size shows.
-  const sizes = { "远景": [0.22, 0.62], "全景": [0.42, 0.52], "中景": [0.9, 0.62], "中近景": [1.35, 0.72], "近景": [1.9, 0.82], "特写": [3.2, 1.02], "大特写": [5.4, 1.35] };
+  const sizes = { "Viễn cảnh": [0.22, 0.62], "Toàn cảnh": [0.42, 0.52], "Trung cảnh": [0.9, 0.62], "Trung cận": [1.35, 0.72], "Cận cảnh": [1.9, 0.82], "Cận đặc tả": [3.2, 1.02], "Đặc tả": [5.4, 1.35] };
   const size = sizes[shot.scale];
   let figure;
   if (!size) {
-    figure = shot.scale === "细节"
+    figure = shot.scale === "Chi tiết"
       ? '<rect class="ph-fig" x="27" y="62" width="36" height="36" rx="6" stroke-width="1.5"/><circle class="ph-dot" cx="45" cy="80" r="6"/>'
       : '<text x="45" y="84" text-anchor="middle" font-size="22">?</text>';
   } else {
     const [zoom, y] = size;
     figure = `<g class="ph-fig" transform="translate(45 ${(160 * y * 0.5 + 18).toFixed(1)}) scale(${zoom})" stroke-width="${(1.4 / zoom).toFixed(3)}"><circle cx="0" cy="-26" r="11"/><path d="M-24 22c0-17 10-30 24-30s24 13 24 30v60h-48z"/></g>`;
   }
-  return `<svg class="ph" viewBox="0 0 90 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="ph-bg" width="90" height="160"/><path class="ph-edge" d="M0 0h90v160H0z"/>${figure}<text x="45" y="150" text-anchor="middle" font-size="9">${esc(shot.scale || "未写景别")}</text></svg>`;
+  return `<svg class="ph" viewBox="0 0 90 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect class="ph-bg" width="90" height="160"/><path class="ph-edge" d="M0 0h90v160H0z"/>${figure}<text x="45" y="150" text-anchor="middle" font-size="9">${esc(shot.scale || "Chưa ghi cỡ cảnh")}</text></svg>`;
 }
 
 /* ================================================================ episode context */
 
-/** A still's 「运镜」 as the cut list writes it: 固定, or 推近 6%. */
-const moveLabel = (cut) => (!cut.move || cut.move.kind === "固定" ? "固定" : cut.move.rate != null ? `${cut.move.kind} ${cut.move.rate}%/秒` : `${cut.move.kind} ${cut.move.amount}%`);
+/** A still's “Chuyển động máy” as the cut list writes it: Cố định, or Tiến máy 6%. */
+const moveLabel = (cut) => (!cut.move || cut.move.kind === "Cố định" ? "Cố định" : cut.move.rate != null ? `${cut.move.kind} ${cut.move.rate}%/giây` : `${cut.move.kind} ${cut.move.amount}%`);
 
 function context(E) {
   const shots = E.board?.shots || [];
@@ -1121,7 +1122,7 @@ const placeOf = (C, sceneId) => C.scenes.find((scene) => scene.id === sceneId)?.
 function thumb(C, shot, withSeconds = true) {
   const frame = C.frame(shot);
   const clip = C.clipByShot[shot.id];
-  return `<div class="thumb">${frame ? `<img src="${esc(mediaUrl(frame))}" alt="${esc(shot.title)} 起始帧" loading="lazy">` : placeholderSVG(shot)}${clip ? `<span class="clip" title="已有素材">${fillIcon("play")}</span>` : ""}${withSeconds ? `<span class="sec">${esc(num(shot.sec))}s</span>` : ""}</div>`;
+  return `<div class="thumb">${frame ? `<img src="${esc(mediaUrl(frame))}" alt="Khung hình đầu của ${esc(shot.title)}" loading="lazy">` : placeholderSVG(shot)}${clip ? `<span class="clip" title="Đã có tư liệu">${fillIcon("play")}</span>` : ""}${withSeconds ? `<span class="sec">${esc(num(shot.sec))}s</span>` : ""}</div>`;
 }
 
 /* ================================================================ overview */
@@ -1129,14 +1130,14 @@ function thumb(C, shot, withSeconds = true) {
 function aspectLabel(ratio) {
   const r = String(ratio || "").trim();
   if (!r) return "";
-  const match = /^(\d+(?:\.\d+)?)\s*[:：/]\s*(\d+(?:\.\d+)?)$/.exec(r);
-  if (!match) return `画幅 ${r}`;
+  const match = /^(\d+(?:\.\d+)?)\s*[:: /]\s*(\d+(?:\.\d+)?)$/.exec(r);
+  if (!match) return `Tỷ lệ khung ${r}`;
   const w = Number(match[1]);
   const h = Number(match[2]);
-  if (!(w > 0 && h > 0)) return `画幅 ${r}`;
-  if (w < h) return `竖屏 ${r}`;
-  if (w > h) return `横屏 ${r}`;
-  return `方画幅 ${r}`;
+  if (!(w > 0 && h > 0)) return `Tỷ lệ khung ${r}`;
+  if (w < h) return `Khung dọc ${r}`;
+  if (w > h) return `Khung ngang ${r}`;
+  return `Khung vuông ${r}`;
 }
 
 function viewOverview() {
@@ -1149,69 +1150,69 @@ function viewOverview() {
   const cut = rows.filter((row) => row.has.film || row.has.cut).reduce((sum, row) => sum + (row.cutSeconds || 0), 0);
   const whole = perEpisode ? count * perEpisode : 0;
   const todos = seriesTodos(rows);
-  const meta = [aspectLabel(series.format.aspect_ratio), `${count} 集`, perEpisode ? `每集目标 ${perEpisode} 秒` : ""].filter(Boolean);
+  const meta = [aspectLabel(series.format.aspect_ratio), `${count} tập`, perEpisode ? `Mục tiêu mỗi tập ${perEpisode} giây` : ""].filter(Boolean);
   const kpi = (label, value, of, unit) => `<div class="card kpi"><div class="k">${label}</div><div class="v">${value}<small>/ ${of} ${unit}</small></div><div class="bar"><i data-css="width:${of ? Math.min(100, (value / of) * 100) : 0}%"></i></div></div>`;
   const profile = series.rhythm;
   const projectFiles = (S.files || []).filter((file) => !episodeName(file.path) && creatorSection(file.path, S.status?.ownership));
   return `<div class="wrap" data-view="overview">
   <section class="hero">
     <div class="hero-t">
-      <div class="eyebrow">全剧 · ${esc(statusLabel)}</div>
-      <h1>《${esc(creatorTitle(series.title))}》</h1>
+      <div class="eyebrow">Toàn phim · ${esc(statusLabel)}</div>
+      <h1>“${esc(creatorTitle(series.title))}”</h1>
       <div class="meta">${meta.map((item) => `<span>${esc(item)}</span>`).join("")}</div>
       <div class="kpis">
-        ${kpi("剧本", withStage("script"), count, "集")}
-        ${kpi("分镜", withStage("board"), count, "集")}
-        ${kpi("成片", withStage("film"), count, "集")}
-        <div class="card kpi"><div class="k">${whole ? "已剪时长 / 全剧目标" : "已剪时长"}</div><div class="v">${fmt(cut)}${whole ? `<small>/ ${fmt(whole)}</small>` : ""}</div><div class="bar"><i data-css="width:${whole ? Math.min(100, (cut / whole) * 100) : 0}%"></i></div></div>
+        ${kpi("Kịch bản", withStage("script"), count, "tập")}
+        ${kpi("Phân cảnh", withStage("board"), count, "tập")}
+        ${kpi("Phim hoàn chỉnh", withStage("film"), count, "tập")}
+        <div class="card kpi"><div class="k">${whole ? "Thời lượng đã dựng / Mục tiêu toàn phim" : "Thời lượng đã dựng"}</div><div class="v">${fmt(cut)}${whole ? `<small>/ ${fmt(whole)}</small>` : ""}</div><div class="bar"><i data-css="width:${whole ? Math.min(100, (cut / whole) * 100) : 0}%"></i></div></div>
       </div>
     </div>
     <div class="card next" id="nextSteps">
-      <div class="eyebrow">下一步</div>
+      <div class="eyebrow">Việc tiếp theo</div>
       ${todos.length ? todos.map((item, i) => `<div class="todo" data-ep="${esc(item.row.id)}"><span class="num ${i ? "soft" : ""}">${i + 1}</span><div><div class="t"><span class="mono">${esc(item.row.id)}</span> · ${esc(item.next.text)}</div><div class="d">${esc(todoDetail(item.row, item.next))}</div></div>
-        <div class="acts">${askButton(item.next.ask, i === 0)}<a class="btn sm ghost" href="${esc(item.next.href)}">打开</a></div></div>`).join("") : `<div class="todo"><span class="num">✓</span><div><div class="t">${rows.length ? "每一集都走完了" : "还没有分集"}</div><div class="d">${rows.length ? "可以在对话里请助手导出。" : "在对话里请助手建立第一集。"}</div></div></div>`}
-      <p class="foot">创作台只读写 Markdown。写作、生成、渲染都在和助手的对话里确认。</p>
+        <div class="acts">${askButton(item.next.ask, i === 0)}<a class="btn sm ghost" href="${esc(item.next.href)}">Mở</a></div></div>`).join("") : `<div class="todo"><span class="num">✓</span><div><div class="t">${rows.length ? "Tất cả các tập đã hoàn tất" : "Chưa có tập"}</div><div class="d">${rows.length ? "Có thể yêu cầu trợ lý xuất dự án." : "Hãy yêu cầu trợ lý tạo tập đầu tiên."}</div></div></div>`}
+      <p class="foot">Bàn làm phim đọc và lưu Markdown. Xác nhận việc viết, tạo tư liệu và kết xuất trong cuộc trò chuyện với trợ lý.</p>
     </div>
   </section>
 
-  <div class="section-t"><h3>分集进度</h3><span class="n">${rows.length} 集 · 点一行进入该集</span></div>
+  <div class="section-t"><h3>Tiến độ từng tập</h3><span class="n">${rows.length} tập · Chọn một hàng để mở tập</span></div>
   ${rows.length ? `<div class="card matrix-wrap"><table class="matrix">
     <thead>
-      <tr><th colspan="2"></th><th class="group" colspan="5">五份创作文档</th><th class="group" colspan="2">后期</th><th colspan="3"></th></tr>
-      <tr><th>集</th><th>集名</th>${STAGES.map((stage) => `<th class="c">${stage.label}</th>`).join("")}<th>时长 / 目标</th><th>下一步</th></tr>
+      <tr><th colspan="2"></th><th class="group" colspan="5">Tài liệu sáng tác</th><th class="group" colspan="2">Hậu kỳ</th><th colspan="3"></th></tr>
+      <tr><th>Tập</th><th>Tên tập</th>${STAGES.map((stage) => `<th class="c">${stage.label}</th>`).join("")}<th>Thời lượng / Mục tiêu</th><th>Việc tiếp theo</th></tr>
     </thead>
     <tbody>${rows.map((row) => {
       const next = nextFor(row);
       const dur = row.cutSeconds || row.seconds;
       const dim = !DOCUMENT_STAGES.some((stage) => row.has[stage.key]) && !row.legacy;
-      return `<tr data-go="#/${esc(row.id)}" data-episode="${esc(row.id)}" class="${dim ? "dim" : ""}"><td class="ep"><a href="#/${esc(row.id)}">${esc(row.id)}</a></td><td class="ttl">${esc(row.title || (row.legacy ? "旧版格式" : "未开始"))}</td>
-      ${STAGES.map((stage) => { const warn = stage.key === "review" && reviewNeedsAttention(row); const on = row.has[stage.key]; const warnNote = row.review.must ? "：有必须改的意见" : `：${row.reviewLabel || "审查未通过"}`;
-        return `<td><div class="cell"><span class="pip ${warn ? "warn" : on ? "on" : ""}" title="${stage.label}${warn ? esc(warnNote) : on ? "：已有" : "：还没有"}" data-stage="${stage.key}" data-on="${on ? 1 : 0}">${warn ? icon("alert") : on ? icon("check") : ""}<span class="sr-only">${stage.label}${warn ? esc(warnNote) : on ? "：已有" : "：还没有"}</span></span></div></td>`; }).join("")}
+      return `<tr data-go="#/${esc(row.id)}" data-episode="${esc(row.id)}" class="${dim ? "dim" : ""}"><td class="ep"><a href="#/${esc(row.id)}">${esc(row.id)}</a></td><td class="ttl">${esc(row.title || (row.legacy ? "Định dạng cũ" : "Chưa bắt đầu"))}</td>
+      ${STAGES.map((stage) => { const warn = stage.key === "review" && reviewNeedsAttention(row); const on = row.has[stage.key]; const warnNote = row.review.must ? ": Có mục bắt buộc sửa" : `: ${row.reviewLabel || "Chưa đạt thẩm định"}`;
+        return `<td><div class="cell"><span class="pip ${warn ? "warn" : on ? "on" : ""}" title="${stage.label}${warn ? esc(warnNote) : on ? ": Đã có" : ": chưa có"}" data-stage="${stage.key}" data-on="${on ? 1 : 0}">${warn ? icon("alert") : on ? icon("check") : ""}<span class="sr-only">${stage.label}${warn ? esc(warnNote) : on ? ": Đã có" : ": chưa có"}</span></span></div></td>`; }).join("")}
       <td>${dur ? `<div class="dur"><span class="mono">${fmt(dur)}</span>${perEpisode ? `<span class="bar"><i data-css="width:${Math.min(100, (dur / (perEpisode * 1.25)) * 100)}%"></i><span class="tgt" data-css="left:80%"></span></span>` : ""}</div>` : '<span class="muted">—</span>'}</td>
-      <td class="nextcell">${dim ? '<span class="muted">未开始</span>' : next.kind === "fix" ? `<b>${esc(next.text)}</b>` : esc(next.text)}</td></tr>`; }).join("")}</tbody>
+      <td class="nextcell">${dim ? '<span class="muted">Chưa bắt đầu</span>' : next.kind === "fix" ? `<b>${esc(next.text)}</b>` : esc(next.text)}</td></tr>`; }).join("")}</tbody>
   </table></div>
   <div class="ep-cards">${rows.map((row) => { const next = nextFor(row); const dur = row.cutSeconds || row.seconds;
-    return `<a class="card ep-card" href="#/${esc(row.id)}" data-episode="${esc(row.id)}"><div class="r1"><span class="ep">${esc(row.id)}</span><span class="ttl">${esc(row.title || "未开始")}</span>${row.review.must ? `<span class="revdot">${icon("alert")}${row.review.must} 必须改</span>` : reviewNeedsAttention(row) ? `<span class="revdot">${icon("alert")}${esc(row.reviewLabel || "待复核")}</span>` : ""}</div>
+    return `<a class="card ep-card" href="#/${esc(row.id)}" data-episode="${esc(row.id)}"><div class="r1"><span class="ep">${esc(row.id)}</span><span class="ttl">${esc(row.title || "Chưa bắt đầu")}</span>${row.review.must ? `<span class="revdot">${icon("alert")}${row.review.must} Bắt buộc sửa</span>` : reviewNeedsAttention(row) ? `<span class="revdot">${icon("alert")}${esc(row.reviewLabel || "Chờ kiểm tra lại")}</span>` : ""}</div>
     <div class="segs" aria-hidden="true">${STAGES.map((stage) => `<i class="${stage.key === "review" ? (!row.has.review ? "" : reviewPassed(row) ? "on" : "warn") : row.has[stage.key] ? "on" : ""}"></i>`).join("")}</div>
-    <div class="r3"><span>${STAGES.filter((stage) => row.has[stage.key]).length}/8 · ${dur ? fmt(dur) : "—"}</span><span>${esc(next.kind === "done" ? "可以导出" : next.text)}</span></div></a>`; }).join("")}</div>` : `<div class="empty"><h3>还没有分集</h3><p>分集建立在「剧集/EP001」这样的文件夹里。</p></div>`}
+    <div class="r3"><span>${STAGES.filter((stage) => row.has[stage.key]).length}/8 · ${dur ? fmt(dur) : "—"}</span><span>${esc(next.kind === "done" ? "Sẵn sàng xuất" : next.text)}</span></div></a>`; }).join("")}</div>` : `<div class="empty"><h3>Chưa có tập</h3><p>Mỗi tập nằm trong một thư mục riêng, ví dụ Tập phim/EP001.</p></div>`}
 
   <div class="twocol">
-    <div><div class="section-t"><h3>节奏目标</h3><span class="n">${profile ? "已确认 · 分镜与审查按它核对" : "尚未设定"}</span></div>
+    <div><div class="section-t"><h3>Mục tiêu nhịp phim</h3><span class="n">${profile ? "Đã xác nhận · Dùng để đối chiếu khi phân cảnh và thẩm định" : "Chưa thiết lập"}</span></div>
       ${(() => { const pRows = rhythmProfileRows(profile); return pRows.length ? `<div class="card profile">${pRows.map(([key, value]) => `<div class="row"><span class="k">${key}</span><span class="v">${esc(value)}</span></div>`).join("")}</div>`
-      : `<div class="empty"><p>还没有设定节奏目标，暂不对照平均镜长、近景类与旁白占比。</p>${askButton("请为这部剧提出节奏目标，我确认后写入项目。", false, "复制给助手")}</div>`; })()}</div>
-    <div><div class="section-t"><h3>人物</h3><span class="n">来自各集视觉设定</span></div>
-      ${series.cast.length ? `<div class="card cast">${series.cast.map((person) => `<a class="person" href="#/${esc(person.ep)}/settings/${encodeURIComponent(settingKey("人物", person.name))}"><span class="tile">${esc(person.name[0] || "?")}</span><div><div class="pn">${esc(person.name)}</div><div class="pd">${esc(person.desc)}</div><div class="pd">${esc(person.ep)} · ${person.shots} 镜</div></div></a>`).join("")}</div>` : '<div class="empty"><p>视觉设定写好后，人物会列在这里。</p></div>'}</div>
+      : `<div class="empty"><p>Khi có mục tiêu, bạn sẽ thấy thời lượng cú máy, tỷ lệ cận cảnh và tỷ lệ lời dẫn so với mục tiêu.</p>${askButton("Hãy đề xuất mục tiêu nhịp phim cho dự án này và lưu lại khi tôi xác nhận.", false, "Sao chép cho trợ lý")}</div>`; })()}</div>
+    <div><div class="section-t"><h3>Nhân vật</h3><span class="n">Từ thiết kế hình ảnh của các tập</span></div>
+      ${series.cast.length ? `<div class="card cast">${series.cast.map((person) => `<a class="person" href="#/${esc(person.ep)}/settings/${encodeURIComponent(settingKey("Nhân vật", person.name))}"><span class="tile">${esc(person.name[0] || "?")}</span><div><div class="pn">${esc(person.name)}</div><div class="pd">${esc(person.desc)}</div><div class="pd">${esc(person.ep)} · ${person.shots} cú máy</div></div></a>`).join("")}</div>` : '<div class="empty"><p>Nhân vật sẽ xuất hiện ở đây khi có thiết kế hình ảnh.</p></div>'}</div>
   </div>
 
-  <div class="section-t"><h3>项目文件</h3><span class="n">${projectFiles.length} 份</span><a class="more" href="#/files">全部文件 →</a></div>
-  ${projectFiles.length ? `<div class="card files-list">${projectFiles.slice(0, 8).map(fileRow).join("")}</div>` : '<p class="muted small">项目层面还没有其他文件。</p>'}
+  <div class="section-t"><h3>Tệp dự án</h3><span class="n">${projectFiles.length} tệp</span><a class="more" href="#/files">Tất cả tệp →</a></div>
+  ${projectFiles.length ? `<div class="card files-list">${projectFiles.slice(0, 8).map(fileRow).join("")}</div>` : '<p class="muted small">Chưa có tệp nào khác ở cấp dự án.</p>'}
 </div>`;
 }
 
 function todoDetail(row, next) {
   if (next.kind === "fix" || next.kind === "legacy" || (next.kind === "review" && next.detail)) return next.detail || "";
   const done = DOCUMENT_STAGES.filter((stage) => row.has[stage.key]).map((stage) => stage.label);
-  return done.length ? `已有：${done.join("、")}` : "还没有任何文档";
+  return done.length ? `Đã có: ${done.join(", ")}` : "Chưa có tài liệu";
 }
 
 function fileRow(file) {
@@ -1229,82 +1230,82 @@ function viewEpisode(row, E) {
   C.findings.forEach((finding) => counts[finding.sev]++);
   const spoken = C.scenes.flatMap((scene) => scene.blocks).filter((block) => block.k === "line").length;
   const facts = {
-    script: E.script ? `${C.scenes.length} 场 · ${spoken} 句台词${E.metrics.vo != null ? ` · 旁白 ${pct(E.metrics.vo)}` : ""}` : "按原文阅读",
-    settings: E.settings ? `${E.settings.items.length} 项${E.settings.era.period ? ` · 时代：${E.settings.era.period}` : ""}` : "按原文阅读",
-    board: E.board ? `${C.shots.length} 镜 · ${num(C.total)} 秒${E.metrics.avg != null ? ` · 平均 ${num(E.metrics.avg)} 秒` : ""}` : "按原文阅读",
-    prompts: `图片 ${E.imagePrompts?.length ?? "—"} 条 · 视频 ${E.videoPrompts?.length ?? "—"} 条${E.musicPrompts?.length ? ` · 配乐 ${E.musicPrompts.length} 条` : ""}`,
-    film: E.cutlist ? `${C.cuts.length} 段 · ${fmt(C.cutTotal)}${E.media.film ? " · 已渲染成片" : " · 未渲染"}` : E.media.film ? "已有成片" : "按原文阅读",
-    review: E.review ? `${E.review.verdict || "已写"} · 必须改 ${counts.must} · 建议改 ${counts.should}` : "按原文阅读",
+    script: E.script ? `${C.scenes.length} cảnh · ${spoken} câu thoại${E.metrics.vo != null ? ` · Lời dẫn ${pct(E.metrics.vo)}` : ""}` : "Xem bản gốc",
+    settings: E.settings ? `${E.settings.items.length} mục${E.settings.era.period ? ` · Thời đại: ${E.settings.era.period}` : ""}` : "Xem bản gốc",
+    board: E.board ? `${C.shots.length} cú máy · ${num(C.total)} giây${E.metrics.avg != null ? ` · trung bình ${num(E.metrics.avg)} giây` : ""}` : "Xem bản gốc",
+    prompts: `Hình ảnh tĩnh ${E.imagePrompts?.length ?? "—"} mục · Video ${E.videoPrompts?.length ?? "—"} mục${E.musicPrompts?.length ? ` · Nhạc nền ${E.musicPrompts.length} mục` : ""}`,
+    film: E.cutlist ? `${C.cuts.length} đoạn · ${fmt(C.cutTotal)}${E.media.film ? " · Đã kết xuất" : " · Chưa kết xuất"}` : E.media.film ? "Đã có bản phim" : "Xem bản gốc",
+    review: E.review ? `${E.review.verdict || "Đã viết"} · Bắt buộc sửa ${counts.must} · Nên sửa ${counts.should}` : "Xem bản gốc",
   };
   const docRows = [
-    ["script", "剧本", row.has.script, "剧本.md"],
-    ["settings", "视觉设定", row.has.settings, "视觉设定.md"],
-    ["board", "分镜", row.has.board, "分镜.md"],
-    ["prompts", "提示词", row.has.imgp || row.has.vidp, row.has.imgp && row.has.vidp ? "图片提示词.md · 视频提示词.md" : row.has.imgp ? "图片提示词.md" : "视频提示词.md"],
-    ["film", "剪辑与成片", row.has.cut || row.has.film, "剪辑单.md"],
-    ["review", "审查", row.has.review, "审查意见"],
+    ["script", "Kịch bản", row.has.script, "Kịch bản.md"],
+    ["settings", "Thiết kế hình ảnh", row.has.settings, "Thiết kế hình ảnh.md"],
+    ["board", "Phân cảnh", row.has.board, "Phân cảnh.md"],
+    ["prompts", "Prompt", row.has.imgp || row.has.vidp, row.has.imgp && row.has.vidp ? "Prompt ảnh.md · Prompt video.md" : row.has.imgp ? "Prompt ảnh.md" : "Prompt video.md"],
+    ["film", "Dựng và xuất phim", row.has.cut || row.has.film, "Danh sách dựng.md"],
+    ["review", "Thẩm định", row.has.review, "Nhận xét thẩm định"],
   ];
   const checks = rhythmChecks(E.metrics, C.profile, C.target);
   const others = (S.files || []).filter((file) => episodeName(file.path) === row.id && !isStageDocument(file.path));
   const still = C.shots.map((shot) => C.frame(shot)).find(Boolean);
   const poster = E.media.film
-    ? `<div class="poster"><video src="${esc(mediaUrl(E.media.film))}#t=0.5" ${still ? `poster="${esc(mediaUrl(still))}"` : ""} preload="metadata" muted playsinline aria-label="成片画面"></video><a class="btn primary play" href="#/${esc(row.id)}/film">${fillIcon("play")}播放成片 ${fmt(C.cutTotal || 0)}</a></div>`
+    ? `<div class="poster"><video src="${esc(mediaUrl(E.media.film))}#t=0.5" ${still ? `poster="${esc(mediaUrl(still))}"` : ""} preload="metadata" muted playsinline aria-label="Hình ảnh phim hoàn chỉnh"></video><a class="btn primary play" href="#/${esc(row.id)}/film">${fillIcon("play")}Phát phim ${fmt(C.cutTotal || 0)}</a></div>`
     : C.shots.find((shot) => C.frame(shot))
-      ? `<div class="poster"><img src="${esc(mediaUrl(C.frame(C.shots.find((shot) => C.frame(shot)))))}" alt="起始帧"><a class="btn play" href="#/${esc(row.id)}/film">还没有成片</a></div>`
-      : `<div class="poster empty-poster"><span class="ph-note">还没有成片。剪辑单写好、渲染之后会在这里播放。</span></div>`;
+      ? `<div class="poster"><img src="${esc(mediaUrl(C.frame(C.shots.find((shot) => C.frame(shot)))))}" alt="Khung hình đầu"><a class="btn play" href="#/${esc(row.id)}/film">Chưa có phim hoàn chỉnh</a></div>`
+      : `<div class="poster empty-poster"><span class="ph-note">Chưa có phim hoàn chỉnh. Lập danh sách dựng và kết xuất để phát phim tại đây.</span></div>`;
   return `<div class="wrap" data-view="episode"><div class="ephome">
     <div>${poster}</div>
     <div>
-      <div class="head"><div><div class="eyebrow">${esc(row.id)}</div><h2 class="serif">${esc(row.title || "未命名")}</h2><div class="sub">${[C.scenes.length ? `${C.scenes.length} 场` : "", C.shots.length ? `${C.shots.length} 镜` : "", C.shots.length ? `${num(C.total)} 秒${C.target != null ? `（目标 ${C.target} 秒）` : ""}` : ""].filter(Boolean).join(" · ") || "还没有正文"}</div></div></div>
+      <div class="head"><div><div class="eyebrow">${esc(row.id)}</div><h2 class="serif">${esc(row.title || "Chưa đặt tên")}</h2><div class="sub">${[C.scenes.length ? `${C.scenes.length} cảnh` : "", C.shots.length ? `${C.shots.length} cú máy` : "", C.shots.length ? `${num(C.total)} giây${C.target != null ? ` (Mục tiêu ${C.target} giây)` : ""}` : ""].filter(Boolean).join(" · ") || "Chưa có nội dung"}</div></div></div>
       ${problemNotices(E)}
       ${next.kind !== "done" ? `<div class="card next"><div class="todo"><span class="num">!</span><div><div class="t">${esc(next.text)}</div><div class="d">${esc(todoDetail(row, next))}</div></div>
-        <div class="acts">${askButton(next.ask)}${next.href !== `#/${row.id}` ? `<a class="btn sm" href="${esc(next.href)}">去看</a>` : ""}</div></div></div>` : ""}
-      ${checks.length ? `<div class="section-t"><h3>对照节奏目标</h3><span class="n">仅核对数值，供创作参考</span></div><div class="gauges">${checks.map((check) => gauge(check, C)).join("")}</div>` : ""}
-      <div class="section-t"><h3>本集文档</h3></div>
+        <div class="acts">${askButton(next.ask)}${next.href !== `#/${row.id}` ? `<a class="btn sm" href="${esc(next.href)}">Xem</a>` : ""}</div></div></div>` : ""}
+      ${checks.length ? `<div class="section-t"><h3>Đối chiếu với mục tiêu nhịp phim</h3><span class="n">Các chỉ số dùng để tham khảo khi sáng tác</span></div><div class="gauges">${checks.map((check) => gauge(check, C)).join("")}</div>` : ""}
+      <div class="section-t"><h3>Tài liệu của tập</h3></div>
       <div class="card pipeline">${docRows.map(([key, name, present, doc]) => {
         const revWarn = key === "review" && (counts.must > 0 || !reviewPassed(row, E.review));
         return present
           ? `<a class="pl-row" href="#/${esc(row.id)}/${key}"><span class="pip ${revWarn ? "warn" : "on"}">${revWarn ? icon("alert") : icon("check")}</span><span><div class="nm">${name}</div><div class="muted small">${esc(doc)}</div></span><span class="fx">${esc(facts[key])}</span><span class="go">${icon("right")}</span></a>`
-          : `<a class="pl-row" href="#/${esc(row.id)}/${key}"><span class="pip"></span><span><div class="nm">${name}</div><div class="muted small">${esc(doc)}</div></span><span class="fx muted">还没有</span><span class="go">${icon("right")}</span></a>`;
+          : `<a class="pl-row" href="#/${esc(row.id)}/${key}"><span class="pip"></span><span><div class="nm">${name}</div><div class="muted small">${esc(doc)}</div></span><span class="fx muted">chưa có</span><span class="go">${icon("right")}</span></a>`;
       }).join("")}</div>
-      ${others.length ? `<div class="section-t"><h3>本集其他文件</h3><span class="n">${others.length} 份</span></div><div class="card files-list">${others.map(fileRow).join("")}</div>` : ""}
+      ${others.length ? `<div class="section-t"><h3>Các tệp khác của tập</h3><span class="n">${others.length} tệp</span></div><div class="card files-list">${others.map(fileRow).join("")}</div>` : ""}
     </div></div></div>`;
 }
 
 function isStageDocument(path) {
   const parts = pathSegments(path);
-  return parts.length === 3 && ["剧本.md", "视觉设定.md", "分镜.md", "图片提示词.md", "视频提示词.md", "剪辑单.md"].includes(parts[2]) || /-审查\.md$/.test(parts.at(-1) || "");
+  return parts.length === 3 && ["Kịch bản.md", "Thiết kế hình ảnh.md", "Phân cảnh.md", "Prompt ảnh.md", "Prompt video.md", "Danh sách dựng.md"].includes(parts[2]) || /-Thẩm định\.md$/.test(parts.at(-1) || "");
 }
 
 function viewLegacyEpisode(row) {
   const files = (S.files || []).filter((file) => episodeName(file.path) === row.id && creatorSection(file.path));
-  return `<div class="wrap" data-view="episode"><div class="head"><div><div class="eyebrow">${esc(row.id)}</div><h2 class="serif">${esc(row.title || row.id)}</h2><div class="sub">这一集是旧版格式，按原文阅读</div></div></div>
-    <div class="card files-list">${files.map(fileRow).join("") || '<p class="muted small">没有可读的文件。</p>'}</div></div>`;
+  return `<div class="wrap" data-view="episode"><div class="head"><div><div class="eyebrow">${esc(row.id)}</div><h2 class="serif">${esc(row.title || row.id)}</h2><div class="sub">Tập này dùng định dạng cũ. Mở tệp để đọc bản gốc</div></div></div>
+    <div class="card files-list">${files.map(fileRow).join("") || '<p class="muted small">Chưa có tệp để đọc.</p>'}</div></div>`;
 }
 
 function gauge(check, C) {
   const share = Boolean(check.share);
   const value = share ? pct(check.value) : num(check.value);
-  const goal = share ? pct(check.goal) : `${num(check.goal)} 秒`;
+  const goal = share ? pct(check.goal) : `${num(check.goal)} giây`;
   let max, fill, zone, tick, foot;
   if (check.key === "seconds") {
     max = check.goal * 1.3; fill = check.value / max; zone = [check.goal * 0.9 / max, check.goal * 1.1 / max]; tick = check.goal / max;
     const diff = check.value - check.goal;
-    foot = `${diff >= 0 ? "比目标多" : "比目标少"} ${num(Math.abs(diff))} 秒（绿区为 ±10% 参考带）`;
+    foot = `${diff >= 0 ? "Dài hơn mục tiêu" : "Ngắn hơn mục tiêu"} ${num(Math.abs(diff))} giây (vùng xanh là khoảng ±10% quanh mục tiêu)`;
   } else if (check.key === "avg") {
     max = Math.max(check.goal * 2, check.value * 1.2); fill = check.value / max; zone = [(check.goal - 0.5) / max, (check.goal + 0.5) / max]; tick = check.goal / max;
-    foot = `当前平均每镜 ${num(check.value)} 秒（绿区为 ±0.5 秒参考带）`;
+    foot = `Trung bình mỗi cú máy ${num(check.value)} giây (vùng xanh là khoảng ±0.5 giây quanh mục tiêu)`;
   } else if (check.key === "close") {
     fill = check.value; zone = [check.goal, 1]; tick = check.goal;
-    foot = `${C.E.metrics.closeCount || 0} / ${C.shots.length} 镜；${C.E.metrics.unsized} 镜没写景别`;
+    foot = `${C.E.metrics.closeCount || 0} / ${C.shots.length} cú máy; ${C.E.metrics.unsized} cú máy chưa ghi cỡ cảnh`;
   } else {
     fill = check.value; zone = [0, check.goal]; tick = check.goal;
-    foot = "按实际念出声的字数算；[OS] 画外对白不计入旁白";
+    foot = "Tính theo lượng lời được đọc thành tiếng; [OS] Lời thoại ngoài hình không tính vào lời dẫn";
   }
   const clamp = (x) => Math.max(0, Math.min(100, x * 100));
   return `<div class="card gauge" data-gauge="${check.key}" ${check.ok == null ? "" : ` data-ok="${check.ok ? 1 : 0}"`}><div class="k"><span>${check.label}</span>${check.ok == null ? gap(check.value, check.goal) : statusMark(check.ok)}</div>
-    <div class="v">${value}<small>${share ? "" : "秒 · "}${check.rule} ${goal}</small></div>
-    <div class="bullet" role="img" aria-label="${esc(`${check.label} ${value}，${check.rule} ${goal}`)}"><span class="zone" data-css="left:${clamp(zone[0])}%;width:${clamp(zone[1]) - clamp(zone[0])}%"></span><span class="fill" data-css="width:${clamp(fill)}%"></span><span class="tick" data-css="left:${clamp(tick)}%"></span></div>
+    <div class="v">${value}<small>${share ? "" : "giây · "}${check.rule} ${goal}</small></div>
+    <div class="bullet" role="img" aria-label="${esc(`${check.label} ${value}, ${check.rule} ${goal}`)}"><span class="zone" data-css="left:${clamp(zone[0])}%;width:${clamp(zone[1]) - clamp(zone[0])}%"></span><span class="fill" data-css="width:${clamp(fill)}%"></span><span class="tick" data-css="left:${clamp(tick)}%"></span></div>
     <div class="foot">${esc(foot)}</div></div>`;
 }
 
@@ -1312,7 +1313,7 @@ function gauge(check, C) {
 
 function viewScript(row, E, arg) {
   if (!row.has.script) return missingView(row, "script");
-  if (!E.script) return rawFallback(E, E.docs["剧本.md"], "剧本");
+  if (!E.script) return rawFallback(E, E.docs["Kịch bản.md"], "Kịch bản");
   const C = context(E);
   const speakers = {};
   for (const block of C.scenes.flatMap((scene) => scene.blocks)) if (block.k === "line") speakers[block.who] = (speakers[block.who] || 0) + 1;
@@ -1320,29 +1321,29 @@ function viewScript(row, E, arg) {
   const shotsIn = (id) => C.shots.filter((shot) => shot.scene === id);
   const mark = (text) => {
     const shot = lineShot(C.lines, text);
-    return shot ? `<a class="shotref" href="#/${esc(row.id)}/board/${esc(shot)}" title="在第 ${esc(sceneShort(shot))} 镜">${icon("film")}${esc(sceneShort(shot))}</a>` : "";
+    return shot ? `<a class="shotref" href="#/${esc(row.id)}/board/${esc(shot)}" title="Trong cú máy ${esc(sceneShort(shot))}">${icon("film")}${esc(sceneShort(shot))}</a>` : "";
   };
   const block = (b) => {
     if (b.k === "action") return `<p class="blk action">${esc(b.text)}</p>`;
-    if (b.k === "line") return `<div class="dlg ${b.tag === "VO" ? "vo" : ""}" data-line="${esc(b.text)}"><div class="who">${esc(b.who)}${b.tag ? `<span class="tag ${b.tag.toLowerCase()}">${b.tag === "VO" ? "旁白 VO" : "画外 OS"}</span>` : ""}${mark(b.text)}</div>${b.paren ? `<div class="paren">（${esc(b.paren)}）</div>` : ""}<div class="said">${esc(b.text)}</div></div>`;
-    if (b.tag === "画面文字") return `<div class="onscreen" data-line="${esc(b.text)}"><span class="lab">画面文字 · 后期叠加</span>${esc(b.text)}${mark(b.text)}</div>`;
-    return `<div class="sfx" data-line="${esc(b.text)}"><span class="tag">${esc(b.tag === "SFX" ? "音效" : b.tag)}</span><span>${esc(b.text)}</span></div>`;
+    if (b.k === "line") return `<div class="dlg ${b.tag === "VO" ? "vo" : ""}" data-line="${esc(b.text)}"><div class="who">${esc(b.who)}${b.tag ? `<span class="tag ${b.tag.toLowerCase()}">${b.tag === "VO" ? "Lời dẫn (VO)" : "Ngoài hình (OS)"}</span>` : ""}${mark(b.text)}</div>${b.paren ? `<div class="paren"> (${esc(b.paren)})</div>` : ""}<div class="said">${esc(b.text)}</div></div>`;
+    if (b.tag === "Chữ trên hình") return `<div class="onscreen" data-line="${esc(b.text)}"><span class="lab">Chữ trên hình · Chèn ở hậu kỳ</span>${esc(b.text)}${mark(b.text)}</div>`;
+    return `<div class="sfx" data-line="${esc(b.text)}"><span class="tag">${esc(b.tag === "SFX" ? "Hiệu ứng âm thanh" : b.tag)}</span><span>${esc(b.text)}</span></div>`;
   };
   const sceneFindings = C.findings.filter((finding) => finding.targets.some((id) => /SC\d+$/.test(id)));
   return `<div class="wrap" data-view="script">${problemNotices(E)}<div class="script">
-    <aside class="rail left"><div><h4>场次</h4>${C.scenes.map((scene) => { const shots = shotsIn(scene.id);
-      return `<a class="scene-link" href="#/${esc(row.id)}/script/${esc(scene.id)}" ${arg === scene.id ? 'aria-current="true"' : ""}><div class="id">${esc(sceneShort(scene.id))}</div><div class="pl">${esc(scene.place)}</div><div class="m">${esc(scene.space)} · ${esc(scene.time)}${shots.length ? ` · ${shots.length} 镜 · ${num(shots.reduce((sum, shot) => sum + shot.sec, 0))} 秒` : ""}</div></a>`; }).join("")}</div>
-      <div class="card legend-list"><div><span class="tag vo">旁白 VO</span>内心或旁白</div><div><span class="tag os">画外 OS</span>人在画外说话</div><div><span class="tag plain">音效</span>[SFX]</div><div><span class="stxt">画面文字</span>后期叠加的字</div><div><span class="shotref">${icon("film")}005</span>这句在第几镜（按剪辑单字幕）</div></div>
+    <aside class="rail left"><div><h4>Cảnh</h4>${C.scenes.map((scene) => { const shots = shotsIn(scene.id);
+      return `<a class="scene-link" href="#/${esc(row.id)}/script/${esc(scene.id)}" ${arg === scene.id ? 'aria-current="true"' : ""}><div class="id">${esc(sceneShort(scene.id))}</div><div class="pl">${esc(scene.place)}</div><div class="m">${esc(scene.space)} · ${esc(scene.time)}${shots.length ? ` · ${shots.length} cú máy · ${num(shots.reduce((sum, shot) => sum + shot.sec, 0))} giây` : ""}</div></a>`; }).join("")}</div>
+      <div class="card legend-list"><div><span class="tag vo">Lời dẫn (VO)</span>Độc thoại nội tâm hoặc lời dẫn</div><div><span class="tag os">Ngoài hình (OS)</span>Lời thoại ngoài hình</div><div><span class="tag plain">Hiệu ứng âm thanh</span>[SFX]</div><div><span class="stxt">Chữ trên hình</span>Chữ chèn ở hậu kỳ</div><div><span class="shotref">${icon("film")}005</span>Cú máy chứa câu thoại (theo phụ đề trong danh sách dựng))</div></div>
     </aside>
-    <article class="page" aria-label="剧本">
-      <div class="page-bar"><span class="mono">剧本.md</span><span>· 按剧本格式排版</span><span class="actions">${editButton(E.docs["剧本.md"], "", "编辑原文", "btn sm")}</span></div>
+    <article class="page" aria-label="Kịch bản">
+      <div class="page-bar"><span class="mono">Kịch bản.md</span><span>· Trình bày theo định dạng kịch bản</span><span class="actions">${editButton(E.docs["Kịch bản.md"], "", "Sửa bản gốc", "btn sm")}</span></div>
       <h1>${esc(E.script.title || row.title || row.id)}</h1>
-      ${C.scenes.map((scene) => `<div class="slug" id="${esc(scene.id)}"><span class="id">${esc(sceneShort(scene.id))}</span><span class="pl">${esc(scene.space)} · ${esc(scene.place)} · ${esc(scene.time)}</span>${shotsIn(scene.id).length ? `<a class="go btn sm ghost" href="#/${esc(row.id)}/board?scene=${esc(scene.id)}">${shotsIn(scene.id).length} 镜 ${icon("right")}</a>` : ""}</div>${scene.blocks.map(block).join("")}`).join("")}
+      ${C.scenes.map((scene) => `<div class="slug" id="${esc(scene.id)}"><span class="id">${esc(sceneShort(scene.id))}</span><span class="pl">${esc(scene.space)} · ${esc(scene.place)} · ${esc(scene.time)}</span>${shotsIn(scene.id).length ? `<a class="go btn sm ghost" href="#/${esc(row.id)}/board?scene=${esc(scene.id)}">${shotsIn(scene.id).length} cú máy ${icon("right")}</a>` : ""}</div>${scene.blocks.map(block).join("")}`).join("")}
     </article>
     <aside class="rail right">
-      <div><h4>台词</h4><div class="card speakers">${Object.entries(speakers).sort((a, b) => b[1] - a[1]).map(([who, n]) => `<div class="spk"><span>${esc(who)}</span><span class="bar"><i data-css="width:${(n / most) * 100}%"></i></span><span class="c">${n}</span></div>`).join("") || '<span class="muted small">没有台词</span>'}</div></div>
-      ${C.profile?.vo_share_max != null && E.metrics.vo != null ? `<div><h4>旁白占比</h4>${gauge(rhythmChecks(E.metrics, C.profile, null).find((check) => check.key === "vo"), C)}</div>` : ""}
-      ${sceneFindings.length ? `<div><h4>本剧本的审查意见</h4>${sceneFindings.map((finding) => `<a class="card rail-card" href="#/${esc(row.id)}/review/${esc(finding.id)}"><span class="tag ${finding.sev}">${SEVERITY_LABEL[finding.sev]}</span><div class="t">${esc(finding.title)}</div></a>`).join("")}</div>` : ""}
+      <div><h4>Lời thoại</h4><div class="card speakers">${Object.entries(speakers).sort((a, b) => b[1] - a[1]).map(([who, n]) => `<div class="spk"><span>${esc(who)}</span><span class="bar"><i data-css="width:${(n / most) * 100}%"></i></span><span class="c">${n}</span></div>`).join("") || '<span class="muted small">Chưa có lời thoại</span>'}</div></div>
+      ${C.profile?.vo_share_max != null && E.metrics.vo != null ? `<div><h4>Tỷ lệ lời dẫn</h4>${gauge(rhythmChecks(E.metrics, C.profile, null).find((check) => check.key === "vo"), C)}</div>` : ""}
+      ${sceneFindings.length ? `<div><h4>Nhận xét về kịch bản</h4>${sceneFindings.map((finding) => `<a class="card rail-card" href="#/${esc(row.id)}/review/${esc(finding.id)}"><span class="tag ${finding.sev}">${SEVERITY_LABEL[finding.sev]}</span><div class="t">${esc(finding.title)}</div></a>`).join("")}</div>` : ""}
     </aside></div></div>`;
 }
 
@@ -1353,7 +1354,7 @@ function stripHTML(C, row, selected, keep) {
   const bars = C.shots.map((shot) => {
     const rung = SCALE_RUNG[shot.scale];
     const on = !keep || keep(shot);
-    const tip = `${shot.title} · ${num(shot.sec)}s · ${shot.scale || "未写景别"}`;
+    const tip = `${shot.title} · ${num(shot.sec)}s · ${shot.scale || "Chưa ghi cỡ cảnh"}`;
     cursor += shot.sec;
     return `<button class="sb ${rung ? `s${rung}` : "unsized"} ${selected === shot.id ? "sel" : ""} ${on ? "" : "dim"}" type="button" data-css="flex-grow:${Math.max(0.2, shot.sec)}" data-shot="${esc(shot.id)}" data-tip-b="${esc(shot.n)}" data-tip="${esc(tip)}" aria-label="${esc(`${shot.n} ${tip}`)}">${shot.close ? '<span class="cl"></span>' : ""}${esc(String(Number(shot.n) || shot.n))}</button>`;
   }).join("");
@@ -1366,73 +1367,73 @@ function stripHTML(C, row, selected, keep) {
   const step = total > 120 ? 20 : 10;
   for (let x = 0; x <= total + 0.001; x += step) ticks.push(`<span data-css="left:${(x / total) * 100}%">${x}s</span>`);
   const goal = C.target;
-  return `<div class="strip"><div class="strip-scenes">${scenes.map(([id, x], i) => `<span data-css="left:${(x / total) * 100}%;width:${(((scenes[i + 1]?.[1] ?? total) - x) / total) * 100}%">${esc(sceneShort(id) || "未写场次")}<em> ${esc(placeOf(C, id))}</em></span>`).join("")}</div>
+  return `<div class="strip"><div class="strip-scenes">${scenes.map(([id, x], i) => `<span data-css="left:${(x / total) * 100}%;width:${(((scenes[i + 1]?.[1] ?? total) - x) / total) * 100}%">${esc(sceneShort(id) || "Chưa viết cảnh")}<em> ${esc(placeOf(C, id))}</em></span>`).join("")}</div>
     <div class="strip-bars">${bars}</div>
-    ${goal && goal <= total ? `<div class="strip-target" data-css="left:${(goal / total) * 100}%"><b>目标 ${goal}s</b></div>` : ""}
+    ${goal && goal <= total ? `<div class="strip-target" data-css="left:${(goal / total) * 100}%"><b>Mục tiêu ${goal}s</b></div>` : ""}
     <div class="strip-axis">${ticks.join("")}</div></div>
-    <div class="legend">${[["远景/全景", 1], ["中景", 2], ["中近景", 3], ["近景", 4], ["特写/细节", 5], ["大特写", 6]].map(([label, rung]) => `<span><i class="s${rung}"></i>${label}</span>`).join("")}<span><i class="hatch"></i>未写景别</span><span><span class="cl-key"></span>顶部短线 = 近景类</span></div>`;
+    <div class="legend">${[["Viễn cảnh/Toàn cảnh", 1], ["Trung cảnh", 2], ["Trung cận", 3], ["Cận cảnh", 4], ["Cận đặc tả/Chi tiết", 5], ["Đặc tả", 6]].map(([label, rung]) => `<span><i class="s${rung}"></i>${label}</span>`).join("")}<span><i class="hatch"></i>Chưa ghi cỡ cảnh</span><span><span class="cl-key"></span>Các vạch phía trên = Nhóm cận cảnh</span></div>`;
 }
 
 function soundFlags(C, shot) {
   const cut = C.cuts.find((item) => item.shot === shot.id || (Array.isArray(item.group_shots) && item.group_shots.includes(shot.id)));
   const flags = [];
-  if (cut?.subs.length || /台词|对白|一句|VO|OS/.test(shot.sound)) flags.push(`<span class="flag" title="有台词">${icon("voice")}台词</span>`);
-  if ((shot.screenText && !/^无/.test(shot.screenText)) || cut?.texts.length) flags.push(`<span class="flag" title="有画面文字">${icon("text")}画面文字</span>`);
-  if (cut?.sfx.length) flags.push(`<span class="flag" title="有音效">${icon("sfx")}音效</span>`);
+  if (cut?.subs.length || /Lời thoại|Đối thoại|một câu|VO|OS/.test(shot.sound)) flags.push(`<span class="flag" title="Có lời thoại">${icon("voice")}Lời thoại</span>`);
+  if ((shot.screenText && !/^Không/.test(shot.screenText)) || cut?.texts.length) flags.push(`<span class="flag" title="Có chữ trên hình">${icon("text")}Chữ trên hình</span>`);
+  if (cut?.sfx.length) flags.push(`<span class="flag" title="Có hiệu ứng âm thanh">${icon("sfx")}Hiệu ứng âm thanh</span>`);
   return flags.join("");
 }
 
-/** 场景站位: the staging a scene's shots inherit, shown as written. */
+/** Bố trí cảnh: the staging a scene's shots inherit, shown as written. */
 function blockingRows(block) {
   return `<dl class="blocking-dl">${block.rows.map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(value)}</dd>`).join("")}</dl>`;
 }
 
 function blockingHTML(blocks) {
   if (!blocks.length) return "";
-  return `<div class="blocking" id="boardBlocking">${blocks.map((block) => `<section class="card blocking-card" data-scene="${esc(block.scene)}"><h3>场景站位 · ${esc(sceneShort(block.scene))}${block.place ? ` ${esc(block.place)}` : ""}</h3>${blockingRows(block)}</section>`).join("")}</div>`;
+  return `<div class="blocking" id="boardBlocking">${blocks.map((block) => `<section class="card blocking-card" data-scene="${esc(block.scene)}"><h3>Bố trí cảnh · ${esc(sceneShort(block.scene))}${block.place ? ` ${esc(block.place)}` : ""}</h3>${blockingRows(block)}</section>`).join("")}</div>`;
 }
 
 function viewBoard(row, E, arg, q) {
   if (!row.has.board) return missingView(row, "board");
-  if (!E.board) return rawFallback(E, E.docs["分镜.md"], "分镜");
+  if (!E.board) return rawFallback(E, E.docs["Phân cảnh.md"], "Phân cảnh");
   const C = context(E);
   const sceneFilter = q.get("scene") || null;
   const entityFilter = q.get("entity") || null;
   const parsedEntity = parseSettingKey(entityFilter);
   const keep = (shot) => (!sceneFilter || shot.scene === sceneFilter) && (!entityFilter || shot.basis.some((entry) => entry.name === parsedEntity.name && (!parsedEntity.cat || entry.cat === parsedEntity.cat)));
   const list = C.shots.filter(keep);
-  const note = sceneFilter ? `场次 ${sceneShort(sceneFilter)}` : entityFilter ? `出现「${parsedEntity.cat ? `${parsedEntity.cat} · ${parsedEntity.name}` : parsedEntity.name}」` : "";
+  const note = sceneFilter ? `Cảnh ${sceneShort(sceneFilter)}` : entityFilter ? `Xuất hiện“${parsedEntity.cat ? `${parsedEntity.cat} · ${parsedEntity.name}` : parsedEntity.name}”` : "";
   const M = E.metrics;
   const P = C.profile;
-  const metric = (label, value, rule, ok) => `<div class="card gauge"><div class="k"><span>${label}</span>${ok === null ? "" : statusMark(ok, ["符合", "留意"])}</div><div class="v">${value}</div><div class="rule">${esc(rule)}</div></div>`;
+  const metric = (label, value, rule, ok) => `<div class="card gauge"><div class="k"><span>${label}</span>${ok === null ? "" : statusMark(ok, ["Đạt", "Lưu ý"])}</div><div class="v">${value}</div><div class="rule">${esc(rule)}</div></div>`;
   const qs = location.hash.includes("?") ? `?${location.hash.split("?")[1]}` : "";
   const cards = list.map((shot) => { const found = findingsFor(C, shot.id);
     return `<article class="card shot ${arg === shot.id ? "sel" : ""}" data-shot="${esc(shot.id)}" id="c-${esc(shot.id)}" tabindex="0" aria-label="${esc(`${shot.n} ${shot.title}`)}">
       ${thumb(C, shot)}
       <div><div class="hd"><span class="no">${esc(shot.n)}</span><span class="tt">${esc(shot.title)}</span></div>
-        <div class="pills"><span class="pill">${esc(shot.scale || "未写景别")}</span>${shot.moveKind ? `<span class="pill">${esc(shot.moveKind)}</span>` : ""}<span class="pill">${esc(num(shot.sec))} 秒</span></div>
-        <div class="chain"><div><b>起</b><span>${esc(shot.start)}</span></div><div><b>动</b><span>${esc(shot.action)}</span></div><div><b>终</b><span>${esc(shot.end)}</span></div></div>
+        <div class="pills"><span class="pill">${esc(shot.scale || "Chưa ghi cỡ cảnh")}</span>${shot.moveKind ? `<span class="pill">${esc(shot.moveKind)}</span>` : ""}<span class="pill">${esc(num(shot.sec))} giây</span></div>
+        <div class="chain"><div><b>Bắt đầu</b><span>${esc(shot.start)}</span></div><div><b>Chuyển động</b><span>${esc(shot.action)}</span></div><div><b>Cuối</b><span>${esc(shot.end)}</span></div></div>
         <div class="sndrow">${soundFlags(C, shot)}</div></div>
       ${found.length ? `<span class="rev"><span class="revdot ${found[0].sev === "must" ? "" : found[0].sev}">${icon("alert")}${found.length}</span></span>` : ""}
     </article>`; }).join("");
   const rows = list.map((shot) => `<tr data-shot="${esc(shot.id)}" class="${arg === shot.id ? "sel" : ""}"><td><div class="mini">${C.frame(shot) ? `<img src="${esc(mediaUrl(C.frame(shot)))}" alt="">` : placeholderSVG(shot)}</div></td><td class="mono">${esc(shot.n)}</td><td><b>${esc(shot.title)}</b></td><td class="mono">${esc(num(shot.sec))}s</td><td>${esc(shot.scale || "—")}</td><td class="hide-m">${esc(shot.moveKind)}</td><td class="hide-m"><div class="clamp2">${esc(shot.start)} → ${esc(shot.end)}</div></td><td class="hide-m">${soundFlags(C, shot)}</td></tr>`).join("");
   return `<div class="wrap" data-view="board">
-  <div class="head"><div><h2>分镜</h2><div class="sub">${C.shots.length} 镜 · ${num(C.total)} 秒${C.scenes.length ? ` · ${C.scenes.length} 场` : ""}</div></div>
-    <div class="actions"><div class="seg" role="group" aria-label="布局"><button type="button" data-layout="cards" aria-pressed="${S.layout === "cards"}">${icon("grid")} 卡片</button><button type="button" data-layout="list" aria-pressed="${S.layout === "list"}">${icon("list")} 列表</button></div>
-    ${editButton(E.docs["分镜.md"])}</div></div>
+  <div class="head"><div><h2>Phân cảnh</h2><div class="sub">${C.shots.length} cú máy · ${num(C.total)} giây${C.scenes.length ? ` · ${C.scenes.length} cảnh` : ""}</div></div>
+    <div class="actions"><div class="seg" role="group" aria-label="Bố cục"><button type="button" data-layout="cards" aria-pressed="${S.layout === "cards"}">${icon("grid")} Thẻ</button><button type="button" data-layout="list" aria-pressed="${S.layout === "list"}">${icon("list")} Danh sách</button></div>
+    ${editButton(E.docs["Phân cảnh.md"])}</div></div>
   ${problemNotices(E)}
   ${E.board.note ? `<p class="muted small" id="boardNote">${esc(E.board.note)}</p>` : ""}
   ${blockingHTML((E.board.blocking || []).filter((block) => !sceneFilter || block.scene === sceneFilter))}
   <div class="metrics" id="boardMetrics">
-    ${metric("总时长", `${num(C.total)}<small> 秒</small>`, C.target != null ? `目标 ${C.target} 秒 · ${gapText(C.total, C.target)}` : "没有设每集目标", null)}
-    ${metric("平均镜长", M.avg != null ? `${num(M.avg)}<small> 秒</small>` : "—", P?.target_avg_shot_seconds != null && M.avg != null ? `目标 ${num(P.target_avg_shot_seconds)} 秒 · ${gapText(M.avg, P.target_avg_shot_seconds)}` : "没有设定节奏目标", null)}
-    ${metric("近景类", M.close != null ? pct(M.close) : "—", P?.close_shot_share_min != null ? `不少于 ${pct(P.close_shot_share_min)}` : "没有设定节奏目标", P?.close_shot_share_min != null && M.close != null ? M.close >= P.close_shot_share_min : null)}
-    ${metric("没写景别", `${M.unsized}<small> 镜</small>`, "算不进近景类占比", M.unsized === 0)}
+    ${metric("Tổng thời lượng", `${num(C.total)}<small> giây</small>`, C.target != null ? `Mục tiêu ${C.target} giây · ${gapText(C.total, C.target)}` : "Chưa đặt mục tiêu thời lượng tập", null)}
+    ${metric("Thời lượng trung bình mỗi cú máy", M.avg != null ? `${num(M.avg)}<small> giây</small>` : "—", P?.target_avg_shot_seconds != null && M.avg != null ? `Mục tiêu ${num(P.target_avg_shot_seconds)} giây · ${gapText(M.avg, P.target_avg_shot_seconds)}` : "Chưa đặt mục tiêu nhịp phim", null)}
+    ${metric("Nhóm cận cảnh", M.close != null ? pct(M.close) : "—", P?.close_shot_share_min != null ? `tối thiểu ${pct(P.close_shot_share_min)}` : "Chưa đặt mục tiêu nhịp phim", P?.close_shot_share_min != null && M.close != null ? M.close >= P.close_shot_share_min : null)}
+    ${metric("chưa ghi cỡ cảnh", `${M.unsized}<small> cú máy</small>`, "chưa tính vào tỷ lệ cận cảnh", M.unsized === 0)}
   </div>
-  <section class="card strip-card"><div class="strip-head"><h3>节奏条</h3><span class="muted small">宽度 = 时长，颜色 = 景别；点一格看这一镜</span></div>${stripHTML(C, row, arg, sceneFilter || entityFilter ? keep : null)}</section>
-  <div class="board-tools"><div class="pills">${[null, ...C.scenes.map((scene) => scene.id)].map((id) => `<a class="pill ${sceneFilter === id && !entityFilter ? "on" : ""}" href="#/${esc(row.id)}/board${id ? `?scene=${esc(id)}` : ""}">${id ? `${esc(sceneShort(id))} ${esc(placeOf(C, id))}` : "全部"}</a>`).join("")}</div>
-    ${note ? `<span class="filter-note">筛选：${esc(note)} · ${list.length} 镜 <a class="pill" href="#/${esc(row.id)}/board">${icon("close")}清除</a></span>` : ""}</div>
-  ${list.length ? (S.layout === "cards" ? `<div class="shots">${cards}</div>` : `<div class="card table-card"><table class="shot-table"><thead><tr><th></th><th>#</th><th>标题</th><th>时长</th><th>景别</th><th class="hide-m">运镜</th><th class="hide-m">起点 → 终点</th><th class="hide-m">声音</th></tr></thead><tbody>${rows}</tbody></table></div>`) : '<div class="empty"><p>没有符合筛选的镜头。</p></div>'}
+  <section class="card strip-card"><div class="strip-head"><h3>Thanh nhịp</h3><span class="muted small">Độ rộng = thời lượng, màu sắc = cỡ cảnh. Chọn một ô để xem cú máy</span></div>${stripHTML(C, row, arg, sceneFilter || entityFilter ? keep : null)}</section>
+  <div class="board-tools"><div class="pills">${[null, ...C.scenes.map((scene) => scene.id)].map((id) => `<a class="pill ${sceneFilter === id && !entityFilter ? "on" : ""}" href="#/${esc(row.id)}/board${id ? `?scene=${esc(id)}` : ""}">${id ? `${esc(sceneShort(id))} ${esc(placeOf(C, id))}` : "Tất cả"}</a>`).join("")}</div>
+    ${note ? `<span class="filter-note">Lọc: ${esc(note)} · ${list.length} cú máy <a class="pill" href="#/${esc(row.id)}/board">${icon("close")}Xóa bộ lọc</a></span>` : ""}</div>
+  ${list.length ? (S.layout === "cards" ? `<div class="shots">${cards}</div>` : `<div class="card table-card"><table class="shot-table"><thead><tr><th></th><th>#</th><th>Tiêu đề</th><th>Thời lượng</th><th>Cỡ cảnh</th><th class="hide-m">Chuyển động máy</th><th class="hide-m">Điểm đầu → Điểm cuối</th><th class="hide-m">Âm thanh</th></tr></thead><tbody>${rows}</tbody></table></div>`) : '<div class="empty"><p>Không có cú máy phù hợp.</p></div>'}
   <span hidden data-query="${esc(qs)}"></span>
   </div>`;
 }
@@ -1456,47 +1457,47 @@ function renderInspector(row, E, id) {
   const startAt = C.shots.slice(0, index).reduce((sum, item) => sum + item.sec, 0);
   const cut = C.cuts.find((item) => item.shot === shot.id || (Array.isArray(item.group_shots) && item.group_shots.includes(shot.id)));
   const qs = location.hash.includes("?") ? `?${location.hash.split("?")[1]}` : "";
-  const startSlot = shot.refs.find((slot) => slot.kind === "REF" && slot.use === "起始帧");
+  const startSlot = shot.refs.find((slot) => slot.kind === "REF" && slot.use === "Khung hình đầu");
   let refClass = shot.refState;
   let refLabel = shot.refLabel;
-  if (startSlot && !frame) { refClass = "missing"; refLabel = "写了起始帧，但项目里找不到这张图"; }
-  else if (frame) { refClass = "bound"; refLabel = "已绑定起始帧"; }
+  if (startSlot && !frame) { refClass = "missing"; refLabel = "Có ghi khung đầu nhưng không tìm thấy ảnh trong dự án"; }
+  else if (frame) { refClass = "bound"; refLabel = "Đã gắn khung đầu"; }
   host.hidden = false;
   document.body.classList.add("with-inspector");
   $("#scrim").hidden = !(typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches);
-  host.innerHTML = `<div class="ins-head"><button class="icon-btn" type="button" data-act="close-ins" aria-label="关闭">${icon("close")}</button><div><div class="id">${esc(shot.id)}</div><div class="t">${esc(shot.title)}</div></div>
-    <div class="nav"><button class="icon-btn" type="button" data-shot-nav="${esc(C.shots[index - 1]?.id || "")}" ${index ? "" : "disabled"} aria-label="上一镜">${icon("left")}</button><button class="icon-btn" type="button" data-shot-nav="${esc(C.shots[index + 1]?.id || "")}" ${index < C.shots.length - 1 ? "" : "disabled"} aria-label="下一镜">${icon("right")}</button></div></div>
+  host.innerHTML = `<div class="ins-head"><button class="icon-btn" type="button" data-act="close-ins" aria-label="Đóng">${icon("close")}</button><div><div class="id">${esc(shot.id)}</div><div class="t">${esc(shot.title)}</div></div>
+    <div class="nav"><button class="icon-btn" type="button" data-shot-nav="${esc(C.shots[index - 1]?.id || "")}" ${index ? "" : "disabled"} aria-label="Cú máy trước">${icon("left")}</button><button class="icon-btn" type="button" data-shot-nav="${esc(C.shots[index + 1]?.id || "")}" ${index < C.shots.length - 1 ? "" : "disabled"} aria-label="Cú máy sau">${icon("right")}</button></div></div>
   <div class="ins-body">
     ${found.map((finding) => `<a class="refstate ${finding.sev === "must" ? "must" : "pending"}" href="#/${esc(row.id)}/review/${esc(finding.id)}"><span class="tag ${finding.sev}">${SEVERITY_LABEL[finding.sev]}</span><span><b>${esc(finding.title)}</b><br><span class="muted">${esc(finding.fix)}</span></span></a>`).join("")}
     <div class="ins-media">
-      <div>${clip?.cut.still ? `<div class="thumb"><img src="${esc(mediaUrl(clip.path))}" alt="${esc(shot.title)} 关键帧"></div>` : clip ? `<div class="thumb"><video src="${esc(mediaUrl(clip.path))}#t=${num(clip.cut.in)},${num(clip.cut.out)}" ${frame ? `poster="${esc(mediaUrl(frame))}"` : ""} controls playsinline preload="metadata"></video></div>` : thumb(C, shot, false)}
-        <div class="muted small">${clip ? `${clip.cut.still ? `静帧 · ${esc(moveLabel(clip.cut))}` : "素材"} · 剪辑单 ${esc(clip.cut.id)}` : frame ? "起始帧 · 尚无素材" : "未绑定起始帧 · 尚无素材"}</div></div>
+      <div>${clip?.cut.still ? `<div class="thumb"><img src="${esc(mediaUrl(clip.path))}" alt="${esc(shot.title)} Khung hình chính"></div>` : clip ? `<div class="thumb"><video src="${esc(mediaUrl(clip.path))}#t=${num(clip.cut.in)},${num(clip.cut.out)}" ${frame ? `poster="${esc(mediaUrl(frame))}"` : ""} controls playsinline preload="metadata"></video></div>` : thumb(C, shot, false)}
+        <div class="muted small">${clip ? `${clip.cut.still ? `Ảnh tĩnh · ${esc(moveLabel(clip.cut))}` : "Tư liệu"} · Danh sách dựng ${esc(clip.cut.id)}` : frame ? "Khung hình đầu · Chưa có tư liệu" : "Chưa gắn khung đầu · Chưa có tư liệu"}</div></div>
       <div class="facts">
-        <div class="fact"><div class="k">时长</div><div class="v">${esc(num(shot.sec))} 秒 · 第 ${fmt(startAt)} 起</div></div>
-        <div class="fact"><div class="k">场次</div><div class="v">${shot.scene ? `<a href="#/${esc(row.id)}/script/${esc(shot.scene)}">${esc(sceneShort(shot.scene))} ${esc(placeOf(C, shot.scene))}</a>` : "—"}</div></div>
-        <div class="fact"><div class="k">景别 / 机位</div><div class="v">${esc(shot.framing || "—")}</div></div>
-        <div class="fact"><div class="k">运镜</div><div class="v">${esc(shot.move || "—")}</div></div>
+        <div class="fact"><div class="k">Thời lượng</div><div class="v">${esc(num(shot.sec))} giây · Số ${fmt(startAt)} Bắt đầu</div></div>
+        <div class="fact"><div class="k">Cảnh</div><div class="v">${shot.scene ? `<a href="#/${esc(row.id)}/script/${esc(shot.scene)}">${esc(sceneShort(shot.scene))} ${esc(placeOf(C, shot.scene))}</a>` : "—"}</div></div>
+        <div class="fact"><div class="k">Cỡ cảnh / Vị trí máy</div><div class="v">${esc(shot.framing || "—")}</div></div>
+        <div class="fact"><div class="k">Chuyển động máy</div><div class="v">${esc(shot.move || "—")}</div></div>
       </div>
     </div>
-    ${shot.purpose ? `<div class="ins-sec"><h4>目的</h4><p class="purpose">${esc(shot.purpose)}</p></div>` : ""}
-    ${(() => { const block = (E.board?.blocking || []).find((item) => item.scene === shot.scene); return block ? `<div class="ins-sec" id="insBlocking"><h4>场景站位</h4>${blockingRows(block)}</div>` : ""; })()}
-    <div class="ins-sec"><h4>动作</h4><div class="timeline3"><div><b>起点</b>${esc(shot.start || "—")}</div><div class="mid"><b>本镜动作</b>${esc(shot.action || "—")}</div><div><b>终点</b>${esc(shot.end || "—")}</div></div></div>
-    <div class="ins-sec"><h4>声音</h4><p>${esc(shot.sound || "—")}</p>${cut?.subs.length ? `<div>${cut.subs.map((sub) => `<span class="subline">「${esc(sub.text)}」</span>`).join("")}</div>` : ""}</div>
-    ${shot.screenText || cut?.texts.length ? `<div class="ins-sec"><h4>画面文字</h4>${shot.screenText ? `<p>${esc(shot.screenText)}</p>` : ""}${(cut?.texts || []).map((text) => `<div><span class="stxt">${esc(text.style)}｜${esc(text.items.join("｜"))}</span></div>`).join("")}</div>` : ""}
-    <div class="ins-sec"><h4>画面里有</h4><div class="pills">${shot.basis.map((entry) => `<a class="pill" href="#/${esc(row.id)}/settings/${encodeURIComponent(settingKey(entry.cat, entry.name))}" title="${esc(`控制：${entry.ctl}`)}">${icon(entry.cat === "人物" || entry.cat === "造型" ? "person" : entry.cat === "地点" ? "place" : "prop")}${esc(entry.name)}</a>`).join("") || '<span class="muted">无</span>'}</div></div>
-    <div class="ins-sec"><h4>参考图</h4><div class="refstate ${refClass}">${icon(refClass === "bound" ? "check" : refClass === "pending" || refClass === "missing" ? "alert" : "text")}<div><b>${esc(refLabel)}</b>${shot.refs.map((slot) => `<div class="slot">${slot.order}. ${esc(slot.name)}${slot.use ? ` · ${esc(slot.use)}` : ""} · <span class="mono">${esc(slot.path || slot.target)}</span></div>`).join("")}</div></div>
-      ${shot.imgs.length ? `<div class="pills">${shot.imgs.map((img) => `<a class="pill id" href="#/${esc(row.id)}/prompts/image?id=${esc(img.id)}" title="${esc(`${img.name} · 控制：${img.ctl}`)}">${esc(img.id)}</a>`).join("")}</div>` : ""}</div>
-    ${shot.keyframe ? `<div class="ins-sec"><h4>首帧提示词<span class="act">${copyButton(shot.keyframe, `kf-${shot.id}`)}</span></h4><div class="prompt clamp" data-act="expand">${esc(shot.keyframe)}</div></div>` : ""}
-    ${shot.closing_keyframe ? `<div class="ins-sec"><h4>尾帧提示词<span class="act">${copyButton(shot.closing_keyframe, `ckf-${shot.id}`)}</span></h4><div class="prompt clamp" data-act="expand">${esc(shot.closing_keyframe)}</div></div>` : ""}
-    ${prompt?.prompt ? `<div class="ins-sec"><h4>视频提示词${prompt.mode ? ` · ${esc(prompt.mode)}` : ""}<span class="act">${copyButton(prompt.prompt, prompt.id)}</span></h4><div class="prompt clamp" data-act="expand">${esc(prompt.prompt)}</div></div>` : ""}
-    <div>${editButton(E.docs["分镜.md"], shot.id, "在分镜.md 里编辑这一镜")}</div>
+    ${shot.purpose ? `<div class="ins-sec"><h4>Mục đích</h4><p class="purpose">${esc(shot.purpose)}</p></div>` : ""}
+    ${(() => { const block = (E.board?.blocking || []).find((item) => item.scene === shot.scene); return block ? `<div class="ins-sec" id="insBlocking"><h4>Bố trí cảnh</h4>${blockingRows(block)}</div>` : ""; })()}
+    <div class="ins-sec"><h4>Hành động</h4><div class="timeline3"><div><b>Điểm đầu</b>${esc(shot.start || "—")}</div><div class="mid"><b>Hành động trong cú máy</b>${esc(shot.action || "—")}</div><div><b>Điểm cuối</b>${esc(shot.end || "—")}</div></div></div>
+    <div class="ins-sec"><h4>Âm thanh</h4><p>${esc(shot.sound || "—")}</p>${cut?.subs.length ? `<div>${cut.subs.map((sub) => `<span class="subline">“${esc(sub.text)}”</span>`).join("")}</div>` : ""}</div>
+    ${shot.screenText || cut?.texts.length ? `<div class="ins-sec"><h4>Chữ trên hình</h4>${shot.screenText ? `<p>${esc(shot.screenText)}</p>` : ""}${(cut?.texts || []).map((text) => `<div><span class="stxt">${esc(text.style)}｜${esc(text.items.join("｜"))}</span></div>`).join("")}</div>` : ""}
+    <div class="ins-sec"><h4>Trong khung hình</h4><div class="pills">${shot.basis.map((entry) => `<a class="pill" href="#/${esc(row.id)}/settings/${encodeURIComponent(settingKey(entry.cat, entry.name))}" title="${esc(`Chi phối: ${entry.ctl}`)}">${icon(entry.cat === "Nhân vật" || entry.cat === "Tạo hình" ? "person" : entry.cat === "Bối cảnh" ? "place" : "prop")}${esc(entry.name)}</a>`).join("") || '<span class="muted">Không</span>'}</div></div>
+    <div class="ins-sec"><h4>Ảnh tham chiếu</h4><div class="refstate ${refClass}">${icon(refClass === "bound" ? "check" : refClass === "pending" || refClass === "missing" ? "alert" : "text")}<div><b>${esc(refLabel)}</b>${shot.refs.map((slot) => `<div class="slot">${slot.order}. ${esc(slot.name)}${slot.use ? ` · ${esc(slot.use)}` : ""} · <span class="mono">${esc(slot.path || slot.target)}</span></div>`).join("")}</div></div>
+      ${shot.imgs.length ? `<div class="pills">${shot.imgs.map((img) => `<a class="pill id" href="#/${esc(row.id)}/prompts/image?id=${esc(img.id)}" title="${esc(`${img.name} · Chi phối: ${img.ctl}`)}">${esc(img.id)}</a>`).join("")}</div>` : ""}</div>
+    ${shot.keyframe ? `<div class="ins-sec"><h4>Prompt khung đầu<span class="act">${copyButton(shot.keyframe, `kf-${shot.id}`)}</span></h4><div class="prompt clamp" data-act="expand">${esc(shot.keyframe)}</div></div>` : ""}
+    ${shot.closing_keyframe ? `<div class="ins-sec"><h4>Prompt khung cuối<span class="act">${copyButton(shot.closing_keyframe, `ckf-${shot.id}`)}</span></h4><div class="prompt clamp" data-act="expand">${esc(shot.closing_keyframe)}</div></div>` : ""}
+    ${prompt?.prompt ? `<div class="ins-sec"><h4>Prompt video${prompt.mode ? ` · ${esc(prompt.mode)}` : ""}<span class="act">${copyButton(prompt.prompt, prompt.id)}</span></h4><div class="prompt clamp" data-act="expand">${esc(prompt.prompt)}</div></div>` : ""}
+    <div>${editButton(E.docs["Phân cảnh.md"], shot.id, "Sửa cú máy trong Phân cảnh.md")}</div>
   </div>`;
   host.dataset.back = `#/${row.id}/board${qs}`;
 }
 
 /* ================================================================ settings */
 
-const SETTING_CATEGORIES = new Set(["人物", "造型", "地点", "道具"]);
+const SETTING_CATEGORIES = new Set(["Nhân vật", "Tạo hình", "Bối cảnh", "Đạo cụ"]);
 
 function settingKey(cat, name) {
   return cat ? `${cat}·${name}` : String(name ?? "");
@@ -1525,42 +1526,42 @@ function entryLocks(item) {
 
 function viewSettings(row, E) {
   if (!row.has.settings) return missingView(row, "settings");
-  if (!E.settings) return rawFallback(E, E.docs["视觉设定.md"], "视觉设定");
+  if (!E.settings) return rawFallback(E, E.docs["Thiết kế hình ảnh.md"], "Thiết kế hình ảnh");
   const C = context(E);
   const settings = E.settings;
   const card = (item) => {
     const seen = new Set(presence(C, item));
     const itemLocks = entryLocks(item);
     const locked = new Set(itemLocks.flatMap((lock) => lock.shots || []));
-    const anchor = item.fields["外观特征"];
-    const rest = Object.entries(item.fields).filter(([key]) => key !== "外观特征");
+    const anchor = item.fields["Đặc điểm ngoại hình"];
+    const rest = Object.entries(item.fields).filter(([key]) => key !== "Đặc điểm ngoại hình");
     const key = settingKey(item.cat, item.name);
     return `<article class="card asset" id="a-${esc(key)}" data-entry="${esc(item.name)}" data-cat="${esc(item.cat)}">
-      <div class="asset-h"><span class="tile">${item.cat === "人物" ? esc(item.name[0]) : icon(item.cat === "地点" ? "place" : item.cat === "造型" ? "person" : "prop")}</span><div><div class="nm">${esc(item.name)}</div><div class="cat">${esc(item.cat)}${item.designators.length ? ` · 提示词名称 <span class="mono">${esc(item.designators.join("、"))}</span>` : ""}</div></div></div>
-      ${item.overlay ? '<span class="overlay-note">只在后期叠加，不进生成画面</span>' : ""}
+      <div class="asset-h"><span class="tile">${item.cat === "Nhân vật" ? esc(item.name[0]) : icon(item.cat === "Bối cảnh" ? "place" : item.cat === "Tạo hình" ? "person" : "prop")}</span><div><div class="nm">${esc(item.name)}</div><div class="cat">${esc(item.cat)}${item.designators.length ? ` · Tên dùng trong prompt <span class="mono">${esc(item.designators.join(", "))}</span>` : ""}</div></div></div>
+      ${item.overlay ? '<span class="overlay-note">Chỉ chèn ở hậu kỳ. Không đưa vào ảnh tạo sinh</span>' : ""}
       ${item.desc.map((line) => `<p class="desc">${esc(line)}</p>`).join("")}
-      ${anchor ? `<div class="anchor"><b>外观特征</b>${esc(anchor)}</div>` : ""}
-      ${rest.map(([k, value]) => `<div class="field"><span class="muted">${esc(k)}：</span>${esc(value)}</div>`).join("")}
-      ${itemLocks.map((lock) => `<div class="lock"><div class="ln">${icon("lock")}连戏锁《${esc(lock.name)}》</div><span class="surface">${esc(lock.surface)}</span><div class="muted small">${lockReach(C, lock)} · 设定图、首帧及未靠参考图锁住外观的视频提示词需带上这段</div></div>`).join("")}
-      ${C.shots.length ? `<div class="presence"><div class="pk"><span>出现在 ${seen.size} 镜</span>${seen.size ? `<a href="#/${esc(row.id)}/board?entity=${encodeURIComponent(key)}">在分镜里筛出 ${icon("right")}</a>` : ""}</div>
-        <div class="pstrip" aria-hidden="true">${C.shots.map((shot) => `<i data-css="flex-grow:${Math.max(0.2, shot.sec)}" class="${seen.has(shot.id) ? (locked.has(shot.id) || locked.has("全集") ? "lk" : "on") : ""}" title="${esc(shot.n)}"></i>`).join("")}</div></div>` : ""}
+      ${anchor ? `<div class="anchor"><b>Đặc điểm ngoại hình</b>${esc(anchor)}</div>` : ""}
+      ${rest.map(([k, value]) => `<div class="field"><span class="muted">${esc(k)}: </span>${esc(value)}</div>`).join("")}
+      ${itemLocks.map((lock) => `<div class="lock"><div class="ln">${icon("lock")}Khóa liên tục “${esc(lock.name)}”</div><span class="surface">${esc(lock.surface)}</span><div class="muted small">${lockReach(C, lock)} · Giữ nguyên cụm từ này trong prompt ảnh thiết kế, khung đầu và video khi ảnh tham chiếu chưa cố định ngoại hình</div></div>`).join("")}
+      ${C.shots.length ? `<div class="presence"><div class="pk"><span>Xuất hiện trong ${seen.size} cú máy</span>${seen.size ? `<a href="#/${esc(row.id)}/board?entity=${encodeURIComponent(key)}">Lọc trong phân cảnh ${icon("right")}</a>` : ""}</div>
+        <div class="pstrip" aria-hidden="true">${C.shots.map((shot) => `<i data-css="flex-grow:${Math.max(0.2, shot.sec)}" class="${seen.has(shot.id) ? (locked.has(shot.id) || locked.has("Toàn tập") ? "lk" : "on") : ""}" title="${esc(shot.n)}"></i>`).join("")}</div></div>` : ""}
     </article>`;
   };
   return `<div class="wrap" data-view="settings">
-    <div class="head"><div><h2>视觉设定</h2><div class="sub">${esc(settings.form)}</div></div><div class="actions">${editButton(E.docs["视觉设定.md"])}</div></div>
+    <div class="head"><div><h2>Thiết kế hình ảnh</h2><div class="sub">${esc(settings.form)}</div></div><div class="actions">${editButton(E.docs["Thiết kế hình ảnh.md"])}</div></div>
     ${problemNotices(E)}
-    ${settings.era.period || settings.era.facets.length ? `<section class="card era"><div class="era-l"><div class="eyebrow">时代背景</div><div class="p">${esc(settings.era.period)}</div><div class="f">全集服饰、陈设与照明的年代基准</div></div>
+    ${settings.era.period || settings.era.facets.length ? `<section class="card era"><div class="era-l"><div class="eyebrow">Bối cảnh thời đại</div><div class="p">${esc(settings.era.period)}</div><div class="f">Quy ước thời kỳ cho trang phục, nội thất và ánh sáng xuyên suốt tập</div></div>
       <div class="era-r">${settings.era.facets.map((facet) => `<div><div class="k">${esc(facet.k)}</div><div class="v">${esc(facet.v)}</div></div>`).join("")}</div></section>` : ""}
-    ${["人物", "造型", "地点", "道具"].map((category) => { const items = settings.items.filter((item) => item.cat === category); if (!items.length) return "";
-      return `<div class="section-t"><h3>${category}</h3><span class="n">${items.length}</span>${category === "人物" && C.shots.length ? '<span class="more">出场条：每格一镜，宽度按时长；朱红 = 连戏锁生效</span>' : ""}</div><div class="assets">${items.map(card).join("")}</div>`; }).join("")}
+    ${["Nhân vật", "Tạo hình", "Bối cảnh", "Đạo cụ"].map((category) => { const items = settings.items.filter((item) => item.cat === category); if (!items.length) return "";
+      return `<div class="section-t"><h3>${category}</h3><span class="n">${items.length}</span>${category === "Nhân vật" && C.shots.length ? '<span class="more">Mỗi ô là một cú máy, rộng theo thời lượng. Màu đỏ gạch = khóa liên tục có hiệu lực</span>' : ""}</div><div class="assets">${items.map(card).join("")}</div>`; }).join("")}
   </div>`;
 }
 
 /** How far a continuity lock reaches, in the words its scope was written in. */
 function lockReach(C, lock) {
-  if (lock.shots.includes("全集")) return `锁定全集 ${C.shots.length} 镜`;
-  if (lock.scope === "入画") return C.shots.length ? `入画 · 锁定 ${lock.shots.length} 镜` : "入画 · 分镜写完后在出场镜头生效";
-  return `锁定 ${lock.shots.length} 镜`;
+  if (lock.shots.includes("Toàn tập")) return `Khóa toàn tập ${C.shots.length} cú máy`;
+  if (lock.scope === "Trong hình") return C.shots.length ? `Trong hình · Khóa ${lock.shots.length} cú máy` : "Trong hình · Có hiệu lực ở các cú máy liên quan sau khi lập phân cảnh";
+  return `Khóa ${lock.shots.length} cú máy`;
 }
 
 /* ================================================================ prompts */
@@ -1577,10 +1578,10 @@ function videoCopyUnits(row, E) {
     if (group && placed.has(group.id)) continue;
     if (group) {
       placed.add(group.id);
-      units.push({ key: group.id, id: group.id, title: group.title, meta: [`${num(group.sec)} 秒 · 多镜 ${group.members.length} 镜`, `成员 ${group.members.map((member) => esc(shortId(member))).join("、")}`], text: group.prompt });
+      units.push({ key: group.id, id: group.id, title: group.title, meta: [`${num(group.sec)} giây · Nhiều cú máy ${group.members.length} cú máy`, `Thành viên ${group.members.map((member) => esc(shortId(member))).join(", ")}`], text: group.prompt });
       continue;
     }
-    units.push({ key: prompt.id, id: prompt.id, title: prompt.title, meta: [`${num(prompt.sec)} 秒${prompt.mode ? ` · ${esc(prompt.mode)}` : ""}`, prompt.shot ? `分镜 <a href="#/${esc(row.id)}/board/${esc(prompt.shot)}">${esc(sceneShort(prompt.shot))}</a>` : ""], text: prompt.prompt });
+    units.push({ key: prompt.id, id: prompt.id, title: prompt.title, meta: [`${num(prompt.sec)} giây${prompt.mode ? ` · ${esc(prompt.mode)}` : ""}`, prompt.shot ? `Phân cảnh <a href="#/${esc(row.id)}/board/${esc(prompt.shot)}">${esc(sceneShort(prompt.shot))}</a>` : ""], text: prompt.prompt });
   }
   return units;
 }
@@ -1589,10 +1590,10 @@ function keyframeCopyUnits(shots) {
   const units = [];
   for (const shot of shots || []) {
     if (shot.keyframe) {
-      units.push({ key: `kf-${shot.id}`, id: shot.id, title: shot.title, meta: [`${esc(shot.scale || "未写景别")} · ${num(shot.sec)} 秒`, "首帧"], text: shot.keyframe });
+      units.push({ key: `kf-${shot.id}`, id: shot.id, title: shot.title, meta: [`${esc(shot.scale || "Chưa ghi cỡ cảnh")} · ${num(shot.sec)} giây`, "Khung đầu"], text: shot.keyframe });
     }
     if (shot.closing_keyframe) {
-      units.push({ key: `ckf-${shot.id}`, id: `${shot.id}-closing`, title: shot.title, meta: [`${esc(shot.scale || "未写景别")} · ${num(shot.sec)} 秒`, "尾帧"], text: shot.closing_keyframe });
+      units.push({ key: `ckf-${shot.id}`, id: `${shot.id}-closing`, title: shot.title, meta: [`${esc(shot.scale || "Chưa ghi cỡ cảnh")} · ${num(shot.sec)} giây`, "Khung cuối"], text: shot.closing_keyframe });
     }
   }
   return units;
@@ -1601,15 +1602,15 @@ function keyframeCopyUnits(shots) {
 function musicCopyUnits(E) {
   return (E.musicPrompts || []).map((music) => {
     const meta = [
-      music.sec ? `${esc(num(music.sec))} 秒` : "",
-      music.range ? `区间：${esc(music.range)}` : "",
-      music.use ? `用途：${esc(music.use)}` : "",
-      music.mood ? `${music.instruments ? "情绪" : "情绪与乐器"}：${esc(music.mood)}` : "",
-      music.style ? `风格：${esc(music.style)}` : "",
-      music.instruments ? `乐器：${esc(music.instruments)}` : "",
-      music.tempo ? `节奏：${esc(music.tempo)}` : "",
-      music.avoid ? `禁用：${esc(music.avoid)}` : "",
-      music.notes ? `备注：${esc(music.notes)}` : "",
+      music.sec ? `${esc(num(music.sec))} giây` : "",
+      music.range ? `Khoảng: ${esc(music.range)}` : "",
+      music.use ? `Vai trò: ${esc(music.use)}` : "",
+      music.mood ? `${music.instruments ? "Cảm xúc" : "Cảm xúc và nhạc cụ"}: ${esc(music.mood)}` : "",
+      music.style ? `Phong cách: ${esc(music.style)}` : "",
+      music.instruments ? `Nhạc cụ: ${esc(music.instruments)}` : "",
+      music.tempo ? `Nhịp điệu: ${esc(music.tempo)}` : "",
+      music.avoid ? `Loại trừ: ${esc(music.avoid)}` : "",
+      music.notes ? `Ghi chú thêm: ${esc(music.notes)}` : "",
     ].filter(Boolean);
     return { key: music.id, id: music.id, title: music.title, meta, text: music.prompt };
   });
@@ -1619,8 +1620,8 @@ function renderPromptCard(item, open) {
   const hasText = Boolean(item.text);
   return `<article class="card pcard ${S.copied.has(item.key) ? "copied" : ""}" id="p-${esc(item.id)}" data-key="${esc(item.key)}" data-prompt-id="${esc(item.id)}">
     <div><div class="pid">${esc(item.id)}</div><div class="pt">${esc(item.title)}</div><div class="pm">${item.meta.filter(Boolean).map((line) => `<span>${line}</span>`).join("")}</div></div>
-    ${hasText ? `<div class="ptext ${open === item.id ? "" : "clamp"}" data-act="expand">${esc(item.text)}</div>` : '<div class="ptext muted">尚未编写可复制提示词</div>'}
-    <div class="pact">${hasText ? `${copyButton(item.text, item.key)}<span class="cc">${item.text.length} 字符</span>` : ""}</div></article>`;
+    ${hasText ? `<div class="ptext ${open === item.id ? "" : "clamp"}" data-act="expand">${esc(item.text)}</div>` : '<div class="ptext muted">Chưa có prompt để sao chép</div>'}
+    <div class="pact">${hasText ? `${copyButton(item.text, item.key)}<span class="cc">${item.text.length} ký tự</span>` : ""}</div></article>`;
 }
 
 function viewPrompts(row, E, arg, q) {
@@ -1629,7 +1630,7 @@ function viewPrompts(row, E, arg, q) {
   const sets = {
     video: videoCopyUnits(row, E),
     keyframe: keyframeCopyUnits(C.shots),
-    image: (E.imagePrompts || []).map((prompt) => ({ key: prompt.id, id: prompt.id, title: prompt.title, meta: [esc(prompt.use), `被 ${C.shots.filter((shot) => shot.imgs.some((img) => img.id === prompt.id)).length} 镜引用`], text: prompt.prompt })),
+    image: (E.imagePrompts || []).map((prompt) => ({ key: prompt.id, id: prompt.id, title: prompt.title, meta: [esc(prompt.use), `Được ${C.shots.filter((shot) => shot.imgs.some((img) => img.id === prompt.id)).length} cú máy tham chiếu`], text: prompt.prompt })),
   };
   const musicAll = musicCopyUnits(E);
   const tab = ["video", "keyframe", "image"].includes(arg) ? arg : (sets.video.length || musicAll.length) ? "video" : sets.keyframe.length ? "keyframe" : "image";
@@ -1638,22 +1639,22 @@ function viewPrompts(row, E, arg, q) {
   const copyable = [...list, ...musicUnits.filter((item) => item.text)];
   const done = copyable.filter((item) => S.copied.has(item.key)).length;
   const nextItem = copyable.find((item) => !S.copied.has(item.key));
-  const nextLabel = nextItem ? nextItem.id.replace(/^(MOTION|SHOT|IMG|GROUP)-(EP\d+-)?/, "").replace(/^MUSIC-(EP\d+-)?/, "配乐 ") : "";
+  const nextLabel = nextItem ? nextItem.id.replace(/^(MOTION|SHOT|IMG|GROUP)-(EP\d+-)?/, "").replace(/^MUSIC-(EP\d+-)?/, "Nhạc nền ") : "";
   const open = q.get("id");
-  const docFor = { video: E.docs["视频提示词.md"], keyframe: E.docs["分镜.md"], image: E.docs["图片提示词.md"] }[tab];
+  const docFor = { video: E.docs["Prompt video.md"], keyframe: E.docs["Phân cảnh.md"], image: E.docs["Prompt ảnh.md"] }[tab];
   const unreadable = { video: row.has.vidp && !E.videoPrompts && !musicAll.length, image: row.has.imgp && !E.imagePrompts, keyframe: row.has.board && !E.board }[tab];
-  const videoTabLabel = musicAll.length ? `视频 ${sets.video.length} · 配乐 ${musicAll.length}` : `视频 ${sets.video.length}`;
+  const videoTabLabel = musicAll.length ? `Video ${sets.video.length} · Nhạc nền ${musicAll.length}` : `Video ${sets.video.length}`;
   const hasItems = list.length > 0 || musicUnits.length > 0;
   return `<div class="wrap" data-view="prompts">
-    <div class="head"><div><h2>提示词</h2><div class="sub">整段复制，粘进你的生成工具；一条就是一次生成</div></div>
-      <div class="actions"><div class="seg" role="tablist">${[["video", videoTabLabel], ["keyframe", `关键帧 ${sets.keyframe.length}`], ["image", `图片 ${sets.image.length}`]].map(([key, label]) => `<a role="tab" href="#/${esc(row.id)}/prompts/${key}" ${tab === key ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</div>${editButton(docFor)}</div></div>
+    <div class="head"><div><h2>Prompt</h2><div class="sub">Sao chép cả đoạn vào công cụ tạo nội dung. Mỗi prompt dùng cho một lượt tạo</div></div>
+      <div class="actions"><div class="seg" role="tablist">${[["video", videoTabLabel], ["keyframe", `Khung hình chính ${sets.keyframe.length}`], ["image", `Hình ảnh tĩnh ${sets.image.length}`]].map(([key, label]) => `<a role="tab" href="#/${esc(row.id)}/prompts/${key}" ${tab === key ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</div>${editButton(docFor)}</div></div>
     ${problemNotices(E)}
-    ${unreadable ? `<div data-raw="${esc(docFor)}"><div class="loading">正在读取原文…</div></div>` : hasItems ? `${copyable.length ? `<div class="card copybar"><b>逐条复制</b><span class="bar"><i data-css="width:${(done / copyable.length) * 100}%"></i></span><span class="muted" id="copyProgress">${done} / ${copyable.length}</span>
-      ${nextItem ? `<button class="btn sm primary" type="button" data-copy="${esc(nextItem.text)}" data-key="${esc(nextItem.key)}" data-next="1">${icon("copy")}复制下一条 · <span class="mono">${esc(nextLabel)}</span></button>` : `<span class="status ok">${icon("check")}全部复制过</span>`}
-      <button class="btn sm ghost" type="button" data-act="clear-copied" data-tab="${tab}">清除标记</button><span class="muted lbl-long">标记只存在这台电脑的浏览器里</span></div>` : ""}
+    ${unreadable ? `<div data-raw="${esc(docFor)}"><div class="loading">Đang đọc bản gốc…</div></div>` : hasItems ? `${copyable.length ? `<div class="card copybar"><b>Sao chép lần lượt</b><span class="bar"><i data-css="width:${(done / copyable.length) * 100}%"></i></span><span class="muted" id="copyProgress">${done} / ${copyable.length}</span>
+      ${nextItem ? `<button class="btn sm primary" type="button" data-copy="${esc(nextItem.text)}" data-key="${esc(nextItem.key)}" data-next="1">${icon("copy")}Sao chép mục kế tiếp · <span class="mono">${esc(nextLabel)}</span></button>` : `<span class="status ok">${icon("check")}Đã sao chép tất cả</span>`}
+      <button class="btn sm ghost" type="button" data-act="clear-copied" data-tab="${tab}">Xóa đánh dấu</button><span class="muted lbl-long">Dấu đã sao chép chỉ được lưu trong trình duyệt trên máy này</span></div>` : ""}
     ${list.length ? `<div class="plist">${list.map((item) => renderPromptCard(item, open)).join("")}</div>` : ""}
-    ${musicUnits.length ? `<div class="section-t" id="musicPromptsSection"><h3>成片配乐</h3><span class="n">${musicUnits.length} 条</span></div><div class="plist" data-prompt-group="music">${musicUnits.map((item) => renderPromptCard(item, open)).join("")}</div>` : ""}`
-      : `<div class="empty"><h3>这一类还没有提示词</h3><p>${tab === "keyframe" ? "分镜里写了「首帧提示词」或「尾帧提示词」的镜头会列在这里。" : "写好后这里会逐条列出。"}</p></div>`}
+    ${musicUnits.length ? `<div class="section-t" id="musicPromptsSection"><h3>Nhạc nền phim</h3><span class="n">${musicUnits.length} mục</span></div><div class="plist" data-prompt-group="music">${musicUnits.map((item) => renderPromptCard(item, open)).join("")}</div>` : ""}`
+      : `<div class="empty"><h3>Chưa có prompt trong nhóm này</h3><p>${tab === "keyframe" ? "Cú máy có prompt khung đầu hoặc khung cuối trong phân cảnh sẽ xuất hiện ở đây." : "Các prompt sẽ xuất hiện ở đây sau khi viết."}</p></div>`}
   </div>`;
 }
 
@@ -1679,9 +1680,9 @@ function viewFilm(row, E, arg, q) {
   const C = context(E);
   const CL = E.cutlist;
   const clipsTab = arg === "clips";
-  const header = `<div class="head"><div><h2>剪辑与成片</h2><div class="sub">${CL ? `${C.cuts.length} 段 · ${fmt(C.cutTotal)} · 按剪辑单排列` : "只有成片，剪辑单还没写"}</div></div>
-      <div class="actions"><div class="seg"><a href="#/${esc(row.id)}/film" ${clipsTab ? "" : 'aria-current="page"'}>成片</a><a href="#/${esc(row.id)}/film/clips" ${clipsTab ? 'aria-current="page"' : ""}>逐镜素材</a></div>${editButton(E.docs["剪辑单.md"], "", "编辑剪辑单")}</div></div>`;
-  if (row.has.cut && !CL) return `<div class="wrap" data-view="film">${header}${problemNotices(E)}<div data-raw="${esc(E.docs["剪辑单.md"])}"><div class="loading">正在读取原文…</div></div></div>`;
+  const header = `<div class="head"><div><h2>Dựng và xuất phim</h2><div class="sub">${CL ? `${C.cuts.length} đoạn · ${fmt(C.cutTotal)} · Theo thứ tự trong danh sách dựng` : "Đã có phim hoàn chỉnh, chưa có danh sách dựng"}</div></div>
+      <div class="actions"><div class="seg"><a href="#/${esc(row.id)}/film" ${clipsTab ? "" : 'aria-current="page"'}>Phim hoàn chỉnh</a><a href="#/${esc(row.id)}/film/clips" ${clipsTab ? 'aria-current="page"' : ""}>Tư liệu theo cú máy</a></div>${editButton(E.docs["Danh sách dựng.md"], "", "Sửa danh sách dựng")}</div></div>`;
+  if (row.has.cut && !CL) return `<div class="wrap" data-view="film">${header}${problemNotices(E)}<div data-raw="${esc(E.docs["Danh sách dựng.md"])}"><div class="loading">Đang đọc bản gốc…</div></div></div>`;
   if (clipsTab) return `<div class="wrap" data-view="film">${header}${problemNotices(E)}${clipsView(C, row)}</div>`;
   const total = C.cutTotal || 1;
   const X = (t) => `${(t / total) * 100}%`;
@@ -1690,34 +1691,34 @@ function viewFilm(row, E, arg, q) {
   const kindOf = (text) => { for (const scene of C.scenes) for (const block of scene.blocks) if (block.k === "line" && squash(block.text) === squash(text)) return block.tag === "VO" ? "vo" : ""; return ""; };
   const timeline = CL ? `<div class="tl-inner" id="tl">
     <div class="tl-row"><span></span><div class="tl-ruler">${ticks.join("")}</div></div>
-    <div class="tl-row"><span class="tl-lab">画面</span><div class="tl-track">${C.cuts.map((cut, i) => `<button class="tl-cut ${i % 2 ? "b" : ""}${cut.still ? " still" : ""}" type="button" data-cut="${esc(cut.id)}" data-css="left:${X(cut.at)};width:calc(${X(cut.sec)} - 2px)" data-tip-b="${esc(cut.n)}" data-tip="${esc(`${cut.title} · ${num(cut.sec)}s${cut.still ? ` · 静帧 ${moveLabel(cut)}` : ""}`)}">${esc(cut.n.slice(-2))}</button>`).join("")}</div></div>
-    <div class="tl-row"><span class="tl-lab">字幕</span><div class="tl-track">${C.cuts.flatMap((cut) => cut.subs.map((sub) => { const s = sub.s ?? 0; const e = sub.e ?? cut.sec; return `<span class="tl-sub ${kindOf(sub.text)}" data-css="left:${X(cut.at + s)};width:${X(Math.max(0.1, e - s))}" data-tip="${esc(sub.text)}">${esc(sub.text)}</span>`; })).join("")}</div></div>
-    <div class="tl-row"><span class="tl-lab">画面文字</span><div class="tl-track">${C.cuts.flatMap((cut) => cut.texts.map((text) => `<span class="tl-txt" data-css="left:${X(cut.at + text.s)};width:${X(Math.max(0.1, text.e - text.s))}" data-tip-b="${esc(text.style)}" data-tip="${esc(text.items.join(" ｜ "))}">${esc(text.style)}</span>`)).join("")}</div></div>
-    <div class="tl-row"><span class="tl-lab">音效</span><div class="tl-track">${C.cuts.flatMap((cut) => cut.sfx.map((sfx) => { const name = sfx.path.split("/").at(-1); return `<span class="tl-sfx" data-css="left:${X(cut.at + sfx.s)}" data-tip="${esc(`${name} · ${num(sfx.gain)} dB`)}"></span><span class="sfx-l" data-css="left:calc(${X(cut.at + sfx.s)} + 10px)">${esc(name.replace(/\.\w+$/, ""))}</span>`; })).join("")}</div></div>
-    ${C.cuts.some((cut) => cut.voices.length) ? `<div class="tl-row"><span class="tl-lab">配音</span><div class="tl-track">${C.cuts.flatMap((cut) => cut.voices.map((voice) => { const name = voice.path.split("/").at(-1); return `<span class="tl-sfx tl-voice" data-css="left:${X(cut.at + voice.s)}" data-tip="${esc(`${name}${voice.gain ? ` · ${num(voice.gain)} dB` : ""}`)}"></span><span class="sfx-l" data-css="left:calc(${X(cut.at + voice.s)} + 10px)">${esc(name.replace(/\.\w+$/, ""))}</span>`; })).join("")}</div></div>` : ""}
-    <div class="tl-head" id="playhead" data-css="left:64px"></div><div class="tl-hit" id="tlhit" aria-label="点击跳转"></div></div>` : "";
-  const rows = C.cuts.map((cut) => `<tr data-cut="${esc(cut.id)}" id="r-${esc(cut.id)}"><td class="mono">${esc(cut.n)}</td><td><b>${esc(cut.title)}</b><div class="muted small">${cut.still ? `<span class="pill">静帧 · ${esc(moveLabel(cut))}</span> ` : ""}${C.shot[cut.shot] ? `<a href="#/${esc(row.id)}/board/${esc(cut.shot)}">镜 ${esc(sceneShort(cut.shot))}</a> · ` : ""}<span class="mono">${fmt(cut.at)}</span></div></td>
+    <div class="tl-row"><span class="tl-lab">Hình ảnh</span><div class="tl-track">${C.cuts.map((cut, i) => `<button class="tl-cut ${i % 2 ? "b" : ""}${cut.still ? " still" : ""}" type="button" data-cut="${esc(cut.id)}" data-css="left:${X(cut.at)};width:calc(${X(cut.sec)} - 2px)" data-tip-b="${esc(cut.n)}" data-tip="${esc(`${cut.title} · ${num(cut.sec)}s${cut.still ? ` · Ảnh tĩnh ${moveLabel(cut)}` : ""}`)}">${esc(cut.n.slice(-2))}</button>`).join("")}</div></div>
+    <div class="tl-row"><span class="tl-lab">Phụ đề</span><div class="tl-track">${C.cuts.flatMap((cut) => cut.subs.map((sub) => { const s = sub.s ?? 0; const e = sub.e ?? cut.sec; return `<span class="tl-sub ${kindOf(sub.text)}" data-css="left:${X(cut.at + s)};width:${X(Math.max(0.1, e - s))}" data-tip="${esc(sub.text)}">${esc(sub.text)}</span>`; })).join("")}</div></div>
+    <div class="tl-row"><span class="tl-lab">Chữ trên hình</span><div class="tl-track">${C.cuts.flatMap((cut) => cut.texts.map((text) => `<span class="tl-txt" data-css="left:${X(cut.at + text.s)};width:${X(Math.max(0.1, text.e - text.s))}" data-tip-b="${esc(text.style)}" data-tip="${esc(text.items.join(" ｜ "))}">${esc(text.style)}</span>`)).join("")}</div></div>
+    <div class="tl-row"><span class="tl-lab">Hiệu ứng âm thanh</span><div class="tl-track">${C.cuts.flatMap((cut) => cut.sfx.map((sfx) => { const name = sfx.path.split("/").at(-1); return `<span class="tl-sfx" data-css="left:${X(cut.at + sfx.s)}" data-tip="${esc(`${name} · ${num(sfx.gain)} dB`)}"></span><span class="sfx-l" data-css="left:calc(${X(cut.at + sfx.s)} + 10px)">${esc(name.replace(/\.\w+$/, ""))}</span>`; })).join("")}</div></div>
+    ${C.cuts.some((cut) => cut.voices.length) ? `<div class="tl-row"><span class="tl-lab">Lồng tiếng</span><div class="tl-track">${C.cuts.flatMap((cut) => cut.voices.map((voice) => { const name = voice.path.split("/").at(-1); return `<span class="tl-sfx tl-voice" data-css="left:${X(cut.at + voice.s)}" data-tip="${esc(`${name}${voice.gain ? ` · ${num(voice.gain)} dB` : ""}`)}"></span><span class="sfx-l" data-css="left:calc(${X(cut.at + voice.s)} + 10px)">${esc(name.replace(/\.\w+$/, ""))}</span>`; })).join("")}</div></div>` : ""}
+    <div class="tl-head" id="playhead" data-css="left:64px"></div><div class="tl-hit" id="tlhit" aria-label="Nhấn để chuyển đến đoạn này"></div></div>` : "";
+  const rows = C.cuts.map((cut) => `<tr data-cut="${esc(cut.id)}" id="r-${esc(cut.id)}"><td class="mono">${esc(cut.n)}</td><td><b>${esc(cut.title)}</b><div class="muted small">${cut.still ? `<span class="pill">Ảnh tĩnh · ${esc(moveLabel(cut))}</span> ` : ""}${C.shot[cut.shot] ? `<a href="#/${esc(row.id)}/board/${esc(cut.shot)}">cú máy ${esc(sceneShort(cut.shot))}</a> · ` : ""}<span class="mono">${fmt(cut.at)}</span></div></td>
     <td class="mono hide-m">${cut.in.toFixed(2)}–${cut.out.toFixed(2)}</td><td class="mono">${esc(num(cut.sec))}s</td>
     <td>${cut.subs.map((sub) => `<span class="subline">${highlight(sub.text, sub.keys)}</span>`).join("") || '<span class="muted">—</span>'}${cut.texts.map((text) => `<div><span class="stxt">${esc(text.style)}｜${esc(text.items.join("｜"))}</span></div>`).join("")}</td>
-    <td class="hide-m">${cut.bed?.path ? `<span class="pill id">环境声 · ${esc(cut.bed.path.split("/").at(-1))}</span>` : ""}${cut.voices.map((voice) => `<span class="pill id">${icon("voice")}${esc(voice.path.split("/").at(-1))}</span>`).join("")}${cut.sfx.map((sfx) => `<span class="pill id">${icon("sfx")}${esc(sfx.path.split("/").at(-1))}</span>`).join("")}</td></tr>`).join("");
+    <td class="hide-m">${cut.bed?.path ? `<span class="pill id">Âm thanh môi trường · ${esc(cut.bed.path.split("/").at(-1))}</span>` : ""}${cut.voices.map((voice) => `<span class="pill id">${icon("voice")}${esc(voice.path.split("/").at(-1))}</span>`).join("")}${cut.sfx.map((sfx) => `<span class="pill id">${icon("sfx")}${esc(sfx.path.split("/").at(-1))}</span>`).join("")}</td></tr>`).join("");
   const film = E.media.film;
-  const ask = CL ? `请按 ${row.id} 的剪辑单.md 渲染成片。` : "";
+  const ask = CL ? `Hãy kết xuất tập ${row.id} theo Danh sách dựng.md.` : "";
   return `<div class="wrap" data-view="film">${header}${problemNotices(E)}<div class="film">
-      <div class="player"><div class="frame">${film ? `<video id="film" src="${esc(mediaUrl(film))}" controls playsinline preload="metadata"></video>` : `<span class="ph-note">还没有渲染成片。渲染在对话里确认。</span>`}</div>
+      <div class="player"><div class="frame">${film ? `<video id="film" src="${esc(mediaUrl(film))}" controls playsinline preload="metadata"></video>` : `<span class="ph-note">Chưa kết xuất phim. Hãy xác nhận kết xuất trong cuộc trò chuyện với trợ lý.</span>`}</div>
         ${CL ? `<div class="now"><span id="nowCut">${C.cuts[0] ? `CUT ${esc(C.cuts[0].n)} · ${esc(C.cuts[0].title)}` : ""}</span><span id="nowTime">0:00 / ${fmt(C.cutTotal)}</span></div>` : ""}
-        <div class="muted small">浏览器只播放已有文件；重新渲染在对话里确认。</div>${film ? "" : askButton(ask, false, "复制渲染请求")}</div>
+        <div class="muted small">Trình duyệt phát các tệp hiện có. Xác nhận kết xuất lại trong cuộc trò chuyện với trợ lý.</div>${film ? "" : askButton(ask, false, "Sao chép yêu cầu kết xuất")}</div>
       <div>
-        ${CL ? `<div class="deliv">${[CL.target != null ? `目标 ${num(CL.target)} 秒` : "", CL.frame ? `${S.series.format.aspect_ratio ? `${S.series.format.aspect_ratio} · ` : ""}${CL.frame.join("×")}${CL.fps ? ` · ${num(CL.fps)}fps` : ""}` : "", CL.lufs != null ? `响度 ${num(CL.lufs)} LUFS` : "", CL.burn ? "硬字幕" : "不烧字幕", CL.grain != null ? `颗粒 ${num(CL.grain)}` : "", CL.shot_match ? "接镜匹配" : ""].filter(Boolean).map((item) => `<span class="pill">${esc(item)}</span>`).join("")}</div>
+        ${CL ? `<div class="deliv">${[CL.target != null ? `Mục tiêu ${num(CL.target)} giây` : "", CL.frame ? `${S.series.format.aspect_ratio ? `${S.series.format.aspect_ratio} · ` : ""}${CL.frame.join("×")}${CL.fps ? ` · ${num(CL.fps)}fps` : ""}` : "", CL.lufs != null ? `Độ lớn âm thanh ${num(CL.lufs)} LUFS` : "", CL.burn ? "Phụ đề gắn vào hình" : "Không gắn phụ đề vào hình", CL.grain != null ? `Hạt phim ${num(CL.grain)}` : "", CL.shot_match ? "Khớp nối cảnh" : ""].filter(Boolean).map((item) => `<span class="pill">${esc(item)}</span>`).join("")}</div>
         <section class="card tl">${timeline}</section>
-        <div class="card table-card"><table class="cuts"><thead><tr><th>段</th><th>镜头</th><th class="hide-m">入–出</th><th>时长</th><th>字幕与画面文字</th><th class="hide-m">配音与音效</th></tr></thead><tbody>${rows}</tbody></table></div>
-        ${CL.unused.length ? `<p class="muted small">未采用：${esc(CL.unused.join("；"))}</p>` : ""}` : '<div class="empty"><p>剪辑单写好后，这里会按段列出字幕、画面文字、配音与音效。</p></div>'}
+        <div class="card table-card"><table class="cuts"><thead><tr><th>Đoạn</th><th>Cú máy</th><th class="hide-m">Vào–Ra</th><th>Thời lượng</th><th>Phụ đề và chữ trên hình</th><th class="hide-m">Lồng tiếng và hiệu ứng</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${CL.unused.length ? `<p class="muted small">Không sử dụng: ${esc(CL.unused.join("; "))}</p>` : ""}` : '<div class="empty"><p>Khi có danh sách dựng, phụ đề, chữ trên hình, lồng tiếng và hiệu ứng sẽ hiển thị theo từng đoạn.</p></div>'}
       </div></div></div>`;
 }
 
 function clipsView(C, row) {
-  if (!C.shots.length) return '<div class="empty"><p>分镜写好后，每镜一格。</p></div>';
-  return `<p class="muted small">每镜素材只按剪辑单「来源」显示；没有来源的镜头保持空位，不按文件名猜。</p><div class="clips">${C.shots.map((shot) => { const clip = C.clipByShot[shot.id];
-    return `<a class="cliptile" href="#/${esc(row.id)}/board/${esc(shot.id)}" data-shot-tile="${esc(shot.id)}" data-has-clip="${clip ? 1 : 0}">${clip ? `<div class="thumb">${clip.cut.still ? `<img src="${esc(mediaUrl(clip.path))}" alt="${esc(shot.title)} 关键帧" loading="lazy">` : `<video src="${esc(mediaUrl(clip.path))}#t=${num(clip.cut.in)}" preload="metadata" muted playsinline></video>`}<span class="sec">${esc(num(shot.sec))}s</span></div>` : `<div class="thumb">${placeholderSVG(shot)}<span class="sec">${esc(num(shot.sec))}s</span></div>`}<span class="m"><b>${esc(shot.n)}</b>${clip ? esc(shot.title) : "待生成"}</span></a>`; }).join("")}</div>`;
+  if (!C.shots.length) return '<div class="empty"><p>Khi có phân cảnh, mỗi ô sẽ hiển thị một cú máy.</p></div>';
+  return `<p class="muted small">Tư liệu được lấy từ trường Nguồn trong danh sách dựng. Cú máy chưa có nguồn sẽ để trống.</p><div class="clips">${C.shots.map((shot) => { const clip = C.clipByShot[shot.id];
+    return `<a class="cliptile" href="#/${esc(row.id)}/board/${esc(shot.id)}" data-shot-tile="${esc(shot.id)}" data-has-clip="${clip ? 1 : 0}">${clip ? `<div class="thumb">${clip.cut.still ? `<img src="${esc(mediaUrl(clip.path))}" alt="${esc(shot.title)} Khung hình chính" loading="lazy">` : `<video src="${esc(mediaUrl(clip.path))}#t=${num(clip.cut.in)}" preload="metadata" muted playsinline></video>`}<span class="sec">${esc(num(shot.sec))}s</span></div>` : `<div class="thumb">${placeholderSVG(shot)}<span class="sec">${esc(num(shot.sec))}s</span></div>`}<span class="m"><b>${esc(shot.n)}</b>${clip ? esc(shot.title) : "Chờ tạo"}</span></a>`; }).join("")}</div>`;
 }
 
 function bindFilm(C) {
@@ -1772,7 +1773,7 @@ function viewReview(row, E, arg) {
   const review = E.review;
   const hooks = review?.deleted_hooks || [];
   if (!review || (!review.findings.length && !hooks.length && !review.verdict)) {
-    return `<div class="wrap" data-view="review"><div class="head"><div><h2>审查意见</h2><div class="sub">按原文显示；修改请交给助手</div></div><div class="actions">${editButton(E.docs.review)}</div></div>${problemNotices(E)}<div data-raw="${esc(E.docs.review)}"><div class="loading">正在读取原文…</div></div></div>`;
+    return `<div class="wrap" data-view="review"><div class="head"><div><h2>Nhận xét thẩm định</h2><div class="sub">Đang hiển thị bản gốc. Bạn có thể yêu cầu trợ lý chỉnh sửa</div></div><div class="actions">${editButton(E.docs.review)}</div></div>${problemNotices(E)}<div data-raw="${esc(E.docs.review)}"><div class="loading">Đang đọc bản gốc…</div></div></div>`;
   }
   const C = context(E);
   const counts = { must: 0, should: 0, could: 0 };
@@ -1782,28 +1783,28 @@ function viewReview(row, E, arg) {
   }
   const list = review.findings.filter((finding) => S.reviewFilter === "all" || finding.sev === S.reviewFilter);
   const where = (id) => {
-    if (id.startsWith("SHOT-")) return `<a class="pill id" href="#/${esc(row.id)}/board/${esc(id)}">${icon("film")}镜 ${esc(sceneShort(id))} ${esc(C.shot[id]?.title || "")}</a>`;
-    if (id.startsWith("CUT-")) return `<a class="pill id" href="#/${esc(row.id)}/film?cut=${esc(id)}">${icon("sfx")}剪辑 ${esc(sceneShort(id))}</a>`;
-    return `<a class="pill id" href="#/${esc(row.id)}/script/${esc(id)}">${icon("text")}剧本 ${esc(sceneShort(id))}</a>`;
+    if (id.startsWith("SHOT-")) return `<a class="pill id" href="#/${esc(row.id)}/board/${esc(id)}">${icon("film")}cú máy ${esc(sceneShort(id))} ${esc(C.shot[id]?.title || "")}</a>`;
+    if (id.startsWith("CUT-")) return `<a class="pill id" href="#/${esc(row.id)}/film?cut=${esc(id)}">${icon("sfx")}Dựng phim ${esc(sceneShort(id))}</a>`;
+    return `<a class="pill id" href="#/${esc(row.id)}/script/${esc(id)}">${icon("text")}Kịch bản ${esc(sceneShort(id))}</a>`;
   };
-  const tone = review.verdictTone || (/可以继续/.test(review.verdict) ? "ok" : /待补/.test(review.verdict) ? "warn" : "bad");
+  const tone = review.verdictTone || (/Có thể tiếp tục/i.test(review.verdict) ? "ok" : /Cần bổ sung/i.test(review.verdict) ? "warn" : "bad");
   const hooksHtml = hooks.length ? `<article class="card finding should" id="f-deleted-hooks"><span class="stripe"></span><div class="fb">
-    <div class="fh"><span class="tag should">亮点保护</span><span class="t">被删的强钩子</span></div>
+    <div class="fh"><span class="tag should">Điểm nhấn cần giữ</span><span class="t">Điểm thu hút đã lược bỏ</span></div>
     <div>${hooks.map((hook) => `<p>${esc(hook)}</p>`).join("")}</div>
   </div></article>` : "";
   return `<div class="wrap" data-view="review">
-    <div class="head"><div><h2>审查意见</h2><div class="sub">只读；修改请交给助手</div></div><div class="actions">${editButton(E.docs.review)}</div></div>
+    <div class="head"><div><h2>Nhận xét thẩm định</h2><div class="sub">Chế độ đọc. Gửi yêu cầu chỉnh sửa cho trợ lý</div></div><div class="actions">${editButton(E.docs.review)}</div></div>
     ${problemNotices(E)}
-    <section class="card verdict"><span class="vv ${esc(tone)}">${icon(tone === "ok" ? "check" : "alert")}${esc(review.verdict || "已审查")}</span><span class="vm">${review.independent ? "独立审查" : "自检"}${review.scope ? ` · 范围：${esc(review.scope)}` : ""}</span>
-      ${review.findings.length ? `<div class="seg">${[["all", `全部 ${review.findings.length}`], ["must", `必须改 ${counts.must}`], ["should", `建议改 ${counts.should}`], ["could", `可以更好 ${counts.could}`]].map(([key, label]) => `<button type="button" data-rf="${key}" aria-pressed="${S.reviewFilter === key}">${label}</button>`).join("")}</div>` : ""}</section>
+    <section class="card verdict"><span class="vv ${esc(tone)}">${icon(tone === "ok" ? "check" : "alert")}${esc(review.verdict || "Đã thẩm định")}</span><span class="vm">${review.independent ? "Thẩm định độc lập" : "Tự kiểm tra"}${review.scope ? ` · Phạm vi: ${esc(review.scope)}` : ""}</span>
+      ${review.findings.length ? `<div class="seg">${[["all", `Tất cả ${review.findings.length}`], ["must", `Bắt buộc sửa ${counts.must}`], ["should", `Nên sửa ${counts.should}`], ["could", `Có thể cải thiện ${counts.could}`]].map(([key, label]) => `<button type="button" data-rf="${key}" aria-pressed="${S.reviewFilter === key}">${label}</button>`).join("")}</div>` : ""}</section>
     ${list.map((finding) => { const shots = finding.targets.filter((id) => C.shot[id]);
       return `<article class="card finding ${finding.sev}" id="f-${esc(finding.id)}"><span class="stripe"></span><div class="fb">
       <div class="fh"><span class="tag ${finding.sev}">${SEVERITY_LABEL[finding.sev]}</span><span class="t">${esc(finding.title)}</span><span class="rid">${esc(finding.id)}</span></div>
-      <div class="fgrid"><span class="k">在哪</span><div class="pills">${finding.targets.map(where).join("") || esc(finding.where || "—")}</div>
-        <span class="k">看到了什么</span><div>${esc(finding.evidence || "—")}</div>
-        <span class="k">为什么要改</span><div>${esc(finding.impact || "—")}</div>
-        <span class="k">改成什么样</span><div class="fix">${esc(finding.fix || "—")}</div></div>
-      <div class="ff"><button class="btn sm primary" type="button" data-copy="${esc(`请按 ${row.id} 审查意见 ${finding.id}（${finding.title}）修改：${finding.fix}`)}" data-copy-label="已复制，去对话里发送">${icon("copy")}复制修改请求</button>
+      <div class="fgrid"><span class="k">Vị trí</span><div class="pills">${finding.targets.map(where).join("") || esc(finding.where || "—")}</div>
+        <span class="k">Điều quan sát được</span><div>${esc(finding.evidence || "—")}</div>
+        <span class="k">Lý do cần sửa</span><div>${esc(finding.impact || "—")}</div>
+        <span class="k">Thay đổi mong muốn</span><div class="fix">${esc(finding.fix || "—")}</div></div>
+      <div class="ff"><button class="btn sm primary" type="button" data-copy="${esc(`Hãy chỉnh sửa ${row.id} theo nhận xét ${finding.id} (${finding.title}): ${finding.fix}`)}" data-copy-label="Đã sao chép. Dán vào cuộc trò chuyện với trợ lý">${icon("copy")}Sao chép yêu cầu sửa</button>
         ${shots.length ? `<span class="mini-thumbs">${shots.map((id) => `<a href="#/${esc(row.id)}/board/${esc(id)}" title="${esc(id)}">${thumb(C, C.shot[id], false)}</a>`).join("")}</span>` : ""}</div>
     </div></article>`; }).join("")}
     ${hooksHtml}
@@ -1816,15 +1817,15 @@ function viewFiles() {
   const visible = (S.files || []).filter((file) => creatorSection(file.path, S.status?.ownership));
   const groups = new Map();
   for (const file of visible) {
-    const key = episodeName(file.path) || "全剧";
+    const key = episodeName(file.path) || "Toàn phim";
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(file);
   }
-  const order = [...groups.keys()].sort((a, b) => (a === "全剧" ? -1 : b === "全剧" ? 1 : a.localeCompare(b, "zh-CN", { numeric: true })));
+  const order = [...groups.keys()].sort((a, b) => (a === "Toàn phim" ? -1 : b === "Toàn phim" ? 1 : a.localeCompare(b, "vi-VN", { numeric: true })));
   const rank = (file) => SECTION_ORDER.indexOf(creatorSection(file.path, S.status?.ownership));
-  return `<div class="wrap" data-view="files"><div class="head"><div><h2>全部文件</h2><div class="sub">${visible.length} 份 · 系统内部文件不在这里显示</div></div></div>
-    ${(S.tree?.warnings || []).length ? '<div class="notice">部分内容暂时无法读取，已列出其余文件。</div>' : ""}
-    ${order.map((key) => `<div class="file-group"><h4>${esc(key)}</h4><div class="card files-list">${groups.get(key).sort((a, b) => rank(a) - rank(b) || fileLabel(a.path).localeCompare(fileLabel(b.path), "zh-Hans-CN")).map(fileRow).join("")}</div></div>`).join("") || '<div class="empty"><p>项目里还没有创作文件。</p></div>'}
+  return `<div class="wrap" data-view="files"><div class="head"><div><h2>Tất cả tệp</h2><div class="sub">${visible.length} tệp · Danh sách chỉ gồm các tệp sáng tác</div></div></div>
+    ${(S.tree?.warnings || []).length ? '<div class="notice">Chưa đọc được một số tệp. Các tệp còn lại vẫn được liệt kê.</div>' : ""}
+    ${order.map((key) => `<div class="file-group"><h4>${esc(key)}</h4><div class="card files-list">${groups.get(key).sort((a, b) => rank(a) - rank(b) || fileLabel(a.path).localeCompare(fileLabel(b.path), "zh-Hans-CN")).map(fileRow).join("")}</div></div>`).join("") || '<div class="empty"><p>Dự án chưa có tệp sáng tác.</p></div>'}
   </div>`;
 }
 
@@ -1832,15 +1833,15 @@ function viewFile(q) {
   const path = q.get("path") || "";
   const file = (S.files || []).find((item) => item.path === path);
   const back = episodeName(path) ? `#/${episodeName(path)}` : "#/files";
-  return `<div class="wrap" data-view="file"><div class="head"><div><div class="eyebrow">${esc([episodeName(path) || "全剧", CONTENT_META[creatorSection(path)]?.label].filter(Boolean).join(" · "))}</div><h2>${esc(fileLabel(path))}</h2><div class="sub mono">${esc(pathSegments(path).at(-1) || "")}</div></div>
-    <div class="actions"><a class="btn ghost" href="${esc(back)}">${icon("left")}返回</a>${file && creatorEditable(file) ? editButton(path) : ""}</div></div>
-    <div data-raw="${esc(path)}" data-kind="${file?.type === "media" ? "media" : "text"}"><div class="loading">正在读取…</div></div></div>`;
+  return `<div class="wrap" data-view="file"><div class="head"><div><div class="eyebrow">${esc([episodeName(path) || "Toàn phim", CONTENT_META[creatorSection(path)]?.label].filter(Boolean).join(" · "))}</div><h2>${esc(fileLabel(path))}</h2><div class="sub mono">${esc(pathSegments(path).at(-1) || "")}</div></div>
+    <div class="actions"><a class="btn ghost" href="${esc(back)}">${icon("left")}Quay lại</a>${file && creatorEditable(file) ? editButton(path) : ""}</div></div>
+    <div data-raw="${esc(path)}" data-kind="${file?.type === "media" ? "media" : "text"}"><div class="loading">Đang đọc…</div></div></div>`;
 }
 
 async function fillRaw(sequence) {
   for (const host of $$("[data-raw]")) {
     const path = host.dataset.raw;
-    if (!path) { host.innerHTML = '<p class="muted">找不到这份文件。</p>'; continue; }
+    if (!path) { host.innerHTML = '<p class="muted">Không tìm thấy tệp.</p>'; continue; }
     try {
       if (host.dataset.kind === "media") {
         const info = await api(`/api/media?${query({ project: S.project, path })}`);
@@ -1866,10 +1867,10 @@ async function fillRaw(sequence) {
 
 function viewEdit(q) {
   const path = q.get("path") || "";
-  return `<div class="wrap" data-view="edit"><div class="editbar" id="editbar">${icon("edit")}<span>正在编辑 <b class="mono">${esc(pathSegments(path).at(-1) || "")}</b>。保存只写回这一份 Markdown，不会触发任何生成。</span>
-      <span class="actions"><span class="state" id="editState">正在读取…</span><a class="btn sm ghost" href="${esc(q.get("back") || viewForPath(path))}">返回</a><button class="btn sm primary" type="button" id="saveButton" data-act="save" disabled>保存 <kbd>⌘S</kbd></button></span></div>
+  return `<div class="wrap" data-view="edit"><div class="editbar" id="editbar">${icon("edit")}<span>Đang chỉnh sửa <b class="mono">${esc(pathSegments(path).at(-1) || "")}</b>. Chỉ tệp Markdown này được cập nhật khi lưu.</span>
+      <span class="actions"><span class="state" id="editState">Đang đọc…</span><a class="btn sm ghost" href="${esc(q.get("back") || viewForPath(path))}">Quay lại</a><button class="btn sm primary" type="button" id="saveButton" data-act="save" disabled>Lưu <kbd>⌘S</kbd></button></span></div>
     <div id="editNotice"></div>
-    <label class="sr-only" for="editor">原文</label><textarea class="editor" id="editor" spellcheck="false" disabled></textarea></div>`;
+    <label class="sr-only" for="editor">Bản gốc</label><textarea class="editor" id="editor" spellcheck="false" disabled></textarea></div>`;
 }
 
 function findHeadingOffset(content, at) {
@@ -1932,7 +1933,7 @@ async function openEditor(q, sequence) {
     editor.disabled = !editable;
     editor.addEventListener("input", () => setDirty(editor.value !== S.edit.original));
     setDirty(false);
-    $("#editState").textContent = editable ? "已载入" : "只读";
+    $("#editState").textContent = editable ? "Đã tải" : "Chỉ đọc";
     if (at) {
       const fullText = editor.value;
       const index = findHeadingOffset(fullText, at);
@@ -1960,7 +1961,7 @@ function setDirty(dirty) {
   const save = $("#saveButton");
   if (save) save.disabled = !S.edit.writable || S.edit.saving || !dirty;
   const state = $("#editState");
-  if (state && !S.edit.saving) state.textContent = dirty ? "有未保存的修改" : state.textContent === "有未保存的修改" ? "已保存" : state.textContent;
+  if (state && !S.edit.saving) state.textContent = dirty ? "Có thay đổi chưa lưu" : state.textContent === "Có thay đổi chưa lưu" ? "Đã lưu" : state.textContent;
   document.title = `${dirty ? "● " : ""}${document.title.replace(/^● /, "")}`;
 }
 
@@ -1971,7 +1972,7 @@ async function save() {
   const content = editor.value;
   edit.saving = true;
   setDirty(true);
-  $("#editState").textContent = "正在保存…";
+  $("#editState").textContent = "Đang lưu…";
   try {
     const result = await api(`/api/file?${query({ project: S.project, path: edit.path })}`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
@@ -1984,18 +1985,18 @@ async function save() {
     edit.original = content;
     edit.saving = false;
     $("#editNotice").innerHTML = "";
-    $("#editState").textContent = `已保存 · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    $("#editState").textContent = `Đã lưu · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     setDirty(!savedContentIsCurrent(content, editor.value));
-    toast("已保存，页面内容已同步更新。");
-    try { await refreshProject(); } catch (_error) { toast("内容已保存，但刷新失败，请稍后重试"); }
+    toast("Đã lưu và cập nhật trang.");
+    try { await refreshProject(); } catch (_error) { toast("Đã lưu thành công nhưng chưa tải lại được trang. Hãy thử lại"); }
   } catch (error) {
     if (S.edit !== edit) return;
     edit.saving = false;
     setDirty(true);
-    $("#editState").textContent = "没有保存";
+    $("#editState").textContent = "Chưa lưu";
     const conflict = error.status === 409 || /changed since it was opened/.test(error.message);
-    $("#editNotice").innerHTML = `<div class="notice danger" id="saveError" data-conflict="${conflict ? 1 : 0}">${icon("alert")}<span>${esc(conflict ? "这份文件在别处改过了，你的修改没有保存。先复制你的修改，再载入最新版本合并。" : friendlyFailure(error.message))}</span>
-      ${conflict ? `<span class="actions"><button class="btn sm" type="button" data-act="copy-draft">${icon("copy")}复制我的修改</button><button class="btn sm primary" type="button" data-act="reload-latest">载入最新版本</button></span>` : ""}</div>`;
+    $("#editNotice").innerHTML = `<div class="notice danger" id="saveError" data-conflict="${conflict ? 1 : 0}">${icon("alert")}<span>${esc(conflict ? "Tệp đã thay đổi ở nơi khác. Hãy sao chép phần vừa sửa, tải phiên bản mới nhất và gộp các thay đổi." : friendlyFailure(error.message))}</span>
+      ${conflict ? `<span class="actions"><button class="btn sm" type="button" data-act="copy-draft">${icon("copy")}Sao chép phần vừa sửa</button><button class="btn sm primary" type="button" data-act="reload-latest">Tải phiên bản mới nhất</button></span>` : ""}</div>`;
   }
 }
 
@@ -2007,10 +2008,10 @@ function openPalette(initial = "") {
   S.palette.scope = route.ep ? "ep" : "series";
   S.palette.ep = route.ep;
   host.hidden = false;
-  host.innerHTML = `<div class="pal"><div class="pal-in">${icon("search")}<input id="palq" placeholder="搜索台词、镜头、设定、提示词、审查…" autocomplete="off" aria-label="搜索"><kbd>esc</kbd></div>
-    <div class="pal-scope">${route.ep ? `<button class="pill ${S.palette.scope === "ep" ? "on" : ""}" type="button" data-scope="ep">本集 ${esc(route.ep)}</button>` : ""}<button class="pill ${S.palette.scope === "series" ? "on" : ""}" type="button" data-scope="series">全剧</button></div>
+  host.innerHTML = `<div class="pal"><div class="pal-in">${icon("search")}<input id="palq" placeholder="Tìm lời thoại, cú máy, thiết kế, prompt, nhận xét…" autocomplete="off" aria-label="Tìm kiếm"><kbd>esc</kbd></div>
+    <div class="pal-scope">${route.ep ? `<button class="pill ${S.palette.scope === "ep" ? "on" : ""}" type="button" data-scope="ep">Tập này ${esc(route.ep)}</button>` : ""}<button class="pill ${S.palette.scope === "series" ? "on" : ""}" type="button" data-scope="series">Toàn phim</button></div>
     <div class="pal-res" id="palres" role="listbox"></div>
-    <div class="pal-foot"><span>↑↓ 选择</span><span>↵ 打开</span><span>搜索只读，不改任何文件</span></div></div>`;
+    <div class="pal-foot"><span>↑↓ Chọn</span><span>↵ Mở</span><span>Tìm kiếm chỉ đọc dữ liệu</span></div></div>`;
   const input = $("#palq");
   input.value = initial;
   input.focus();
@@ -2061,11 +2062,11 @@ function paintResults(text, keepScroll = false) {
   const host = $("#palres");
   if (!host) return;
   if (!text) {
-    host.innerHTML = '<div class="pal-g">可以搜</div><div class="pal-hint">一句台词 · 镜号「014」· 人物名 · 道具 · 画面文字 · 审查意见</div>';
+    host.innerHTML = '<div class="pal-g">Có thể tìm</div><div class="pal-hint">Một câu thoại · Mã cú máy“014”· Tên nhân vật · Đạo cụ · Chữ trên hình · Nhận xét thẩm định</div>';
     return;
   }
   const hits = S.palette.items;
-  if (!hits.length) { host.innerHTML = `<div class="pal-empty">没有找到「${esc(text)}」</div>`; return; }
+  if (!hits.length) { host.innerHTML = `<div class="pal-empty">Không tìm thấy “${esc(text)}”</div>`; return; }
   const groups = [...new Set(hits.map((hit) => hit.g))];
   host.innerHTML = groups.map((group) => `<div class="pal-g">${esc(group)}</div>${hits.map((hit, index) => ({ hit, index })).filter((item) => item.hit.g === group).map(({ hit, index }) => {
     const inTitle = hit.field !== "x";
@@ -2127,7 +2128,7 @@ async function render() {
   if (route.page === "episode" && row) {
     if (!S.episodes.has(row.id)) {
       renderTop(route);
-      view.innerHTML = '<div class="loading">正在读取这一集…</div>';
+      view.innerHTML = '<div class="loading">Đang tải tập phim…</div>';
     }
     try { E = await loadEpisode(row.id); }
     catch (error) { if (sequence === S.renderSequence) showError(friendlyFailure(error.message)); return; }
@@ -2138,7 +2139,7 @@ async function render() {
   if (route.page === "files") html = viewFiles();
   else if (route.page === "file") html = viewFile(route.q);
   else if (route.page === "edit") html = viewEdit(route.q);
-  else if (route.page === "episode" && !row) html = `<div class="wrap"><div class="empty"><h3>没有 ${esc(route.ep)} 这一集</h3><p>它可能已被移动或改名。</p><a class="btn" href="#/">回到全剧</a></div></div>`;
+  else if (route.page === "episode" && !row) html = `<div class="wrap"><div class="empty"><h3>Không tìm thấy tập ${esc(route.ep)}</h3><p>Tập có thể đã được di chuyển hoặc đổi tên.</p><a class="btn" href="#/">Về tổng quan toàn phim</a></div></div>`;
   else if (route.page === "episode" && row.legacy) html = viewLegacyEpisode(row);
   else if (route.page === "episode") {
     const args = [row, E, route.arg, route.q];
@@ -2156,7 +2157,7 @@ async function render() {
   applyCss(view);
   applyCss($("#topbar"));
   const viewLabel = VIEWS.find((item) => item.key === route.view)?.label || "";
-  document.title = `${route.ep ? `${route.ep} ${viewLabel} · ` : ""}《${creatorTitle(S.series.title)}》· 短剧创作台`;
+  document.title = `${route.ep ? `${route.ep} ${viewLabel} · ` : ""}“${creatorTitle(S.series.title)}”· Bàn làm phim`;
   renderInspector(row, E, route.page === "episode" && route.view === "board" ? route.arg : null);
   applyCss($("#inspector"));
   if (route.page === "episode" && route.view === "film" && E) bindFilm(context(E));
@@ -2216,7 +2217,7 @@ async function onClick(event) {
       S.copied.add(copy.dataset.key);
       local.set(`copied.${S.project}`, [...S.copied]);
     }
-    toast(copied ? (copy.dataset.copyLabel || `已复制 · ${copy.dataset.copy.length} 字符`) : "浏览器拒绝了剪贴板，请手动选中复制");
+    toast(copied ? (copy.dataset.copyLabel || `Đã sao chép · ${copy.dataset.copy.length} ký tự`) : "Trình duyệt từ chối truy cập bộ nhớ tạm. Hãy chọn và sao chép thủ công");
     if (copy.dataset.key) {
       const route = parseRoute(location.hash);
       const next = copy.dataset.next ? copy.dataset.key : null;
@@ -2238,9 +2239,9 @@ async function onClick(event) {
   if (action === "theme") { S.theme = isDark() ? "light" : "dark"; local.set("theme", S.theme); applyTheme(); renderTop(parseRoute(location.hash)); return; }
   if (action === "save") { save(); return; }
   if (action === "close-ins") { go($("#inspector").dataset.back); return; }
-  if (action === "copy-draft") { const ok = await writeClipboard($("#editor").value); toast(ok ? "已复制你的修改" : "浏览器拒绝了剪贴板，请手动选中复制"); return; }
+  if (action === "copy-draft") { const ok = await writeClipboard($("#editor").value); toast(ok ? "Đã sao chép phần vừa sửa" : "Trình duyệt từ chối truy cập bộ nhớ tạm. Hãy chọn và sao chép thủ công"); return; }
   if (action === "reload-latest") {
-    if (!confirm("载入最新版本会丢掉编辑框里还没保存的修改。确定吗？")) return;
+    if (!confirm("Tải phiên bản mới nhất sẽ bỏ các thay đổi chưa lưu. Tiếp tục?")) return;
     S.edit.dirty = false;
     render();
     return;
@@ -2311,7 +2312,7 @@ function onHover(event) {
 }
 
 function onHashChange() {
-  if (S.edit?.dirty && !confirm("当前修改还没有保存，确认离开吗？")) {
+  if (S.edit?.dirty && !confirm("Bạn có thay đổi chưa lưu. Rời khỏi trang?")) {
     history.replaceState(null, "", S.lastHash);
     return;
   }
@@ -2320,7 +2321,7 @@ function onHashChange() {
 }
 
 async function selectProject(id) {
-  if (S.edit?.dirty && !confirm("当前修改还没有保存，确认离开吗？")) { render(); return; }
+  if (S.edit?.dirty && !confirm("Bạn có thay đổi chưa lưu. Rời khỏi trang?")) { render(); return; }
   S.edit = null;
   $("#view").dataset.state = "loading";
   try {
@@ -2340,7 +2341,7 @@ async function boot() {
     const data = await api("/api/projects");
     if (!data || !Array.isArray(data.projects)) throw new Error("invalid dashboard response");
     S.projects = data.projects;
-    if (!S.projects.length) { $("#topbar").innerHTML = '<a class="zs-mark" href="#/" aria-label="短剧创作台">场</a>'; showError("还没有发现可打开的短剧项目。"); return; }
+    if (!S.projects.length) { $("#topbar").innerHTML = '<a class="zs-mark" href="#/" aria-label="Bàn làm phim">DS</a>'; showError("Chưa tìm thấy dự án phim nào để mở."); return; }
     const remembered = local.get("project", null);
     const id = S.projects.some((project) => project.id === remembered) ? remembered : S.projects[0].id;
     const loaded = await loadProject(id);

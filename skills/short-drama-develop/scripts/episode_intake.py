@@ -15,10 +15,94 @@ from bisect import bisect_left
 import json
 import os
 import re
+import unicodedata
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Iterable
+
+from functools import lru_cache
+from typing import NoReturn
+
+
+# BEGIN SHARED: vi_cli
+@lru_cache(maxsize=1)
+def _vi_message_catalog() -> dict[str, str]:
+    """Load the consumer skill’s Vietnamese interface messages."""
+    location = Path(__file__).resolve().parents[1] / "assets" / "cli-vi.json"
+    if not location.is_file():
+        return {}
+    value = json.loads(location.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in value.items()}
+
+
+def vi_message(value: object) -> str:
+    """Translate a diagnostic at the display boundary and retain its arguments."""
+    if isinstance(value, OSError) and value.filename is not None:
+        labels = {2: "Không tìm thấy", 13: "Không có quyền truy cập", 17: "Đã tồn tại",
+                  20: "Cần đường dẫn thư mục", 21: "Cần đường dẫn tệp", 28: "Hết dung lượng"}
+        detail = labels.get(value.errno or 0, f"Lỗi hệ thống {value.errno}")
+        return f"{detail}: {value.filename}"
+    if isinstance(value, json.JSONDecodeError):
+        return f"JSON không hợp lệ tại dòng {value.lineno}, cột {value.colno}."
+    message = str(value)
+    catalog = _vi_message_catalog()
+    if message in catalog:
+        return catalog[message]
+    for template, translation in catalog.items():
+        if "{}" in template:
+            pattern = "(.*?)".join(re.escape(part) for part in template.split("{}"))
+            match = re.fullmatch(pattern, message, re.DOTALL)
+            if match:
+                return translation.format(*(catalog.get(group, group) for group in match.groups()))
+    return message
+
+
+def _vi_argparse(text: str) -> str:
+    # argparse's headings and diagnostics differ slightly across Python releases.
+    phrases = {
+        "usage: ": "Cách dùng: ", "positional arguments:": "Tham số vị trí:",
+        "optional arguments:": "Tùy chọn:", "options:": "Tùy chọn:",
+        "show this help message and exit": "hiển thị hướng dẫn rồi thoát",
+        "the following arguments are required: ": "thiếu tham số bắt buộc: ",
+        "unrecognized arguments: ": "tham số không hợp lệ: ",
+        "invalid choice: ": "giá trị không hợp lệ: ", "(choose from ": "(chọn trong ",
+        "invalid int value: ": "cần số nguyên, đã nhận: ",
+        "invalid float value: ": "cần một số, đã nhận: ",
+        "expected one argument": "cần một giá trị",
+        "expected at least one argument": "cần ít nhất một giá trị",
+        "not allowed with argument ": "không dùng chung với ",
+        "one of the arguments ": "cần một trong các tham số ",
+        " is required": " (bắt buộc)", "argument ": "tham số ",
+    }
+    for original, translated in phrases.items():
+        text = text.replace(original, translated)
+    return text
+
+
+def vi_console_text(message: str, encoding: str | None) -> str:
+    """Keep redirected CLI output portable on legacy non-Unicode terminals."""
+    if (encoding or "utf8").lower().replace("-", "").replace("_", "") in {"utf8", "cp65001"}:
+        return message
+    import unicodedata
+    folded = unicodedata.normalize("NFD", message.replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(c for c in folded if not unicodedata.combining(c))
+    return plain.encode("ascii", "backslashreplace").decode("ascii")
+
+
+class VietnameseArgumentParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_help()), sys.stdout.encoding)
+
+    def format_usage(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_usage()), sys.stderr.encoding)
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        notice = f"{self.prog}: lỗi: {_vi_argparse(vi_message(message))}\n"
+        self.exit(2, vi_console_text(notice, sys.stderr.encoding))
+# END SHARED: vi_cli
+
 
 
 MINIMUM_PYTHON = (3, 9)
@@ -43,10 +127,10 @@ CHINESE_HEADING_RE = re.compile(
     + r"[ \t　]*$"
 )
 EP_HEADING_RE = re.compile(
-    r"^[ \t　]*(?:#{1,6}[ \t　]+)?(?:EPISODE|EP)[ \t　]*([0-9]+)"
+    r"^[ \t　]*(?:#{1,6}[ \t　]+)?(?:EPISODE|EP|TẬP)[ \t　]*([0-9]+)"
     r"(?![0-9])"
     rf"(?![ \t　]*{_HEADING_SEP}?[ \t　]*SC[0-9])"
-    r"(?![ \t　]*[-–—][ \t　]*(?:(?:EPISODE|EP)[ \t　]*)?[0-9]+)"
+    r"(?![ \t　]*[-–—][ \t　]*(?:(?:EPISODE|EP|TẬP)[ \t　]*)?[0-9]+)"
     + _EN_HEADING_TAIL
     + r"[ \t　]*$",
     re.IGNORECASE,
@@ -55,20 +139,22 @@ EPISODE_ID_RE = re.compile(r"^EP([0-9]{3}|[1-9][0-9]{3,})$")
 MAX_HEADING_LENGTH = 80
 _HTML_COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
 _FENCE_OPEN_RE = re.compile(r"^[ ]{0,3}(`{3,}|~{3,})(.*)$")
-EPISODE_MAP_CORE_KEYS = (
-    "episode_id",
-    "title",
-    "goal",
-    "hook",
-    "conflict",
-    "turn",
-    "climax",
-    "ending_hook",
-    "handoff_state",
-    "setup_payoff",
-    "locations",
-    "characters",
-)
+EPISODE_MAP_FIELDS_VI = {
+    "episode_id": "mã_tập",
+    "title": "tiêu_đề",
+    "goal": "mục_tiêu",
+    "hook": "mở_đầu",
+    "conflict": "xung_đột",
+    "turn": "bước_ngoặt",
+    "climax": "cao_trào",
+    "ending_hook": "kết_tập",
+    "handoff_state": "trạng_thái_bàn_giao",
+    "setup_payoff": "gieo_và_gặt",
+    "locations": "địa_điểm",
+    "characters": "nhân_vật",
+}
+_EPISODE_MAP_FIELDS_BY_VI = {vi: en for en, vi in EPISODE_MAP_FIELDS_VI.items()}
+EPISODE_MAP_CORE_KEYS = tuple(EPISODE_MAP_FIELDS_VI)
 EPISODE_MAP_TEXT_KEYS = (
     "title",
     "goal",
@@ -224,7 +310,7 @@ def _heading_number_from_text(raw_text: str) -> int | None:
     if match:
         number = chinese_to_int(match.group(1))
         return number if number and number > 0 else None
-    match = EP_HEADING_RE.fullmatch(clean)
+    match = EP_HEADING_RE.fullmatch(unicodedata.normalize("NFC", clean))
     number = int(match.group(1)) if match else None
     return number if number and number > 0 else None
 
@@ -737,12 +823,27 @@ def _episode_number(episode_id: str) -> int:
     return int(match.group(1))
 
 
+def _episode_map_fields(record: dict[str, Any], label: str) -> dict[str, Any]:
+    """Resolve creator-written aliases only at the top of an episode-map record."""
+    fields: dict[str, Any] = {}
+    for written, value in record.items():
+        normalized = unicodedata.normalize("NFC", written)
+        key = _EPISODE_MAP_FIELDS_BY_VI.get(normalized, written)
+        if key in fields and _json_bytes(fields[key]) != _json_bytes(value):
+            raise ValueError(
+                f"{label}: trường {EPISODE_MAP_FIELDS_VI[key]} ({key}) có hai giá trị khác nhau"
+            )
+        fields[key] = value
+    return fields
+
+
 def _validated_records(
     records: list[dict[str, Any]], valid_ids: set[str] | None, label: str
 ) -> dict[str, dict[str, Any]]:
     by_id: dict[str, dict[str, Any]] = {}
     for position, record in enumerate(records, 1):
-        episode_id = record.get("episode_id")
+        fields = _episode_map_fields(record, f"{label} / dòng {position}")
+        episode_id = fields.get("episode_id")
         if valid_ids is not None:
             if not isinstance(episode_id, str) or episode_id not in valid_ids:
                 raise ValueError(f"{label} record {position} has an episode_id outside the index")
@@ -753,7 +854,10 @@ def _validated_records(
         assert isinstance(episode_id, str)
         if episode_id in by_id:
             raise ValueError(f"{label} contains duplicate episode_id {episode_id}")
-        by_id[episode_id] = record
+        if fields.keys() == record.keys():
+            by_id[episode_id] = record
+        else:
+            by_id[episode_id] = {EPISODE_MAP_FIELDS_VI.get(key, key): value for key, value in fields.items()}
     return by_id
 
 
@@ -838,7 +942,9 @@ def merge_batch(
     updated: list[str] = []
     for episode_id, record in batch.items():
         if episode_id in existing:
-            if _json_bytes(existing[episode_id]) != _json_bytes(record):
+            current_fields = _episode_map_fields(existing[episode_id], episode_id)
+            batch_fields = _episode_map_fields(record, episode_id)
+            if _json_bytes(current_fields) != _json_bytes(batch_fields):
                 existing[episode_id] = record
                 updated.append(episode_id)
         else:
@@ -940,10 +1046,14 @@ def check_episode_map(
     map_path: str | Path,
     *,
     novel_index_path: str | Path | None = None,
+    native_field_names: bool = False,
 ) -> dict[str, Any]:
-    """Deterministically validate ``episode-map.jsonl`` syntax, IDs, core schema, and spans."""
+    """Validate the twelve creator fields in Vietnamese or in their original English form."""
     try:
-        records = _read_jsonl(Path(map_path))
+        records = [
+            _episode_map_fields(record, f"{map_path} / dòng {number}")
+            for number, record in enumerate(_read_jsonl(Path(map_path)), 1)
+        ]
     except (OSError, UnicodeError, ValueError) as error:
         return {
             "valid": False,
@@ -983,6 +1093,7 @@ def check_episode_map(
     span_keys_seen: list[str] = []
     missing_span_rows: list[str] = []
 
+    field_names = EPISODE_MAP_FIELDS_VI if native_field_names else {}
     for position, record in enumerate(records, 1):
         raw_id = record.get("episode_id")
         match = EPISODE_ID_RE.fullmatch(raw_id) if isinstance(raw_id, str) else None
@@ -1000,7 +1111,7 @@ def check_episode_map(
             episode_ids.append(raw_id)
             episode_numbers.append((number, raw_id))
 
-        missing = [key for key in EPISODE_MAP_CORE_KEYS if key not in record]
+        missing = [field_names.get(key, key) for key in EPISODE_MAP_CORE_KEYS if key not in record]
         if missing:
             problems.append(f"{label}: missing required keys: {', '.join(missing)}")
 
@@ -1008,28 +1119,30 @@ def check_episode_map(
             if key not in record:
                 continue
             value = record[key]
+            field_name = field_names.get(key, key)
             if not isinstance(value, str):
-                problems.append(f"{label}: {key} must be a string")
+                problems.append(f"{label}: {field_name} must be a string")
             elif value.strip() in EPISODE_MAP_PLACEHOLDERS:
-                problems.append(f"{label}: {key} contains unfilled placeholder {value.strip()!r}")
+                problems.append(f"{label}: {field_name} contains unfilled placeholder {value.strip()!r}")
             elif not value.strip():
-                warnings.append(f"{label}: {key} is empty")
+                warnings.append(f"{label}: {field_name} is empty")
 
         for key in EPISODE_MAP_LIST_KEYS:
             if key not in record:
                 continue
             value = record[key]
+            field_name = field_names.get(key, key)
             if not isinstance(value, list):
-                problems.append(f"{label}: {key} must be a list")
+                problems.append(f"{label}: {field_name} must be a list")
                 continue
             for item in value:
                 if isinstance(item, str) and item.strip() in EPISODE_MAP_PLACEHOLDERS:
                     problems.append(
-                        f"{label}: {key} contains unfilled placeholder {item.strip()!r}"
+                        f"{label}: {field_name} contains unfilled placeholder {item.strip()!r}"
                     )
                     break
             if key in {"locations", "characters"} and not value:
-                warnings.append(f"{label}: {key} is empty")
+                warnings.append(f"{label}: {field_name} is empty")
 
         present_span_keys = [key for key in SOURCE_SPAN_KEYS if key in record]
         if present_span_keys:
@@ -1079,7 +1192,7 @@ def check_episode_map(
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Byte-accurate multi-episode screenplay intake guard")
+    parser = VietnameseArgumentParser(description="Đọc đúng byte và ranh giới từng tập của kịch bản dài.")
     commands = parser.add_subparsers(dest="command", required=True)
     index = commands.add_parser("index")
     index.add_argument("source", type=Path)
@@ -1112,10 +1225,17 @@ def _parser() -> argparse.ArgumentParser:
     merge.add_argument("--out", type=Path, required=True)
     merge.add_argument("--checkpoint", type=Path)
     merge.add_argument("--batch-size", type=int, required=True)
-    check_map = commands.add_parser("check-map", help="validate episode-map.jsonl syntax, IDs, and core keys")
+    check_map = commands.add_parser("check-map", help="Kiểm tra cú pháp, mã tập và các trường bắt buộc trong Dàn ý từng tập.jsonl.")
     check_map.add_argument("episode_map", type=Path)
     check_map.add_argument("--novel-index", type=Path, default=None)
     return parser
+
+
+def _cli_report(report: dict[str, Any]) -> dict[str, Any]:
+    for field in ("problems", "warnings"):
+        if field in report:
+            report[field] = [vi_message(message) for message in report[field]]
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1135,7 +1255,7 @@ def main(argv: list[str] | None = None) -> int:
                     source_ref=args.source_ref,
                 )
             )
-            write_index(args.out, document)
+            write_index(args.out, _cli_report(document))
             result: Any = {"output": str(args.out), "episode_count": document["episode_count"]}
             if document["unmapped_spans"]:
                 result["warnings"] = [
@@ -1144,12 +1264,12 @@ def main(argv: list[str] | None = None) -> int:
                 ]
             if document["problems"]:
                 result["problems"] = document["problems"]
-                print(json.dumps(result, sort_keys=True))
+                print(json.dumps(_cli_report(result), sort_keys=True))
                 return 2
         elif args.command == "verify":
             result = verify_index(args.index, args.source)
             if not result["verified"]:
-                print(json.dumps(result, sort_keys=True), file=sys.stderr)
+                print(json.dumps(_cli_report(result), sort_keys=True), file=sys.stderr)
                 return 1
         elif args.command == "slice":
             content = slice_episode(args.index, args.source, args.episode_id, args.out)
@@ -1157,9 +1277,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command in {"progress", "status"}:
             result = progress(args.index, args.source, args.episode_map, args.checkpoint, batch_size=args.batch_size)
         elif args.command == "check-map":
-            result = check_episode_map(args.episode_map, novel_index_path=args.novel_index)
+            result = check_episode_map(args.episode_map, novel_index_path=args.novel_index, native_field_names=True)
             if not result["valid"]:
-                print(json.dumps(result, sort_keys=True), file=sys.stderr)
+                print(json.dumps(_cli_report(result), sort_keys=True), file=sys.stderr)
                 return 1
         else:
             result = merge_batch(
@@ -1172,9 +1292,9 @@ def main(argv: list[str] | None = None) -> int:
                 batch_size=args.batch_size,
             )
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
-        print(json.dumps({"error": str(error)}), file=sys.stderr)
+        print(json.dumps({"error": vi_message(error)}), file=sys.stderr)
         return 1
-    print(json.dumps(result, sort_keys=True))
+    print(json.dumps(_cli_report(result), sort_keys=True))
     return 0
 
 

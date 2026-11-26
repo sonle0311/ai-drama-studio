@@ -1,0 +1,587 @@
+{
+  "review_id": "REVIEW-GOLDEN-001",
+  "scope": [
+    "story_script",
+    "assets",
+    "image_prompts",
+    "storyboard",
+    "keyframes",
+    "motion_prompts",
+    "fixture_safety"
+  ],
+  "reviewed_artifacts": [
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Hồ sơ thiết kế/characters.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Hồ sơ thiết kế/looks.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Hồ sơ thiết kế/locations.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Hồ sơ thiết kế/location-views.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Hồ sơ thiết kế/props.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Hồ sơ thiết kế/prop-states.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP001/episode-card.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP001/beats.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP001/screenplay.md",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP001/screenplay-index.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP001/assets/occurrences.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP001/assets/decisions.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP001/assets/continuity.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-image-prompts",
+      "artifact": "Tập phim/EP001/assets/image-prompt-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP001/storyboard/shots.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP001/storyboard/coverage.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP001/storyboard/keyframes.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-video-prompts",
+      "artifact": "Tập phim/EP001/storyboard/motion-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP002/episode-card.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP002/beats.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP002/screenplay.md",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP002/screenplay-index.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP002/assets/occurrences.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP002/assets/decisions.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP002/assets/continuity.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-image-prompts",
+      "artifact": "Tập phim/EP002/assets/image-prompt-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP002/storyboard/shots.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP002/storyboard/coverage.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP002/storyboard/keyframes.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-video-prompts",
+      "artifact": "Tập phim/EP002/storyboard/motion-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP003/episode-card.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP003/beats.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP003/screenplay.md",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP003/screenplay-index.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP003/assets/occurrences.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP003/assets/decisions.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP003/assets/continuity.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-image-prompts",
+      "artifact": "Tập phim/EP003/assets/image-prompt-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP003/storyboard/shots.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP003/storyboard/coverage.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP003/storyboard/keyframes.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-video-prompts",
+      "artifact": "Tập phim/EP003/storyboard/motion-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP004/episode-card.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP004/beats.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP004/screenplay.md",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP004/screenplay-index.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP004/assets/occurrences.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP004/assets/decisions.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP004/assets/continuity.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-image-prompts",
+      "artifact": "Tập phim/EP004/assets/image-prompt-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP004/storyboard/shots.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP004/storyboard/coverage.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP004/storyboard/keyframes.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-video-prompts",
+      "artifact": "Tập phim/EP004/storyboard/motion-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP005/episode-card.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP005/beats.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP005/screenplay.md",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP005/screenplay-index.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP005/assets/occurrences.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP005/assets/decisions.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP005/assets/continuity.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-image-prompts",
+      "artifact": "Tập phim/EP005/assets/image-prompt-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP005/storyboard/shots.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP005/storyboard/coverage.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP005/storyboard/keyframes.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-video-prompts",
+      "artifact": "Tập phim/EP005/storyboard/motion-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP006/episode-card.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP006/beats.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP006/screenplay.md",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP006/screenplay-index.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP006/assets/occurrences.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP006/assets/decisions.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP006/assets/continuity.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-image-prompts",
+      "artifact": "Tập phim/EP006/assets/image-prompt-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP006/storyboard/shots.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP006/storyboard/coverage.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP006/storyboard/keyframes.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-video-prompts",
+      "artifact": "Tập phim/EP006/storyboard/motion-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP007/episode-card.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP007/beats.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP007/screenplay.md",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP007/screenplay-index.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP007/assets/occurrences.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP007/assets/decisions.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP007/assets/continuity.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-image-prompts",
+      "artifact": "Tập phim/EP007/assets/image-prompt-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP007/storyboard/shots.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP007/storyboard/coverage.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP007/storyboard/keyframes.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-video-prompts",
+      "artifact": "Tập phim/EP007/storyboard/motion-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP008/episode-card.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP008/beats.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP008/screenplay.md",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-write",
+      "artifact": "Tập phim/EP008/screenplay-index.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP008/assets/occurrences.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP008/assets/decisions.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-assets",
+      "artifact": "Tập phim/EP008/assets/continuity.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-image-prompts",
+      "artifact": "Tập phim/EP008/assets/image-prompt-specs.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP008/storyboard/shots.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP008/storyboard/coverage.json",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-storyboard",
+      "artifact": "Tập phim/EP008/storyboard/keyframes.jsonl",
+      "authority": "accepted"
+    },
+    {
+      "owner": "short-drama-video-prompts",
+      "artifact": "Tập phim/EP008/storyboard/motion-specs.jsonl",
+      "authority": "accepted"
+    }
+  ],
+  "acceptance_refs": [
+    {
+      "owner": "creator",
+      "artifact": "Quyết định sáng tác/golden-production-acceptance.jsonl",
+      "record_id": "CD-GLOBAL-ASSET-SNAPSHOT"
+    },
+    {
+      "owner": "creator",
+      "artifact": "Quyết định sáng tác/golden-production-acceptance.jsonl",
+      "record_id": "CD-EP001-CHAIN-ACCEPTANCE"
+    },
+    {
+      "owner": "creator",
+      "artifact": "Quyết định sáng tác/golden-production-acceptance.jsonl",
+      "record_id": "CD-EP002-CHAIN-ACCEPTANCE"
+    },
+    {
+      "owner": "creator",
+      "artifact": "Quyết định sáng tác/golden-production-acceptance.jsonl",
+      "record_id": "CD-EP003-CHAIN-ACCEPTANCE"
+    },
+    {
+      "owner": "creator",
+      "artifact": "Quyết định sáng tác/golden-production-acceptance.jsonl",
+      "record_id": "CD-EP004-CHAIN-ACCEPTANCE"
+    },
+    {
+      "owner": "creator",
+      "artifact": "Quyết định sáng tác/golden-production-acceptance.jsonl",
+      "record_id": "CD-EP005-CHAIN-ACCEPTANCE"
+    },
+    {
+      "owner": "creator",
+      "artifact": "Quyết định sáng tác/golden-production-acceptance.jsonl",
+      "record_id": "CD-EP006-CHAIN-ACCEPTANCE"
+    },
+    {
+      "owner": "creator",
+      "artifact": "Quyết định sáng tác/golden-production-acceptance.jsonl",
+      "record_id": "CD-EP007-CHAIN-ACCEPTANCE"
+    },
+    {
+      "owner": "creator",
+      "artifact": "Quyết định sáng tác/golden-production-acceptance.jsonl",
+      "record_id": "CD-EP008-CHAIN-ACCEPTANCE"
+    }
+  ],
+  "findings_ref": {
+    "owner": "short-drama-review",
+    "artifact": "Thẩm định/findings.jsonl"
+  },
+  "review_method": "self_check",
+  "reviewer": "golden_fixture_maintainer",
+  "structural_validation": "run_by_tests",
+  "verdict": "APPROVE_WITH_NOTES",
+  "blocking_findings": [],
+  "open_blocker_count": 0,
+  "notes": [
+    "Exact readable Chinese text remains an explicit postproduction task.",
+    "Candidate-shaped authoring records are accepted only through the separate creator decisions; status words inside the records are not treated as acceptance.",
+    "Maintainer self-check updated after aligning per-episode planning records and Chinese prose with the episode screenplays; creator acceptance records remain fixture baselines."
+  ],
+  "supersession_decisions": []
+}

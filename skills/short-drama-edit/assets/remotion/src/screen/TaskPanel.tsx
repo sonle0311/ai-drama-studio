@@ -5,8 +5,8 @@ import { Frame, Header, RewardTag, Typed } from "./chrome";
 import { COLOURS, MONO, StyleProps, TOP_U, entrance, exit, glitch, unit } from "./tokens";
 
 /**
- * 【新任务】: title, the goal typed out, reward tags, an `N / M` item as the
- * 进度 line with its bar, and the countdown pulsing on each second.
+ * Nhiệm vụ mới: title, the goal typed out, reward tags, an `N / M` item as the
+ * Tiến độ line with its bar, and the countdown pulsing on each second.
  */
 export const TaskPanel: React.FC<StyleProps> = ({ text }) => {
   const frame = useCurrentFrame();
@@ -23,7 +23,7 @@ export const TaskPanel: React.FC<StyleProps> = ({ text }) => {
     <AbsoluteFill style={{ alignItems: "center", paddingTop: u * TOP_U.task, opacity: leaving * jitter.opacity }}>
       <div style={{ transform: `translate(${jitter.dx}px, ${(1 - leaving) * -u * 2}px) scale(${0.9 + 0.1 * shown})` }}>
         <Frame colour={COLOURS.task} width={panelWidth(width, height, 0.86, 0.76)}>
-          <Header text="【新任务】" colour={COLOURS.task} />
+          <Header text="Nhiệm vụ mới" colour={COLOURS.task} />
           <div
             style={{
               fontSize: u * 4.2,
@@ -58,7 +58,7 @@ export const TaskPanel: React.FC<StyleProps> = ({ text }) => {
                   justifyContent: "space-between",
                 }}
               >
-                <span>进度</span>
+                <span>Tiến độ</span>
                 <span style={{ fontFamily: MONO, fontWeight: 800 }}>{progressItem.text.replace(/／/g, "/")}</span>
               </div>
               <div style={{ height: u * 0.6, background: "#ffffff1c", marginTop: u * 0.4 }}>

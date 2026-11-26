@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   release:
+    if: github.repository == 'zenstory-ai/drama-skills'
     name: Source release
     permissions:
       contents: write

@@ -443,6 +443,7 @@ a.shotref:hover { color: var(--zs-signal-ink); border-color: var(--zs-signal); }
 .shot .no { font: var(--zs-weight-bold) var(--zs-text-12) var(--zs-mono); color: var(--zs-signal-ink); }
 .shot .tt { font-weight: var(--zs-weight-bold); font-size: var(--zs-text-15); line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
 .shot .pills { margin: 7px 0 var(--zs-space-2); }
+.shot .pill { height: auto; min-height: 24px; white-space: normal; overflow-wrap: anywhere; }
 .chain { display: grid; gap: 3px; font-size: var(--zs-text-12); color: var(--zs-ink-700); line-height: 1.5; }
 .chain div { display: grid; grid-template-columns: 26px minmax(0, 1fr); }
 .chain b { font-weight: var(--zs-weight-semibold); color: var(--zs-ink-500); font-size: var(--zs-text-11); }
@@ -683,6 +684,8 @@ a.shotref:hover { color: var(--zs-signal-ink); border-color: var(--zs-signal); }
   .tab .meta, .tab-sep { display: none; }
   .wrap { padding: var(--zs-space-4) var(--zs-space-4) 96px; }
   .head h2 { font-size: var(--zs-text-20); }
+  .board-tools .pills { min-width: 0; max-width: 100%; }
+  .board-tools .pill { min-width: 0; max-width: 100%; min-height: 24px; height: auto; white-space: normal; overflow-wrap: anywhere; }
   .head .actions { margin-left: 0; width: 100%; }
   .hero-t h1 { font-size: var(--zs-text-28); }
   .kpis, .gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zs-space-2); }

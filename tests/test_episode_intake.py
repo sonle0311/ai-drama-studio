@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unicodedata
 from pathlib import Path
 
 
@@ -75,6 +76,15 @@ class EpisodeIntakeTests(unittest.TestCase):
             self.assertIn("byte_end", row)
             self.assertEqual(row["byte_length"], row["byte_end"] - row["byte_start"])
         self.assertEqual(document["source_ref"], self.source.name)
+
+    def test_vietnamese_episode_slice_preserves_original_unicode_bytes(self) -> None:
+        text = "# Tập 01: Bến sông\nMai tìm thuyền.\n## TẬP 2: Mưa\nBình trả áo.\n"
+        for form in ("NFC", "NFD"):
+            raw = unicodedata.normalize(form, text).encode()
+            index = self.build(raw)
+            self.assertEqual([e["episode_id"] for e in index["episodes"]], ["EP001", "EP002"])
+            part = episode_intake.slice_episode(self.index_path, self.source, "EP002")
+            self.assertEqual(part, raw[raw.index(b"## "):])
 
     def test_chinese_numbers_and_markdown_ep_headings(self) -> None:
         document = self.build("第一集 起点\n甲\n第二集：转折\n乙\n# EP 3 收束\n丙\n".encode())
@@ -256,7 +266,7 @@ class ProgressAndMergeTests(unittest.TestCase):
         self.source.write_bytes(serial(8))
         self.index = self.root / "index.json"
         episode_intake.write_index(self.index, episode_intake.build_index(self.source))
-        self.map = self.root / "episode-map.jsonl"
+        self.map = self.root / "Dàn ý từng tập.jsonl"
         self.next_map = self.root / "episode-map.next.jsonl"
         self.checkpoint = self.root / "checkpoint.json"
 
@@ -267,6 +277,58 @@ class ProgressAndMergeTests(unittest.TestCase):
         path = self.root / name
         path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
         return path
+
+    def test_native_map_checks_merges_and_replays_with_legacy_fields(self) -> None:
+        entry = {
+            "mã_tập": "EP001", "tiêu_đề": "Bến đò", "mục_tiêu": "Tìm người lái đò",
+            "mở_đầu": "Đò trống", "xung_đột": "Nước đang lên", "bước_ngoặt": "Có tiếng còi",
+            "cao_trào": "Mai đưa tay kéo khách", "kết_tập": "Thuyền về bến",
+            "trạng_thái_bàn_giao": "Áo mưa ở lại trên đò", "gieo_và_gặt": [],
+            "địa_điểm": ["Bến"], "nhân_vật": ["Mai"],
+            "source_chapters": [1, 2], "extra": {"title": "nhãn nội bộ"},
+        }
+        native_batch = self.batch("đợt đầu.jsonl", [entry])
+        report = run_cli("check-map", native_batch)
+        self.assertEqual(report.returncode, 0, report.stderr)
+        initial = episode_intake.merge_batch(self.index, self.source, native_batch, self.map,
+                                             self.next_map, self.checkpoint, batch_size=2)
+        self.assertEqual(initial["added"], ["EP001"])
+        self.assertEqual(initial["progress"]["completed"], ["EP001"])
+        self.assertEqual(json.loads(self.next_map.read_bytes()), entry)
+        self.map.write_bytes(self.next_map.read_bytes())
+
+        # Replaying equivalent old-format data preserves the already written Vietnamese map.
+        legacy = {key: entry[alias] for key, alias in episode_intake.EPISODE_MAP_FIELDS_VI.items()}
+        legacy.update({"source_chapters": entry["source_chapters"], "extra": entry["extra"]})
+        replay = self.batch("đợt cũ.jsonl", [legacy])
+        result = episode_intake.merge_batch(self.index, self.source, replay, self.map,
+                                            self.next_map, self.checkpoint, batch_size=2)
+        self.assertEqual((result["added"], result["updated"]), ([], []))
+        self.assertEqual(self.next_map.read_bytes(), self.map.read_bytes())
+        self.assertTrue(episode_intake.check_episode_map(replay)["valid"])
+        incomplete = self.batch("thiếu trường.jsonl", [{"mã_tập": "EP001"}])
+        diagnostics = json.loads(run_cli("check-map", incomplete).stderr)["problems"]
+        self.assertTrue(any("tiêu_đề" in item and "trạng_thái_bàn_giao" in item for item in diagnostics), diagnostics)
+
+
+        # An English and a decomposed Vietnamese alias can agree in the same row.
+        combined = dict(entry)
+        combined.update({"title": "Bến đò", unicodedata.normalize("NFD", "tiêu_đề"): "Bến đò"})
+        self.assertTrue(episode_intake.check_episode_map(self.batch("kết hợp.jsonl", [combined]))["valid"])
+
+    def test_conflicting_aliases_are_rejected_before_writing_any_output(self) -> None:
+        self.map.write_text('{"episode_id":"EP001","title":"Hiện tại"}\n', encoding="utf-8")
+        before = self.map.read_bytes()
+        batch = self.batch("xung đột.jsonl", [{"mã_tập": "EP001", "title": "A", "tiêu_đề": "B"}])
+        checked = run_cli("check-map", batch)
+        self.assertNotEqual(checked.returncode, 0)
+        self.assertIn("hai giá trị khác nhau", json.loads(checked.stderr)["problems"][0])
+        with self.assertRaisesRegex(ValueError, "tiêu_đề"):
+            episode_intake.merge_batch(self.index, self.source, batch, self.map, self.next_map,
+                                       self.checkpoint, batch_size=2)
+        self.assertEqual(self.map.read_bytes(), before)
+        self.assertFalse(self.next_map.exists())
+        self.assertFalse(self.checkpoint.exists())
 
     def test_progress_handles_noncontiguous_completion_and_is_byte_idempotent(self) -> None:
         self.map.write_text('{"episode_id":"EP001"}\n{"episode_id":"EP004"}\n', encoding="utf-8")
@@ -499,7 +561,7 @@ class CliTests(unittest.TestCase):
             result = run_cli("index", bad, "--out", index)
             self.assertNotEqual(result.returncode, 0)
             candidate = json.loads(index.read_text(encoding="utf-8"))
-            self.assertTrue(any("out of source order" in problem for problem in candidate["problems"]))
+            self.assertTrue(any("Thứ tự các tập" in problem for problem in candidate["problems"]))
 
     def test_manual_index_cli_accepts_agent_line_boundaries(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -520,11 +582,11 @@ class CliTests(unittest.TestCase):
                 "--out",
                 index,
                 "--source-ref",
-                "输入/非标准 剧本.txt",
+                "Đầu vào/非标准 剧本.txt",
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             document = json.loads(index.read_text(encoding="utf-8"))
-            self.assertEqual(document["source_ref"], "输入/非标准 剧本.txt")
+            self.assertEqual(document["source_ref"], "Đầu vào/非标准 剧本.txt")
             self.assertEqual(document["episodes"][1]["line_start"], 4)
 
     def test_unreadable_source_does_not_replace_existing_candidate(self) -> None:
@@ -570,7 +632,7 @@ class WorkflowContractTests(unittest.TestCase):
             index = root / "intake-index.json"
             sliced = root / "ep001.txt"
             batch = root / "batch.jsonl"
-            episode_map = root / "episode-map.jsonl"
+            episode_map = root / "Dàn ý từng tập.jsonl"
             merged_map = root / "episode-map.merged.jsonl"
             checkpoint = root / "checkpoint.json"
             source.write_bytes(serial(2))
@@ -834,9 +896,9 @@ class HardenedValidationTests(unittest.TestCase):
                 ".",
                 "./",
                 "./episodes.txt",
-                "输入/./episodes.txt",
-                "输入//episodes.txt",
-                "输入/episodes.txt/",
+                "Đầu vào/./episodes.txt",
+                "Đầu vào//episodes.txt",
+                "Đầu vào/episodes.txt/",
                 "../episodes.txt",
                 "/episodes.txt",
             ):
@@ -1085,7 +1147,7 @@ class CheckEpisodeMapTests(unittest.TestCase):
     def test_valid_12_key_episode_map_passes_cleanly_via_cli(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            map_path = root / "episode-map.jsonl"
+            map_path = root / "Dàn ý từng tập.jsonl"
             self._write_jsonl(
                 map_path,
                 [
@@ -1108,7 +1170,7 @@ class CheckEpisodeMapTests(unittest.TestCase):
             root = Path(directory)
 
             # Template with __FILL__ must fail hard.
-            template_path = SUITE / "skills/short-drama-develop/assets/episode-map.jsonl"
+            template_path = SUITE / "skills/short-drama-develop/assets/Dàn ý từng tập.jsonl"
             template_res = episode_intake.check_episode_map(template_path)
             self.assertFalse(template_res["valid"])
             self.assertTrue(
@@ -1160,7 +1222,7 @@ class CheckEpisodeMapTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            map_path = root / "episode-map.jsonl"
+            map_path = root / "Dàn ý từng tập.jsonl"
             self._write_jsonl(
                 map_path,
                 [
@@ -1178,10 +1240,10 @@ class CheckEpisodeMapTests(unittest.TestCase):
             self.assertTrue(payload["valid"])
             self.assertEqual(payload["problems"], [])
             warnings_text = "\n".join(payload["warnings"])
-            self.assertIn("jumps from EP001 to EP003", warnings_text)
-            self.assertIn("EP003: empty source chapter span (source_chapters)", warnings_text)
-            self.assertIn("EP004: source chapter(s) not found in novel index: 4, 5, 6, 7, 8, 9", warnings_text)
-            self.assertIn("EP005: unlinked source chapter span", warnings_text)
+            self.assertIn("từ EP001 đến EP003", warnings_text)
+            self.assertIn("EP003: khoảng chương nguồn đang trống (source_chapters)", warnings_text)
+            self.assertIn("EP004: không tìm thấy các chương sau trong chỉ mục tiểu thuyết: 4, 5, 6, 7, 8, 9", warnings_text)
+            self.assertIn("EP005: chưa liên kết chương nguồn", warnings_text)
 
             # Even without --novel-index, partial linkage across episodes flags EP003 and EP005.
             no_index = episode_intake.check_episode_map(map_path)
@@ -1201,7 +1263,7 @@ class CheckEpisodeMapTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            # 2. UTF-8 with BOM in both _index.json and episode-map.jsonl succeeds cleanly
+            # 2. UTF-8 with BOM in both _index.json and Dàn ý từng tập.jsonl succeeds cleanly
             #    and validates intermediate chapters (2, 3, 4) from "第1章-第5章".
             novel_index_path = root / "_index.json"
             novel_index_path.write_text(
@@ -1230,8 +1292,8 @@ class CheckEpisodeMapTests(unittest.TestCase):
             payload = json.loads(cli.stdout)
             self.assertTrue(payload["valid"])
             warnings_text = "\n".join(payload["warnings"])
-            self.assertIn("EP001: source chapter(s) not found in novel index: 2, 3, 4", warnings_text)
-            self.assertIn("EP002: source chapter(s) not found in novel index: 2, 3, 4", warnings_text)
+            self.assertIn("EP001: không tìm thấy các chương sau trong chỉ mục tiểu thuyết: 2, 3, 4", warnings_text)
+            self.assertIn("EP002: không tìm thấy các chương sau trong chỉ mục tiểu thuyết: 2, 3, 4", warnings_text)
 
             # 3. "__FILL__" placeholder inside list fields must fail hard.
             fill_list_map = root / "fill-list.jsonl"

@@ -129,8 +129,8 @@ PLACEHOLDER = re.compile(r"^<.*>$")
 # in practice. Only a wholly referential entry is a defect: "站在柜台东侧（与上一
 # 镜相同）" still says where the character is.
 BACK_REFERENCE = re.compile(
-    r"^(同上一?镜?|同前一?镜?|同上镜|与上一?镜相同|照旧"
-    r"|(位置|朝向|目光|手部|状态|持物)?(保持)?不变|无变化"
+    r"^(同上一?cú máy?|同前一?cú máy?|同上镜|与上一?镜相同|照旧"
+    r"|(Vị trí|朝向|目光|手部|状态|持物)?(保持)?不变|KhôngThay đổi"
     r"|same as (above|before|previous( shot)?)|unchanged|no change)$",
     re.IGNORECASE,
 )

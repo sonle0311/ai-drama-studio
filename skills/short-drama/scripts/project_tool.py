@@ -29,6 +29,89 @@ from pathlib import Path, PurePosixPath
 from types import ModuleType
 from typing import Any, Iterator
 
+from functools import lru_cache
+from typing import NoReturn
+
+
+# BEGIN SHARED: vi_cli
+@lru_cache(maxsize=1)
+def _vi_message_catalog() -> dict[str, str]:
+    """Load the consumer skill’s Vietnamese interface messages."""
+    location = Path(__file__).resolve().parents[1] / "assets" / "cli-vi.json"
+    if not location.is_file():
+        return {}
+    value = json.loads(location.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in value.items()}
+
+
+def vi_message(value: object) -> str:
+    """Translate a diagnostic at the display boundary and retain its arguments."""
+    if isinstance(value, OSError) and value.filename is not None:
+        labels = {2: "Không tìm thấy", 13: "Không có quyền truy cập", 17: "Đã tồn tại",
+                  20: "Cần đường dẫn thư mục", 21: "Cần đường dẫn tệp", 28: "Hết dung lượng"}
+        detail = labels.get(value.errno or 0, f"Lỗi hệ thống {value.errno}")
+        return f"{detail}: {value.filename}"
+    if isinstance(value, json.JSONDecodeError):
+        return f"JSON không hợp lệ tại dòng {value.lineno}, cột {value.colno}."
+    message = str(value)
+    catalog = _vi_message_catalog()
+    if message in catalog:
+        return catalog[message]
+    for template, translation in catalog.items():
+        if "{}" in template:
+            pattern = "(.*?)".join(re.escape(part) for part in template.split("{}"))
+            match = re.fullmatch(pattern, message, re.DOTALL)
+            if match:
+                return translation.format(*(catalog.get(group, group) for group in match.groups()))
+    return message
+
+
+def _vi_argparse(text: str) -> str:
+    # argparse's headings and diagnostics differ slightly across Python releases.
+    phrases = {
+        "usage: ": "Cách dùng: ", "positional arguments:": "Tham số vị trí:",
+        "optional arguments:": "Tùy chọn:", "options:": "Tùy chọn:",
+        "show this help message and exit": "hiển thị hướng dẫn rồi thoát",
+        "the following arguments are required: ": "thiếu tham số bắt buộc: ",
+        "unrecognized arguments: ": "tham số không hợp lệ: ",
+        "invalid choice: ": "giá trị không hợp lệ: ", "(choose from ": "(chọn trong ",
+        "invalid int value: ": "cần số nguyên, đã nhận: ",
+        "invalid float value: ": "cần một số, đã nhận: ",
+        "expected one argument": "cần một giá trị",
+        "expected at least one argument": "cần ít nhất một giá trị",
+        "not allowed with argument ": "không dùng chung với ",
+        "one of the arguments ": "cần một trong các tham số ",
+        " is required": " (bắt buộc)", "argument ": "tham số ",
+    }
+    for original, translated in phrases.items():
+        text = text.replace(original, translated)
+    return text
+
+
+def vi_console_text(message: str, encoding: str | None) -> str:
+    """Keep redirected CLI output portable on legacy non-Unicode terminals."""
+    if (encoding or "utf8").lower().replace("-", "").replace("_", "") in {"utf8", "cp65001"}:
+        return message
+    import unicodedata
+    folded = unicodedata.normalize("NFD", message.replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(c for c in folded if not unicodedata.combining(c))
+    return plain.encode("ascii", "backslashreplace").decode("ascii")
+
+
+class VietnameseArgumentParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_help()), sys.stdout.encoding)
+
+    def format_usage(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_usage()), sys.stderr.encoding)
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        notice = f"{self.prog}: lỗi: {_vi_argparse(vi_message(message))}\n"
+        self.exit(2, vi_console_text(notice, sys.stderr.encoding))
+# END SHARED: vi_cli
+
+
 
 MINIMUM_PYTHON = (3, 9)
 if sys.version_info < MINIMUM_PYTHON:
@@ -41,22 +124,22 @@ if sys.version_info < MINIMUM_PYTHON:
 PROJECT_FILE = "short-drama.json"
 STATE_FILE = Path(".short-drama/state.json")
 STATE_SCHEMA = "2.0"
-DEFAULT_PROMPT_LANGUAGE = "en"
+DEFAULT_PROMPT_LANGUAGE = "vi-VN"
 LANGUAGE_TAG_RE = re.compile(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*")
 DELIVERY_SUFFIXES = {".md", ".json", ".jsonl"}
 CREATOR_DOCUMENTS = (
-    "剧本.md",
-    "视觉设定.md",
-    "分镜.md",
-    "图片提示词.md",
-    "视频提示词.md",
+    "Kịch bản.md",
+    "Thiết kế hình ảnh.md",
+    "Phân cảnh.md",
+    "Prompt ảnh.md",
+    "Prompt video.md",
 )
 # The cut list is written after the media exists, so an episode that never
 # reached editing is complete without one. It travels with a handover when it is
 # there -- without it the next person has to re-cut the film from scratch -- but
 # it is never reported as a missing creator document.
-POST_PRODUCTION_DOCUMENTS = ("剪辑单.md",)
-EXPORT_MEDIA_DIRECTORY = "制作成果"
+POST_PRODUCTION_DOCUMENTS = ("Danh sách dựng.md",)
+EXPORT_MEDIA_DIRECTORY = "Kết quả sản xuất"
 EXPORT_SCHEMA = "1.0"
 EPISODE_ID_RE = re.compile(r"EP(?:[0-9]{3}|[1-9][0-9]{3,})")
 WINDOWS_FORBIDDEN_PATH_CHARACTERS = frozenset('<>:"|?*')
@@ -78,13 +161,13 @@ WINDOWS_RESERVED_PATH_STEMS = frozenset(
 )
 
 CANONICAL_ROOTS = {
-    "inputs": "输入",
-    "development": "项目开发",
-    "bible": "设定集",
-    "episodes": "剧集",
-    "delivery": "交付",
-    "creator-decisions": "创作者决策",
-    "reviews": "审查",
+    "inputs": "Đầu vào",
+    "development": "Phát triển dự án",
+    "bible": "Hồ sơ thiết kế",
+    "episodes": "Tập phim",
+    "delivery": "Bàn giao",
+    "creator-decisions": "Quyết định sáng tác",
+    "reviews": "Thẩm định",
 }
 LEGACY_ROOTS = {role: role for role in CANONICAL_ROOTS}
 ROOT_ROLE_ALIASES: dict[str, str] = {
@@ -125,14 +208,15 @@ RHYTHM_PROFILE_FORMS = (
     "guoman",
     "anime",
     "2d_anime",
-    "实拍",
-    "二维动态漫",
-    "风格化三维",
-    "水墨笔触",
-    "Q版表达",
-    "Q 版表达",
-    "国漫二次元",
+    "Quay người thật",
+    "Truyện tranh động 2D",
+    "Hoạt hình 3D cách điệu",
+    "Nét vẽ thủy mặc",
+    "Tạo hình chibi",
+    "Hoạt hình Trung Quốc 2D",
 )
+# Preserve values that can already be present in a pre-localization project.
+LEGACY_RHYTHM_FORMS = ("实拍", "二维动态漫", "风格化三维", "水墨笔触", "Q版表达", "Q 版表达", "国漫二次元")
 RHYTHM_PROFILE_FIELDS = {
     "form": "form",
     "first_hook_seconds": "seconds",
@@ -224,6 +308,7 @@ def normalize_language_tag(value: str, *, field: str) -> str:
     return tag
 
 
+# BEGIN SHARED: project_languages
 def project_languages(project: Mapping[str, Any]) -> dict[str, str]:
     format_block = project.get("format")
     prompt_language = (
@@ -245,14 +330,16 @@ def project_languages(project: Mapping[str, Any]) -> dict[str, str]:
     video_prompt_language = (
         choices.get("video_prompt_language") if isinstance(choices, Mapping) else None
     )
+    # Older projects used English when they had no prompt_language field.
+    legacy_prompt_language = prompt_language or "en"
     return {
-        "language": str(project.get("language") or "zh-CN"),
-        "prompt_language": str(prompt_language or DEFAULT_PROMPT_LANGUAGE),
+        "language": str(project.get("language") or "vi-VN"),
+        "prompt_language": str(legacy_prompt_language),
         "video_prompt_language": str(
-            video_prompt_language or prompt_language or DEFAULT_PROMPT_LANGUAGE
+            video_prompt_language or legacy_prompt_language
         ),
     }
-
+# END SHARED: project_languages
 
 def project_video_model_profile(project: Mapping[str, Any]) -> dict[str, Any]:
     """Expose the accepted prompt-facing model choices without guessing defaults."""
@@ -342,7 +429,7 @@ def rhythm_profile_problems(profile: Any) -> list[str]:
         number = isinstance(value, (int, float)) and not isinstance(value, bool)
         whole = isinstance(value, int) and not isinstance(value, bool)
         if kind == "form":
-            ok = isinstance(value, str) and value in RHYTHM_PROFILE_FORMS
+            ok = isinstance(value, str) and value in (RHYTHM_PROFILE_FORMS + LEGACY_RHYTHM_FORMS)
             expected = " or ".join(RHYTHM_PROFILE_FORMS)
         elif kind == "boolean":
             ok = isinstance(value, bool)
@@ -485,7 +572,7 @@ def initialize_project(
     project.update(
         {
             "project_id": f"SD-{uuid.uuid4().hex[:12].upper()}",
-            "title": title.strip() or "未命名短剧",
+            "title": title.strip() or "Phim ngắn chưa có tên",
             "language": language,
             "created_at": utc_now(),
         }
@@ -580,6 +667,18 @@ def _validate_existing_path_spelling(root: Path, relative: str, *, label: str) -
             return
         identity = _portable_path_identity(part)
         matches = [entry for entry in entries if _portable_path_identity(entry.name) == identity]
+        if len(matches) == 1 and matches[0].name != part:
+            spelling = matches[0].name
+            if unicodedata.normalize("NFC", spelling) == unicodedata.normalize("NFC", part):
+                # A normalization-insensitive volume can return a decomposed spelling
+                # for the very same directory entry. Never merge distinct files.
+                try:
+                    requested = os.lstat(current / part)
+                except FileNotFoundError:
+                    pass
+                else:
+                    if os.path.samestat(requested, matches[0].stat(follow_symlinks=False)):
+                        part = spelling
         alias = next((entry.name for entry in matches if entry.name != part), None)
         if alias is not None:
             existing = PurePosixPath(*prefix, alias).as_posix()
@@ -614,7 +713,7 @@ def _validate_path_set(root: Path, relatives: Iterable[str], *, label: str) -> l
 
 
 def _root_role(name: str) -> str | None:
-    return ROOT_ROLE_ALIASES.get(name.casefold())
+    return ROOT_ROLE_ALIASES.get(unicodedata.normalize("NFC", name.casefold()))
 
 
 def is_protected_project_text(value: str | Path) -> bool:
@@ -766,7 +865,7 @@ def _project_layout_from_root(root: Path, state: Mapping[str, Any] | None = None
         for entry in root.iterdir()
         if (entry.is_symlink() or entry.is_dir())
         if (role := _root_role(entry.name)) in LAYOUT_PINNING_ROLES
-        if entry.name not in {CANONICAL_ROOTS[role], LEGACY_ROOTS[role]}
+        if unicodedata.normalize("NFC", entry.name) not in {CANONICAL_ROOTS[role], LEGACY_ROOTS[role]}
         if _directory_has_content(entry)
     )
     unsafe_roots = sorted(
@@ -2178,7 +2277,7 @@ def _export_exclusions(root: Path, episodes_name: str) -> list[str]:
     """Name every top-level project directory this export did not copy.
 
     A fixed list lies twice over: it names roots a legacy-layout project does
-    not have, and it stays silent about a published 设定集/ that the handover is
+    not have, and it stays silent about a published Hồ sơ thiết kế/ that the handover is
     missing.
     """
     excluded: list[str] = []
@@ -2347,27 +2446,27 @@ def _load_creator_checker() -> ModuleType:
 def _episode_skeletons(episode: str, *, title: str | None = None) -> dict[str, str]:
     suffix = f" · {title.strip()}" if title and title.strip() else ""
     return {
-        "剧本.md": (
+        "Kịch bản.md": (
             f"# {episode}{suffix}\n\n"
-            f"<!-- 待补全：按 `## {episode}-SC001 内|外|内外 · 地点 · 时间` 编写本集场次、动作与台词 -->\n"
+            f"<!-- Cần hoàn thiện: theo `## {episode}-SC001 Nội|Ngoại|Nội/Ngoại · Bối cảnh · Thời gian` Viết tiêu đề cho tập này、Hành động và lời thoại -->\n"
         ),
-        "视觉设定.md": (
-            f"# {episode} 视觉设定\n\n"
-            "- 制作形态：\n"
-            "- 时代背景：\n\n"
-            "<!-- 待补全：按 `## 人物 · <名称>` / `## 造型 · <名称>` / `## 地点 · <名称>` / `## 道具 · <名称>` 补充视觉设定条目 -->\n"
+        "Thiết kế hình ảnh.md": (
+            f"# {episode} Thiết kế hình ảnh\n\n"
+            "- Hình thức sản xuất：\n"
+            "- Bối cảnh thời đại：\n\n"
+            "<!-- Cần hoàn thiện: theo `## Nhân vật · <Tên>` / `## Tạo hình · <Tên>` / `## Bối cảnh · <Tên>` / `## Đạo cụ · <Tên>` Thêm các mục về thiết kế hình ảnh -->\n"
         ),
-        "分镜.md": (
-            f"# {episode} 分镜\n\n"
-            f"<!-- 待补全：按 `## SHOT-{episode}-001 · <标题>` 编写分镜（含来源、时长、景别/机位、输入参考图、出场设定与 `### 首帧提示词`） -->\n"
+        "Phân cảnh.md": (
+            f"# {episode} Phân cảnh\n\n"
+            f"<!-- Cần hoàn thiện: theo `## SHOT-{episode}-001 · <Tiêu đề>` Viết kịch bản phân cảnh（Bao gồm nguồn tham khảo、Thời lượng、Cỡ cảnh/Vị trí máy、Ảnh tham chiếu đầu vào、Thiết lập cảnh và `### Prompt khung đầu`） -->\n"
         ),
-        "图片提示词.md": (
-            f"# {episode} 图片提示词\n\n"
-            "<!-- 待补全：按 `## IMG-<ID> · <名称>` 编写设定图/参考图提示词（含用途、参考与 `### 可复制提示词`） -->\n"
+        "Prompt ảnh.md": (
+            f"# {episode} Prompt ảnh\n\n"
+            "<!-- Cần hoàn thiện: theo `## IMG-<ID> · <Tên>` Viết sơ đồ thiết kế/Ảnh tham chiếuPrompt（Bao gồm mục đích sử dụng、Tham khảo và `### Prompt có thể sao chép`） -->\n"
         ),
-        "视频提示词.md": (
-            f"# {episode} 视频提示词\n\n"
-            f"<!-- 待补全：按 `## MOTION-{episode}-001 · <标题>` 编写视频提示词（含分镜、时长、生成方式、输入参考图与 `### 可复制提示词`） -->\n"
+        "Prompt video.md": (
+            f"# {episode} Prompt video\n\n"
+            f"<!-- Cần hoàn thiện: theo `## MOTION-{episode}-001 · <Tiêu đề>` Viết gợi ý cho video（Bao gồm phân cảnh、Thời lượng、Cách tạo、Nhập sơ đồ tham khảo và `### Prompt có thể sao chép`） -->\n"
         ),
     }
 
@@ -2394,7 +2493,7 @@ def scaffold_episode(
     except FileNotFoundError:
         initialize_project(
             path,
-            title=(title or "").strip() or "未命名短剧",
+            title=(title or "").strip() or "Phim ngắn chưa có tên",
             language="zh-CN",
             aspect_ratio="9:16",
             suite_root=suite_root,
@@ -2447,16 +2546,16 @@ def scaffold_episode(
             texts[name] = target.read_text(encoding="utf-8")
 
     checker = _load_creator_checker()
-    screenplay = checker._strip_html_comments(checker._normalize_text(texts["剧本.md"]))
-    visual = checker._strip_html_comments(checker._normalize_text(texts["视觉设定.md"]))
+    screenplay = checker._strip_html_comments(checker._normalize_text(texts["Kịch bản.md"]))
+    visual = checker._strip_html_comments(checker._normalize_text(texts["Thiết kế hình ảnh.md"]))
     storyboard = checker._strip_html_comments(
-        checker._normalize_text(texts["分镜.md"]), preserve_copyable=True
+        checker._normalize_text(texts["Phân cảnh.md"]), preserve_copyable=True
     )
     images_text = checker._strip_html_comments(
-        checker._normalize_text(texts["图片提示词.md"]), preserve_copyable=True
+        checker._normalize_text(texts["Prompt ảnh.md"]), preserve_copyable=True
     )
     video = checker._strip_html_comments(
-        checker._normalize_text(texts["视频提示词.md"]), preserve_copyable=True
+        checker._normalize_text(texts["Prompt video.md"]), preserve_copyable=True
     )
 
     scenes: list[str] = [
@@ -2483,19 +2582,19 @@ def scaffold_episode(
     for shot_id, body in shots_map.items():
         fields = checker._fields(body, owner=shot_id, errors=[])
         claimed_scenes.update(
-            checker._shot_sources(fields.get("来源", ""), shot_id, known_scenes, [])
+            checker._shot_sources(fields.get("Nguồn", ""), shot_id, known_scenes, [])
         )
-        for img_id, _, _ in checker.IMG_RE.findall(fields.get("图片提示词项", "")):
+        for img_id, _, _ in checker.IMG_RE.findall(fields.get("Mục prompt ảnh", "")):
             if img_id not in referenced_images:
                 referenced_images.append(img_id)
-        if checker._copyable_prompt(body, heading=r"首帧提示词") is None:
+        if checker._copyable_prompt(body, heading=r"Prompt khung đầu") is None:
             shots_missing_keyframe.append(shot_id)
 
     motion_shot_by_id: dict[str, str] = {}
     covered_shots: set[str] = set()
     for motion_id, body in motions_map.items():
         fields = checker._fields(body, owner=motion_id, errors=[])
-        shot_id = checker._plain(fields.get("分镜", ""))
+        shot_id = checker._plain(fields.get("Phân cảnh", ""))
         motion_shot_by_id[motion_id] = shot_id
         if shot_id:
             covered_shots.add(shot_id)
@@ -2504,62 +2603,62 @@ def scaffold_episode(
     if not scenes:
         gaps.append(
             {
-                "document": "剧本.md",
+                "document": "Kịch bản.md",
                 "kind": "missing_scenes",
-                "message": f"剧本.md 还没有可解析的场次标题（示例：## {episode}-SC001 内 · 地点 · 日）",
+                "message": f"Kịch bản.md Chưa có tiêu đề cảnh có thể phân tích（Ví dụ: ## {episode}-SC001 Nội · Bối cảnh · Ngày）",
             }
         )
     if not visual_entries:
         gaps.append(
             {
-                "document": "视觉设定.md",
+                "document": "Thiết kế hình ảnh.md",
                 "kind": "missing_visual_entries",
-                "message": "视觉设定.md 还没有人物/造型/地点/道具条目（示例：## 人物 · <名称>）",
+                "message": "Thiết kế hình ảnh.md chưa cóNhân vật/Tạo hình/Bối cảnh/Mục về đạo cụ（Ví dụ: ## Nhân vật · <Tên>）",
             }
         )
     if not shots_map:
         gaps.append(
             {
-                "document": "分镜.md",
+                "document": "Phân cảnh.md",
                 "kind": "missing_shots",
-                "message": f"分镜.md 还没有 SHOT 条目（示例：## SHOT-{episode}-001 · <标题>）",
+                "message": f"Phân cảnh.md chưa có SHOT mục（Ví dụ: ## SHOT-{episode}-001 · <Tiêu đề>）",
             }
         )
     for scene_id in scenes:
         if scene_id not in claimed_scenes and scene_id not in unfilmed:
             gaps.append(
                 {
-                    "document": "分镜.md",
+                    "document": "Phân cảnh.md",
                     "kind": "unclaimed_scene",
                     "id": scene_id,
-                    "message": f"场次 {scene_id} 尚未被任何 SHOT 的来源字段承接（或记入未拍场次）",
+                    "message": f"Cảnh {scene_id} Chưa được sử dụng bởi SHOT Trường nguồn（hoặc ghi vào cảnh chưa quay）",
                 }
             )
     for shot_id in shots_missing_keyframe:
         gaps.append(
             {
-                "document": "分镜.md",
+                "document": "Phân cảnh.md",
                 "kind": "missing_keyframe_prompt",
                 "id": shot_id,
-                "message": f"{shot_id} 缺少唯一且非空的 ### 首帧提示词 引用块",
+                "message": f"{shot_id} cần đúng một mục có nội dung cho ### Prompt khung đầu khối trích dẫn",
             }
         )
     for img_id in referenced_images:
         if img_id not in images_map:
             gaps.append(
                 {
-                    "document": "图片提示词.md",
+                    "document": "Prompt ảnh.md",
                     "kind": "missing_image_prompt",
                     "id": img_id,
-                    "message": f"分镜引用了 {img_id}，但图片提示词.md 中尚无 ## {img_id} · <名称>",
+                    "message": f"Phân cảnh tham khảo {img_id}, Nhưng gợi ý hình ảnh.md vẫn chưa ## {img_id} · <Tên>",
                 }
             )
     if not motions_map:
         gaps.append(
             {
-                "document": "视频提示词.md",
+                "document": "Prompt video.md",
                 "kind": "missing_motions",
-                "message": f"视频提示词.md 还没有 MOTION 条目（示例：## MOTION-{episode}-001 · <标题>）",
+                "message": f"Prompt video.md chưa có MOTION mục（Ví dụ: ## MOTION-{episode}-001 · <Tiêu đề>）",
             }
         )
     for shot_id in shots_map:
@@ -2567,21 +2666,21 @@ def scaffold_episode(
             expected_motion = "MOTION-" + shot_id[len("SHOT-") :]
             gaps.append(
                 {
-                    "document": "视频提示词.md",
+                    "document": "Prompt video.md",
                     "kind": "missing_motion_for_shot",
                     "id": shot_id,
                     "expected_id": expected_motion,
-                    "message": f"分镜 {shot_id} 尚未在视频提示词.md 中建立对应的 {expected_motion}",
+                    "message": f"Phân cảnh {shot_id} chưa được thiết lập trong gợi ý video.md để chỉ đến phân cảnh {expected_motion}",
                 }
             )
     for motion_id, shot_id in motion_shot_by_id.items():
         if not shot_id or shot_id not in shots_map:
             gaps.append(
                 {
-                    "document": "视频提示词.md",
+                    "document": "Prompt video.md",
                     "kind": "orphan_motion",
                     "id": motion_id,
-                    "message": f"{motion_id} 指向的分镜 {shot_id or '(空)'} 不在分镜.md 中",
+                    "message": f"{motion_id} không có trong phân cảnh {shot_id or '(trống)'} Dự án đạt giới hạn số lượng nút.md trong",
                 }
             )
 
@@ -2997,13 +3096,13 @@ def _parse_json_object_arg(raw: str | None, *, flag: str) -> dict[str, Any] | No
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Manage a short-drama filesystem project.")
+    parser = VietnameseArgumentParser(description="Quản lý dự án phim ngắn trên máy.")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    init = commands.add_parser("init", help="Initialize a project without creative content.")
+    init = commands.add_parser("init", help="Khởi tạo thư mục và cấu hình dự án.")
     init.add_argument("path")
     init.add_argument("--title", required=True)
-    init.add_argument("--language", default="zh-CN")
+    init.add_argument("--language", default="vi-VN")
     init.add_argument("--prompt-language", default=DEFAULT_PROMPT_LANGUAGE)
     init.add_argument("--aspect-ratio", default="9:16")
     init.add_argument("--episode-count", type=int)
@@ -3011,7 +3110,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     configure = commands.add_parser(
         "configure",
-        help="Incrementally update short-drama.json and mark authority blocks accepted.",
+        help="Cập nhật cấu hình trong short-drama.json và ghi nhận các lựa chọn đã duyệt.",
     )
     configure.add_argument("path", nargs="?", default=".")
     configure.add_argument("--title")
@@ -3022,46 +3121,46 @@ def build_parser() -> argparse.ArgumentParser:
     configure.add_argument("--target-seconds", type=float, dest="target_seconds_per_episode")
     configure.add_argument(
         "--pacing-json",
-        help="JSON object or @<path> for pacing rates.",
+        help="Đối tượng JSON hoặc @<đường-dẫn> chứa tốc độ dùng để ước tính thời lượng.",
     )
     configure.add_argument(
         "--visual-direction-json",
-        help="JSON object or @<path> for visual_direction choices.",
+        help="Đối tượng JSON hoặc @<đường-dẫn> chứa lựa chọn visual_direction.",
     )
     configure.add_argument(
         "--production-profile-json",
-        help="JSON object or @<path> for production_profile choices.",
+        help="Đối tượng JSON hoặc @<đường-dẫn> chứa lựa chọn production_profile.",
     )
     configure.add_argument(
         "--rhythm-profile-json",
-        help="JSON object or @<path> for rhythm_profile fields.",
+        help="Đối tượng JSON hoặc @<đường-dẫn> chứa các trường rhythm_profile.",
     )
     configure.add_argument(
         "--json",
         dest="json_payload",
-        help="JSON object or @<path> containing any subset of configure fields.",
+        help="Đối tượng JSON hoặc @<đường-dẫn> chứa các thiết lập cần cập nhật.",
     )
     configure.add_argument(
         "--json-file",
         type=Path,
         dest="json_file",
-        help="Path to a UTF-8 JSON object file containing any subset of configure fields.",
+        help="Đường dẫn tới tệp JSON UTF-8 chứa các thiết lập cần cập nhật.",
     )
 
     scaffold = commands.add_parser(
         "scaffold-episode",
-        help="Create missing episode skeletons and print a deterministic JSON gap checklist.",
+        help="Tạo khung tài liệu còn thiếu của tập và xuất danh sách mục cần bổ sung ở dạng JSON.",
     )
-    scaffold.add_argument("path", help="Project root (or path inside a project).")
-    scaffold.add_argument("episode", help="Episode identifier such as EP001.")
-    scaffold.add_argument("--title", help="Optional title for project/episode heading.")
+    scaffold.add_argument("path", help="Thư mục gốc của dự án hoặc đường dẫn bên trong dự án.")
+    scaffold.add_argument("episode", help="Mã tập, ví dụ EP001.")
+    scaffold.add_argument("--title", help="Tên dự án hoặc tiêu đề tập (tùy chọn).")
 
-    status = commands.add_parser("status", help="Print a creator-safe project summary.")
+    status = commands.add_parser("status", help="Xem tóm tắt tình trạng dự án.")
     status.add_argument("path", nargs="?", default=".")
 
     package = commands.add_parser(
         "package",
-        help="[Deprecated; prefer export --manifest + verify] Package episode text/JSON deliverables.",
+        help="Lệnh cũ để đóng gói tài liệu văn bản và JSON. Dùng export --manifest và verify cho bàn giao mới.",
     )
     package.add_argument("path")
     package.add_argument("--episode", required=True)
@@ -3070,30 +3169,30 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=None,
         dest="includes",
-        help="Include PATH; omit to package all episode text/JSON files.",
+        help="Thêm tệp theo đường dẫn. Bỏ tùy chọn này để đóng gói mọi tệp văn bản và JSON trong tập.",
     )
     package.add_argument(
         "--omit", action="append", default=[], dest="omissions",
-        help="Record PATH or PATH=REASON as deliberately omitted.",
+        help="Ghi nhận tệp chủ ý bỏ qua bằng ĐƯỜNG_DẪN hoặc ĐƯỜNG_DẪN=LÝ_DO.",
     )
 
     verify = commands.add_parser(
         "verify",
-        help="Re-check checksums and manifest of an exported directory or packaged episode.",
+        help="Kiểm tra lại danh mục và mã kiểm tra của bản xuất hoặc gói tập.",
     )
     verify.add_argument(
         "path",
-        help="Exported handover directory (without --episode) or project root (with --episode).",
+        help="Thư mục bàn giao đã xuất, hoặc thư mục dự án khi dùng --episode.",
     )
     verify.add_argument(
         "--episode",
         default=None,
-        help="Verify legacy delivered package 交付/<EP> inside project root.",
+        help="Kiểm tra lại gói bàn giao cũ ở Bàn giao/<EP> trong dự án.",
     )
 
     export = commands.add_parser(
         "export",
-        help="Copy the current creator documents and produced media for handover.",
+        help="Sao chép tài liệu và tư liệu đã sản xuất để bàn giao.",
     )
     export.add_argument("path")
     export.add_argument("--out", required=True, type=Path)
@@ -3101,30 +3200,31 @@ def build_parser() -> argparse.ArgumentParser:
         "--episode",
         action="append",
         dest="episodes",
-        help="Export only this episode; repeat for several. Default: every episode.",
+        help="Chỉ xuất tập này. Lặp lại để chọn nhiều tập. Mặc định xuất tất cả.",
     )
     export.add_argument(
         "--no-media",
         action="store_true",
-        help=f"Skip 剧集/<EP>/{EXPORT_MEDIA_DIRECTORY}/ and export text only.",
+        help=f"Chỉ xuất văn bản, bỏ qua Tập phim/<EP>/{EXPORT_MEDIA_DIRECTORY}/.",
     )
     export.add_argument(
         "--manifest",
         action=argparse.BooleanOptionalAction,
         default=True,
-        help="Write manifest.json and checksums.sha256 into the export directory (default: enabled).",
+        help="Ghi manifest.json và checksums.sha256 trong thư mục bàn giao (mặc định bật).",
     )
     export.add_argument(
         "--overwrite",
         action="store_true",
-        help="Replace an existing export directory at --out.",
+        help="Thay thế thư mục đã xuất trước đó tại --out.",
     )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    # 创作者在终端里直接读输出：中文照原样打印；控制台编码不了时退成 \uXXXX，JSON 仍可解析。
+    ascii_output = (sys.stdout.encoding or "utf-8").lower().replace("_", "-") not in {"utf-8", "utf8"}
+    # 创作者在终端里直接读输出：tiếng Trung照原样打印；Chi phối台编码不了时退成 \uXXXX，JSON 仍可解析。
     reconfigure = getattr(sys.stdout, "reconfigure", None)
     if reconfigure is not None:
         reconfigure(errors="backslashreplace")
@@ -3177,8 +3277,8 @@ def main(argv: list[str] | None = None) -> int:
             result = project_status(Path(args.path))
         elif args.command == "package":
             print(
-                "DEPRECATION: `project_tool.py package` is deprecated and will be removed in v2.0; "
-                "prefer `project_tool.py export <project> --out <dir> --manifest` and "
+                "`project_tool.py package` là lệnh cũ, dự kiến bỏ ở v2.0. "
+                 "Dùng `project_tool.py export <dự-án> --out <thư-mục> --manifest` rồi "
                 "`project_tool.py verify <dir>`.",
                 file=sys.stderr,
             )
@@ -3202,13 +3302,13 @@ def main(argv: list[str] | None = None) -> int:
                 result = verify_delivery_package(Path(args.path), episode=args.episode)
             else:
                 result = verify_export_directory(Path(args.path))
-            if result["status"] != "verified":
-                print(json.dumps(result, ensure_ascii=False, sort_keys=True))
-                return 1
-        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
-        return 0
+        for field in ("problems", "profile_notes", "rhythm_profile_problems"):
+            if isinstance(result.get(field), list):
+                result[field] = [vi_message(item) for item in result[field]]
+        print(json.dumps(result, ensure_ascii=ascii_output, sort_keys=True))
+        return int(args.command == "verify" and result["status"] != "verified")
     except (KeyError, OSError, ValueError, ProjectConflictError, PackageBlockedError) as exc:
-        print(str(exc), file=sys.stderr)
+        print(vi_message(exc), file=sys.stderr)
         return 2
 
 

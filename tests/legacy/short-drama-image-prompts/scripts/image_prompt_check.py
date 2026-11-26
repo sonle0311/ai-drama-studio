@@ -159,10 +159,10 @@ ALLOWED_TREATMENTS = {
 
 # A blanket "no text in the image" instruction, however it is phrased. Matching
 # two literals (`no text` / `无文字`) let the reference document's own worked
-# counter-example through: `画面中不要任何文字` contains neither.
+# counter-example through: `Hình ảnh中不要任何文字` contains neither.
 NO_TEXT_CONSTRAINT = re.compile(
-    r"(无任何(文字|字|文本)|无文字|不要(任何)?(文字|字|文本)|不出现(任何)?(文字|字)"
-    r"|没有(任何)?(文字|字)|不含(任何)?(文字|字)|禁止(出现)?(文字|字)"
+    r"(无任何(文字|ký tự|文本)|无文字|不要(任何)?(文字|ký tự|文本)|不Xuất hiện(任何)?(文字|ký tự)"
+    r"|Không tìm thấy(任何)?(文字|ký tự)|不含(任何)?(文字|ký tự)|禁止(Xuất hiện)?(文字|ký tự)"
     r"|no\s+(visible\s+)?(text|lettering|writing|words|typography)"
     r"|without\s+(any\s+)?text|text[-\s]free)",
     re.IGNORECASE,

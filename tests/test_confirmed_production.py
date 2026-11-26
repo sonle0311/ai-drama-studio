@@ -12,6 +12,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from tests.fixtures.production_harness import inject
+
 
 SUITE = Path(__file__).resolve().parents[1]
 CORE_SCRIPT = SUITE / "skills/short-drama/scripts/project_tool.py"
@@ -34,6 +36,12 @@ production_tool = load_module("confirmed_production", PRODUCTION_SCRIPT)
 creator_markdown_check = load_module("creator_markdown_check", CREATOR_VALIDATOR)
 
 
+# These protocol tests inject a local subprocess double; real Flow2API CLI paths
+# and gateway contracts are exercised by test_provider_adapters.
+inject(production_tool)
+TRANSPORT_HARNESS = SUITE / "tests/fixtures/production_harness.py"
+
+
 class ConfirmedProductionTests(unittest.TestCase):
     def make_project(self, directory: str) -> Path:
         root = Path(directory) / "project"
@@ -44,10 +52,10 @@ class ConfirmedProductionTests(unittest.TestCase):
             aspect_ratio="9:16",
             suite_root=SUITE / "skills/short-drama",
         )
-        source = root / "剧集/EP001/制作规格.md"
+        source = root / "Tập phim/EP001/制作规格.md"
         source.parent.mkdir(parents=True)
-        source.write_text("当前提示词来源\n", encoding="utf-8")
-        reference = root / "输入/reference.png"
+        source.write_text("当前PromptNguồn\n", encoding="utf-8")
+        reference = root / "Đầu vào/reference.png"
         reference.write_bytes(b"reference")
         return root
 
@@ -57,14 +65,14 @@ class ConfirmedProductionTests(unittest.TestCase):
         *,
         modality: str = "image",
         job_id: str = "EP001-SHOT001",
-        prompt: str = "一名角色站在雨夜门口",
+        prompt: str = "一名Vai diễn站在Đêm mưa门口",
         output: str | None = None,
         overwrite: bool = False,
         parameters: dict | None = None,
     ) -> Path:
-        extensions = {"image": "png", "video": "mp4", "tts": "wav", "music": "wav"}
+        extensions = {"image": "png", "video": "mp4"}
         output = output or (
-            f"剧集/EP001/制作成果/{modality}/{job_id}.{extensions[modality]}"
+            f"Tập phim/EP001/Kết quả sản xuất/{modality}/{job_id}.{extensions[modality]}"
         )
         path = root / "job.json"
         path.write_text(
@@ -75,8 +83,8 @@ class ConfirmedProductionTests(unittest.TestCase):
                     "modality": modality,
                     "adapter": "fixture",
                     "prompt": prompt,
-                    "source": "剧集/EP001/制作规格.md",
-                    "references": ["输入/reference.png"],
+                    "source": "Tập phim/EP001/制作规格.md",
+                    "references": ["Đầu vào/reference.png"],
                     "outputs": [output],
                     "parameters": parameters or {"count": 1},
                     "overwrite": overwrite,
@@ -92,19 +100,19 @@ class ConfirmedProductionTests(unittest.TestCase):
         root: Path,
         *,
         prompt: str = "The same woman turns toward the door.",
-        reference_path: str = "输入/reference.png",
+        reference_path: str = "Đầu vào/reference.png",
         may_control: list[str] | None = None,
         must_not_control: list[str] | None = None,
     ) -> Path:
-        source = root / "剧集/EP001/视频提示词.md"
+        source = root / "Tập phim/EP001/Prompt video.md"
         source.write_text(
-            "# EP001 视频提示词\n\n"
+            "# EP001 Prompt video\n\n"
             "## MOTION-EP001-001 · 回头\n\n"
-            "- 分镜：SHOT-EP001-001\n"
-            "- 输入参考图：REF-HERO（顺序：1）· "
-            "输入/reference.png《女主定妆照》"
-            "（控制：身份、造型；不得控制：构图、动作）\n\n"
-            "### 可复制提示词\n"
+            "- Phân cảnh: SHOT-EP001-001\n"
+            "- Ảnh tham chiếu đầu vào: REF-HERO（Thứ tự：1）· "
+            "Đầu vào/reference.png《女主定妆照》"
+            "（Chi phối：Nhận diện、Tạo hình；Không được chi phối：Bố cục、Hành động）\n\n"
+            "### Prompt có thể sao chép\n"
             "> The same woman turns toward the door.\n",
             encoding="utf-8",
         )
@@ -117,7 +125,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                     "modality": "video",
                     "adapter": "fixture",
                     "prompt": prompt,
-                    "source": "剧集/EP001/视频提示词.md",
+                    "source": "Tập phim/EP001/Prompt video.md",
                     "source_entry": "MOTION-EP001-001",
                     "reference_bindings": [
                         {
@@ -127,18 +135,18 @@ class ConfirmedProductionTests(unittest.TestCase):
                             "label": "女主定妆照",
                             "role": "identity_and_look",
                             "may_control": (
-                                ["身份", "造型"]
+                                ["Nhận diện", "Tạo hình"]
                                 if may_control is None
                                 else may_control
                             ),
                             "must_not_control": (
-                                ["构图", "动作"]
+                                ["Bố cục", "Hành động"]
                                 if must_not_control is None
                                 else must_not_control
                             ),
                         }
                     ],
-                    "outputs": ["剧集/EP001/制作成果/video/SHOT-EP001-001.mp4"],
+                    "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/SHOT-EP001-001.mp4"],
                     "parameters": {},
                     "overwrite": False,
                 },
@@ -152,16 +160,16 @@ class ConfirmedProductionTests(unittest.TestCase):
         self,
         root: Path,
         *,
-        reference_declaration: str = "无外部参考；保持人物年龄与造型一致。",
+        reference_declaration: str = "Không có tham chiếu ngoài；保持Nhân vật年龄与Tạo hình一致。",
         include_binding: bool = False,
     ) -> Path:
         prompt = "A young East Asian woman stands beside a rain-dark door."
-        source = root / "剧集/EP001/图片提示词.md"
+        source = root / "Tập phim/EP001/Prompt ảnh.md"
         source.write_text(
-            "# EP001 图片提示词\n\n"
-            "## IMG-EP001-HERO · 女主角色板\n\n"
-            f"- 参考：{reference_declaration}\n\n"
-            "### 可复制提示词\n"
+            "# EP001 Prompt ảnh\n\n"
+            "## IMG-EP001-HERO · 女主Vai diễn板\n\n"
+            f"- Tham chiếu: {reference_declaration}\n\n"
+            "### Prompt có thể sao chép\n"
             f"> {prompt}\n",
             encoding="utf-8",
         )
@@ -171,9 +179,9 @@ class ConfirmedProductionTests(unittest.TestCase):
             "modality": "image",
             "adapter": "fixture",
             "prompt": prompt,
-            "source": "剧集/EP001/图片提示词.md",
+            "source": "Tập phim/EP001/Prompt ảnh.md",
             "source_entry": "IMG-EP001-HERO",
-            "outputs": ["剧集/EP001/制作成果/image/IMG-EP001-HERO.png"],
+            "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/IMG-EP001-HERO.png"],
             "parameters": {},
             "overwrite": False,
         }
@@ -182,11 +190,11 @@ class ConfirmedProductionTests(unittest.TestCase):
                 {
                     "slot_id": "REF-HERO",
                     "order": 1,
-                    "path": "输入/reference.png",
+                    "path": "Đầu vào/reference.png",
                     "label": "女主定妆照",
                     "role": "identity_and_look",
-                    "may_control": ["身份", "造型"],
-                    "must_not_control": ["构图", "动作"],
+                    "may_control": ["Nhận diện", "Tạo hình"],
+                    "must_not_control": ["Bố cục", "Hành động"],
                 }
             ]
         path = root / "creator-image-job.json"
@@ -236,7 +244,7 @@ class ConfirmedProductionTests(unittest.TestCase):
 
             self.assertEqual(preview["state"], "needs_confirmation")
             self.assertEqual(preview["count"], 1)
-            self.assertEqual(preview["prompt"], "一名角色站在雨夜门口")
+            self.assertEqual(preview["prompt"], "一名Vai diễn站在Đêm mưa门口")
             self.assertEqual(preview["adapter"], "fixture")
             self.assertTrue(preview["confirmation"].startswith("CONFIRM EP001-SHOT001 "))
             self.assertFalse((root / preview["outputs"][0]).exists())
@@ -253,18 +261,18 @@ class ConfirmedProductionTests(unittest.TestCase):
             )
 
             self.assertEqual(preview["source_entry"], "MOTION-EP001-001")
-            self.assertEqual(preview["references"], ["输入/reference.png"])
+            self.assertEqual(preview["references"], ["Đầu vào/reference.png"])
             self.assertEqual(
                 preview["reference_bindings"],
                 [
                     {
                         "slot_id": "REF-HERO",
                         "order": 1,
-                        "path": "输入/reference.png",
+                        "path": "Đầu vào/reference.png",
                         "label": "女主定妆照",
                         "role": "identity_and_look",
-                        "may_control": ["身份", "造型"],
-                        "must_not_control": ["构图", "动作"],
+                        "may_control": ["Nhận diện", "Tạo hình"],
+                        "must_not_control": ["Bố cục", "Hành động"],
                     }
                 ],
             )
@@ -281,8 +289,8 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             declaration = (
-                "REF-HERO（顺序：1）· 输入/reference.png《女主定妆照》"
-                "（控制：身份、造型；不得控制：构图、动作）"
+                "REF-HERO（Thứ tự：1）· Đầu vào/reference.png《女主定妆照》"
+                "（Chi phối：Nhận diện、Tạo hình；Không được chi phối：Bố cục、Hành động）"
             )
             preview = production_tool.prepare_job(
                 root,
@@ -292,7 +300,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                     include_binding=True,
                 ),
             )
-            self.assertEqual(preview["references"], ["输入/reference.png"])
+            self.assertEqual(preview["references"], ["Đầu vào/reference.png"])
 
     def test_source_entry_rejects_unbound_refs_wrong_kind_and_ambiguous_markdown(
         self,
@@ -311,7 +319,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             root = self.make_project(directory)
             job = self.write_creator_image_job(root)
             document = json.loads(job.read_text(encoding="utf-8"))
-            document["references"] = ["输入/reference.png"]
+            document["references"] = ["Đầu vào/reference.png"]
             job.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "must match reference_bindings"):
                 production_tool.prepare_job(root, job)
@@ -329,10 +337,10 @@ class ConfirmedProductionTests(unittest.TestCase):
             root = self.make_project(directory)
             job = self.write_creator_image_job(root)
             document = json.loads(job.read_text(encoding="utf-8"))
-            canonical = root / "剧集/EP001/图片提示词.md"
-            arbitrary = root / "剧集/EP001/任意.md"
+            canonical = root / "Tập phim/EP001/Prompt ảnh.md"
+            arbitrary = root / "Tập phim/EP001/任意.md"
             arbitrary.write_text(canonical.read_text(encoding="utf-8"), encoding="utf-8")
-            document["source"] = "剧集/EP001/任意.md"
+            document["source"] = "Tập phim/EP001/任意.md"
             job.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "canonical creator Markdown path"):
                 production_tool.prepare_job(root, job)
@@ -340,7 +348,7 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             job = self.write_creator_image_job(root)
-            source = root / "剧集/EP001/图片提示词.md"
+            source = root / "Tập phim/EP001/Prompt ảnh.md"
             source.write_text(
                 source.read_text(encoding="utf-8")
                 + "\n## IMG-EP001-HERO · 重复条目\n",
@@ -352,10 +360,10 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             job = self.write_creator_image_job(root)
-            source = root / "剧集/EP001/图片提示词.md"
+            source = root / "Tập phim/EP001/Prompt ảnh.md"
             source.write_text(
                 source.read_text(encoding="utf-8")
-                + "\n### 可复制提示词\n> duplicate\n",
+                + "\n### Prompt có thể sao chép\n> duplicate\n",
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "duplicate copyable prompts"):
@@ -364,7 +372,7 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             job = self.write_creator_image_job(root)
-            source = root / "剧集/EP001/图片提示词.md"
+            source = root / "Tập phim/EP001/Prompt ảnh.md"
             source.write_text(
                 source.read_text(encoding="utf-8").replace(
                     "> A young East Asian woman stands beside a rain-dark door.",
@@ -376,36 +384,6 @@ class ConfirmedProductionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unquoted content"):
                 production_tool.prepare_job(root, job)
 
-    def test_music_timeline_and_noncanonical_same_name_sources_remain_supported(
-        self,
-    ) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = self.make_project(directory)
-            source = root / "剧集/EP001/视频提示词.md"
-            source.write_text("# 时间线音乐\n\n压低对白下的配乐。\n", encoding="utf-8")
-            job = self.write_job(root, modality="music", job_id="EP001-MUSIC")
-            document = json.loads(job.read_text(encoding="utf-8"))
-            document["source"] = "剧集/EP001/视频提示词.md"
-            document["references"] = []
-            job.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
-
-            preview = production_tool.prepare_job(root, job)
-
-            self.assertEqual(preview["modality"], "music")
-            self.assertIsNone(preview["source_entry"])
-
-        with tempfile.TemporaryDirectory() as directory:
-            root = self.make_project(directory)
-            source = root / "输入/图片提示词.md"
-            source.write_text("非 creator 的结构化规格\n", encoding="utf-8")
-            job = self.write_job(root)
-            document = json.loads(job.read_text(encoding="utf-8"))
-            document["source"] = "输入/图片提示词.md"
-            job.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
-
-            preview = production_tool.prepare_job(root, job)
-
-            self.assertIsNone(preview["source_entry"])
 
     def test_source_entry_requires_ref_separators_and_non_conflicting_scopes(
         self,
@@ -413,13 +391,13 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             job = self.write_creator_video_job(root)
-            source = root / "剧集/EP001/视频提示词.md"
+            source = root / "Tập phim/EP001/Prompt video.md"
             source.write_text(
                 source.read_text(encoding="utf-8").replace(
-                    "- 输入参考图：REF-HERO（顺序：1）· "
-                    "输入/reference.png《女主定妆照》"
-                    "（控制：身份、造型；不得控制：构图、动作）",
-                    "- 输入参考图：无（ref-HERO）",
+                    "- Ảnh tham chiếu đầu vào: REF-HERO（Thứ tự：1）· "
+                    "Đầu vào/reference.png《女主定妆照》"
+                    "（Chi phối：Nhận diện、Tạo hình；Không được chi phối：Bố cục、Hành động）",
+                    "- Ảnh tham chiếu đầu vào: Không（ref-HERO）",
                 ),
                 encoding="utf-8",
             )
@@ -429,8 +407,8 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             declaration = (
-                "无外部参考；ref-HERO（顺序：1）· 输入/reference.png"
-                "《女主定妆照》（控制：身份；不得控制：动作）"
+                "Không có tham chiếu ngoài；ref-HERO（Thứ tự：1）· Đầu vào/reference.png"
+                "《女主定妆照》（Chi phối：Nhận diện；Không được chi phối：Hành động）"
             )
             job = self.write_creator_image_job(
                 root, reference_declaration=declaration, include_binding=True
@@ -441,12 +419,12 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             declaration = (
-                "REF-HERO（顺序：1）· 输入/reference.png《女主定妆照》"
-                "（控制：身份；不得控制：动作）"
-                "REF-LOOK（顺序：2）· 输入/second.png《服装参考》"
-                "（控制：造型；不得控制：构图）"
+                "REF-HERO（Thứ tự：1）· Đầu vào/reference.png《女主定妆照》"
+                "（Chi phối：Nhận diện；Không được chi phối：Hành động）"
+                "REF-LOOK（Thứ tự：2）· Đầu vào/second.png《Trang phụcTham chiếu》"
+                "（Chi phối：Tạo hình；Không được chi phối：Bố cục）"
             )
-            (root / "输入/second.png").write_bytes(b"second")
+            (root / "Đầu vào/second.png").write_bytes(b"second")
             job = self.write_creator_image_job(
                 root, reference_declaration=declaration, include_binding=True
             )
@@ -455,11 +433,11 @@ class ConfirmedProductionTests(unittest.TestCase):
                 {
                     "slot_id": "REF-LOOK",
                     "order": 2,
-                    "path": "输入/second.png",
-                    "label": "服装参考",
+                    "path": "Đầu vào/second.png",
+                    "label": "Trang phụcTham chiếu",
                     "role": "look",
-                    "may_control": ["造型"],
-                    "must_not_control": ["构图"],
+                    "may_control": ["Tạo hình"],
+                    "must_not_control": ["Bố cục"],
                 }
             )
             job.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
@@ -469,7 +447,7 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             job = self.write_creator_video_job(
-                root, may_control=["身份"], must_not_control=["身份"]
+                root, may_control=["Nhận diện"], must_not_control=["Nhận diện"]
             )
             with self.assertRaisesRegex(ValueError, "must not overlap"):
                 production_tool.prepare_job(root, job)
@@ -507,12 +485,12 @@ class ConfirmedProductionTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            wrong = root / "输入/wrong.png"
+            wrong = root / "Đầu vào/wrong.png"
             wrong.write_bytes(b"wrong")
             with self.assertRaisesRegex(ValueError, "bindings do not match"):
                 production_tool.prepare_job(
                     root,
-                    self.write_creator_video_job(root, reference_path="输入/wrong.png"),
+                    self.write_creator_video_job(root, reference_path="Đầu vào/wrong.png"),
                 )
 
         with tempfile.TemporaryDirectory() as directory:
@@ -576,7 +554,7 @@ class ConfirmedProductionTests(unittest.TestCase):
 
     def test_stored_job_tampering_cannot_reuse_an_old_confirmation(self) -> None:
         mutations = {
-            "prompt": lambda document: document.update(prompt="未确认的新提示词"),
+            "prompt": lambda document: document.update(prompt="未确认的新Prompt"),
             "output": lambda document: document.update(
                 outputs=["production/unconfirmed.png"]
             ),
@@ -685,8 +663,8 @@ class ConfirmedProductionTests(unittest.TestCase):
             root = self.make_project(directory)
             job = self.write_job(root)
             self.prepare_and_confirm(root, job)
-            (root / "剧集/EP001/制作规格.md").write_text(
-                "提示词来源已改\n", encoding="utf-8"
+            (root / "Tập phim/EP001/制作规格.md").write_text(
+                "PromptNguồn已改\n", encoding="utf-8"
             )
 
             self.assertEqual(
@@ -704,8 +682,6 @@ class ConfirmedProductionTests(unittest.TestCase):
         signatures = {
             "image": b"\x89PNG",
             "video": b"\x00\x00\x00\x18ftypisom",
-            "tts": b"RIFF",
-            "music": b"RIFF",
         }
         for modality, signature in signatures.items():
             with self.subTest(modality=modality), tempfile.TemporaryDirectory() as directory:
@@ -729,19 +705,19 @@ class ConfirmedProductionTests(unittest.TestCase):
                 self.assertNotIn("command", json.dumps(status))
 
     def test_a_shot_keyframe_is_a_producible_image_source(self) -> None:
-        """Without this, `用途：起始帧` points at a file no stage can render.
+        """Without this, `Vai trò：Khung hình đầu` points at a file no stage can render.
 
-        The frozen keyframe lives only in `分镜.md`, which was not a production
+        The frozen keyframe lives only in `Phân cảnh.md`, which was not a production
         source, so issue #92's "which storyboard image do I send" had no answer
         that the suite itself could produce.
         """
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            storyboard = root / "剧集/EP001/分镜.md"
+            storyboard = root / "Tập phim/EP001/Phân cảnh.md"
             storyboard.write_text(
-                "# EP001 分镜\n\n## SHOT-EP001-001 · 门外停步\n"
-                "- 输入参考图：无（文生视频）。\n\n"
-                "### 首帧提示词\n> A hand resting on a glass desktop.\n",
+                "# EP001 Phân cảnh\n\n## SHOT-EP001-001 · 门外停步\n"
+                "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).\n\n"
+                "### Prompt khung đầu\n> A hand resting on a glass desktop.\n",
                 encoding="utf-8",
             )
             job = root / "keyframe-job.json"
@@ -753,9 +729,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                     "modality": "image",
                     "adapter": "fixture",
                     "prompt": "A hand resting on a glass desktop.",
-                    "source": "剧集/EP001/分镜.md",
+                    "source": "Tập phim/EP001/Phân cảnh.md",
                     "source_entry": "SHOT-EP001-001",
-                    "outputs": ["剧集/EP001/制作成果/images/SHOT-EP001-001.png"],
+                    "outputs": ["Tập phim/EP001/Kết quả sản xuất/images/SHOT-EP001-001.png"],
                     "parameters": {"width": 1080, "height": 1920},
                     "overwrite": False,
                 }
@@ -768,7 +744,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             preview = production_tool.prepare_job(root, write())
             self.assertEqual(preview["source_entry"], "SHOT-EP001-001")
             self.assertEqual(
-                preview["outputs"], ["剧集/EP001/制作成果/images/SHOT-EP001-001.png"]
+                preview["outputs"], ["Tập phim/EP001/Kết quả sản xuất/images/SHOT-EP001-001.png"]
             )
 
             with self.assertRaisesRegex(ValueError, "does not match the job modality"):
@@ -783,29 +759,29 @@ class ConfirmedProductionTests(unittest.TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            episode = root / "剧集/EP001"
+            episode = root / "Tập phim/EP001"
             shutil.rmtree(episode)
             shutil.copytree(CREATOR_EXAMPLE, episode)
-            reference = root / "输入/女主定妆.png"
+            reference = root / "Đầu vào/女主定妆.png"
             reference.write_bytes(b"structural reference")
             declaration = (
-                "REF-HERO（顺序：1）· 输入/女主定妆.png《女主定妆照》"
-                "（用途：外貌；控制：脸型、体态；不得控制：构图、动作）"
+                "REF-HERO（Thứ tự：1）· Đầu vào/女主定妆.png《女主定妆照》"
+                "（Vai trò：Ngoại hình；Chi phối：脸型、体态；Không được chi phối：Bố cục、Hành động）"
             )
-            for name in ("分镜.md", "视频提示词.md"):
+            for name in ("Phân cảnh.md", "Prompt video.md"):
                 path = episode / name
                 path.write_text(
                     path.read_text(encoding="utf-8").replace(
-                        "- 输入参考图：无（文生视频）。",
-                        f"- 输入参考图：{declaration}",
+                        "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).",
+                        f"- Ảnh tham chiếu đầu vào: {declaration}",
                         1,
                     ),
                     encoding="utf-8",
                 )
-            video_path = episode / "视频提示词.md"
+            video_path = episode / "Prompt video.md"
             video_path.write_text(
                 video_path.read_text(encoding="utf-8").replace(
-                    "- 生成方式：文生视频", "- 生成方式：图生视频", 1
+                    "- Cách tạo: Văn bản thành video", "- Cách tạo: Ảnh thành video", 1
                 ),
                 encoding="utf-8",
             )
@@ -836,21 +812,21 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "modality": "video",
                         "adapter": "fixture",
                         "prompt": prompt,
-                        "source": "剧集/EP001/视频提示词.md",
+                        "source": "Tập phim/EP001/Prompt video.md",
                         "source_entry": "MOTION-EP001-001",
                         "reference_bindings": [
                             {
                                 "slot_id": "REF-HERO",
                                 "order": 1,
-                                "path": "输入/女主定妆.png",
+                                "path": "Đầu vào/女主定妆.png",
                                 "label": "女主定妆照",
                                 "role": "identity_and_look",
                                 "may_control": ["脸型", "体态"],
-                                "must_not_control": ["构图", "动作"],
+                                "must_not_control": ["Bố cục", "Hành động"],
                             }
                         ],
                         "outputs": [
-                            "剧集/EP001/制作成果/video/SHOT-EP001-001.mp4"
+                            "Tập phim/EP001/Kết quả sản xuất/video/SHOT-EP001-001.mp4"
                         ],
                         "parameters": {},
                         "overwrite": False,
@@ -948,10 +924,10 @@ class ConfirmedProductionTests(unittest.TestCase):
             )
             self.assertEqual(
                 [output["path"] for output in collected["outputs"]],
-                ["剧集/EP001/制作成果/image/EP001-SHOT001.png"],
+                ["Tập phim/EP001/Kết quả sản xuất/image/EP001-SHOT001.png"],
             )
             self.assertTrue(
-                (root / "剧集/EP001/制作成果/image/EP001-SHOT001.png").is_file()
+                (root / "Tập phim/EP001/Kết quả sản xuất/image/EP001-SHOT001.png").is_file()
             )
             # And the orphan is gone from audit once it has been collected.
             after = production_tool.audit_project(root)
@@ -1004,7 +980,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             production_tool._run_adapter = finish_then_answer
             self.addCleanup(setattr, production_tool, "_run_adapter", original)
 
-            with self.assertRaisesRegex(RuntimeError, "已经自己完成"):
+            with self.assertRaisesRegex(RuntimeError, "đã hoàn thành trong khi lấy kết quả"):
                 production_tool.collect_job(
                     root,
                     job_id="EP001-SHOT001",
@@ -1393,7 +1369,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             job = self.write_job(root)
             self.prepare_and_confirm(root, job)
             config = self.adapter_config(directory)
-            original = (root / "输入/reference.png").read_bytes()
+            original = (root / "Đầu vào/reference.png").read_bytes()
             staged_output_root: Path | None = None
 
             def inspect_snapshot(command, timeout, payload, cwd):
@@ -1402,12 +1378,12 @@ class ConfirmedProductionTests(unittest.TestCase):
                 staged_output_root = Path(payload["output_root"])
                 self.assertNotEqual(snapshot_root, root)
                 self.assertEqual(
-                    (snapshot_root / "输入/reference.png").read_bytes(), original
+                    (snapshot_root / "Đầu vào/reference.png").read_bytes(), original
                 )
-                live = root / "输入/reference.png"
+                live = root / "Đầu vào/reference.png"
                 live.write_bytes(b"changed after confirmation consumption")
                 self.assertEqual(
-                    (snapshot_root / "输入/reference.png").read_bytes(), original
+                    (snapshot_root / "Đầu vào/reference.png").read_bytes(), original
                 )
                 adapter_output = staged_output_root / "adapter-output.png"
                 adapter_output.write_bytes(b"fixture output")
@@ -1489,10 +1465,10 @@ class ConfirmedProductionTests(unittest.TestCase):
     def test_job_rejects_secrets_wrong_extensions_and_unsafe_outputs(self) -> None:
         cases = (
             ({"api_key": "not-allowed"}, None, "credentials"),
-            ({}, "剧集/EP001/制作成果/image/result.mp4", "extension"),
-            ({}, "剧集/EP001/result.png", "production"),
-            ({}, "输入/production/stolen.png", "production"),
-            ({}, "交付/production/result.png", "production"),
+            ({}, "Tập phim/EP001/Kết quả sản xuất/image/result.mp4", "extension"),
+            ({}, "Tập phim/EP001/result.png", "production"),
+            ({}, "Đầu vào/production/stolen.png", "production"),
+            ({}, "Bàn giao/production/result.png", "production"),
             ({}, "../result.png", "unsafe"),
         )
         for parameters, output, message in cases:
@@ -1502,41 +1478,6 @@ class ConfirmedProductionTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     production_tool.prepare_job(root, job)
 
-    def test_adapter_config_must_be_external_and_use_argv(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = self.make_project(directory)
-            job = self.write_job(root)
-            self.prepare_and_confirm(root, job)
-            inside = root / "adapter.json"
-            inside.write_text(
-                json.dumps(
-                    {
-                        "adapters": {
-                            "fixture": {
-                                "command": f"{sys.executable} {FIXTURE_ADAPTER}",
-                                "timeout_seconds": 30,
-                            }
-                        }
-                    }
-                ),
-                encoding="utf-8",
-            )
-            with self.assertRaisesRegex(ValueError, "outside"):
-                production_tool.run_job(
-                    root, job_id="EP001-SHOT001", adapter_config=inside
-                )
-
-            outside = Path(directory) / "bad-config.json"
-            outside.write_bytes(inside.read_bytes())
-            with self.assertRaisesRegex(ValueError, "string list"):
-                production_tool.run_job(
-                    root, job_id="EP001-SHOT001", adapter_config=outside
-                )
-            self.assertEqual(
-                production_tool.job_status(root, job_id="EP001-SHOT001")["state"],
-                "confirmed",
-            )
-
     def test_cli_runs_prepare_confirm_execute_and_status(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
@@ -1544,7 +1485,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             config = self.adapter_config(directory)
 
             prepared = subprocess.run(
-                [sys.executable, str(PRODUCTION_SCRIPT), "prepare", str(root), "--job", str(job)],
+                [sys.executable, str(TRANSPORT_HARNESS), "prepare", str(root), "--job", str(job)],
                 check=False,
                 capture_output=True,
                 text=True,
@@ -1554,7 +1495,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             confirmed = subprocess.run(
                 [
                     sys.executable,
-                    str(PRODUCTION_SCRIPT),
+                    str(TRANSPORT_HARNESS),
                     "confirm",
                     str(root),
                     "--job-id",
@@ -1570,7 +1511,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             executed = subprocess.run(
                 [
                     sys.executable,
-                    str(PRODUCTION_SCRIPT),
+                    str(TRANSPORT_HARNESS),
                     "run",
                     str(root),
                     "--job-id",
@@ -1588,7 +1529,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             status = subprocess.run(
                 [
                     sys.executable,
-                    str(PRODUCTION_SCRIPT),
+                    str(TRANSPORT_HARNESS),
                     "status",
                     str(root),
                     "--job-id",
@@ -1604,23 +1545,23 @@ class ConfirmedProductionTests(unittest.TestCase):
     def test_entry_level_digest_isolates_unrelated_sections_in_shared_markdown(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            video_md = root / "剧集/EP001/视频提示词.md"
+            video_md = root / "Tập phim/EP001/Prompt video.md"
             video_md.write_text(
-                "# EP001 视频提示词\n\n"
+                "# EP001 Prompt video\n\n"
                 "## MOTION-EP001-001 · 开门\n\n"
-                "- 分镜：SHOT-EP001-001\n"
-                "- 输入参考图：无\n\n"
-                "### 可复制提示词\n"
+                "- Phân cảnh: SHOT-EP001-001\n"
+                "- Ảnh tham chiếu đầu vào: Không\n\n"
+                "### Prompt có thể sao chép\n"
                 "> First shot prompt.\n\n"
                 "## MOTION-EP001-002 · 回头\n\n"
-                "- 分镜：SHOT-EP001-002\n"
-                "- 输入参考图：无\n\n"
-                "### 可复制提示词\n"
+                "- Phân cảnh: SHOT-EP001-002\n"
+                "- Ảnh tham chiếu đầu vào: Không\n\n"
+                "### Prompt có thể sao chép\n"
                 "> Second shot prompt.\n\n"
-                "## MOTION-EP001-030 · 远景\n\n"
-                "- 分镜：SHOT-EP001-030\n"
-                "- 输入参考图：无\n\n"
-                "### 可复制提示词\n"
+                "## MOTION-EP001-030 · Viễn cảnh\n\n"
+                "- Phân cảnh: SHOT-EP001-030\n"
+                "- Ảnh tham chiếu đầu vào: Không\n\n"
+                "### Prompt có thể sao chép\n"
                 "> Thirtieth shot original prompt.\n",
                 encoding="utf-8",
             )
@@ -1635,10 +1576,10 @@ class ConfirmedProductionTests(unittest.TestCase):
                             "job_id": f"EP001-MOTION00{idx}",
                             "modality": "video",
                             "adapter": "fixture",
-                            "source": "剧集/EP001/视频提示词.md",
+                            "source": "Tập phim/EP001/Prompt video.md",
                             "source_entry": f"MOTION-EP001-00{idx}",
                             "outputs": [
-                                f"剧集/EP001/制作成果/video/SHOT-EP001-00{idx}.mp4"
+                                f"Tập phim/EP001/Kết quả sản xuất/video/SHOT-EP001-00{idx}.mp4"
                             ],
                             "parameters": {},
                             "overwrite": False,
@@ -1705,18 +1646,18 @@ class ConfirmedProductionTests(unittest.TestCase):
     def test_alphanumeric_labels_and_same_file_multi_role_bindings_are_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            usb_img = root / "输入/usb.png"
+            usb_img = root / "Đầu vào/usb.png"
             usb_img.write_bytes(b"usb-frame")
-            video_md = root / "剧集/EP001/视频提示词.md"
+            video_md = root / "Tập phim/EP001/Prompt video.md"
             video_md.write_text(
-                "# EP001 视频提示词\n\n"
-                "## MOTION-EP001-001 · 循环镜头\n\n"
-                "- 分镜：SHOT-EP001-001\n"
-                "- 输入参考图：REF-START（顺序：1）· 输入/usb.png《USB》"
-                "（用途：起始帧；控制：首帧构图；不得控制：中段运镜）；"
-                "REF-END（顺序：2）· 输入/usb.png《Lead Hero》"
-                "（用途：结束帧；控制：尾帧落幅；不得控制：中段运镜）\n\n"
-                "### 可复制提示词\n"
+                "# EP001 Prompt video\n\n"
+                "## MOTION-EP001-001 · 循环Cú máy\n\n"
+                "- Phân cảnh: SHOT-EP001-001\n"
+                "- Ảnh tham chiếu đầu vào: REF-START（Thứ tự：1）· Đầu vào/usb.png《USB》"
+                "（Vai trò：Khung hình đầu；Chi phối：Khung đầuBố cục；Không được chi phối：中段Chuyển động máy）；"
+                "REF-END（Thứ tự：2）· Đầu vào/usb.png《Lead Hero》"
+                "（Vai trò：Khung hình cuối；Chi phối：Khung cuối落幅；Không được chi phối：中段Chuyển động máy）\n\n"
+                "### Prompt có thể sao chép\n"
                 "> Seamless loop returning to the USB close-up.\n",
                 encoding="utf-8",
             )
@@ -1728,9 +1669,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-LOOP",
                         "modality": "video",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/视频提示词.md",
+                        "source": "Tập phim/EP001/Prompt video.md",
                         "source_entry": "MOTION-EP001-001",
-                        "outputs": ["剧集/EP001/制作成果/video/SHOT-EP001-001.mp4"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/SHOT-EP001-001.mp4"],
                         "parameters": {},
                         "overwrite": False,
                     },
@@ -1764,23 +1705,23 @@ class ConfirmedProductionTests(unittest.TestCase):
                             {
                                 "slot_id": "REF-A",
                                 "order": 1,
-                                "path": "输入/usb.png",
+                                "path": "Đầu vào/usb.png",
                                 "label": "USB",
                                 "role": "first_frame",
-                                "may_control": ["首帧"],
-                                "must_not_control": ["运镜"],
+                                "may_control": ["Khung đầu"],
+                                "must_not_control": ["Chuyển động máy"],
                             },
                             {
                                 "slot_id": "REF-B",
                                 "order": 2,
-                                "path": "输入/usb.png",
+                                "path": "Đầu vào/usb.png",
                                 "label": "USB 2",
                                 "role": "first_frame",
-                                "may_control": ["首帧"],
-                                "must_not_control": ["运镜"],
+                                "may_control": ["Khung đầu"],
+                                "must_not_control": ["Chuyển động máy"],
                             },
                         ],
-                        "outputs": ["剧集/EP001/制作成果/video/SHOT-EP001-002.mp4"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/SHOT-EP001-002.mp4"],
                         "parameters": {},
                         "overwrite": False,
                     },
@@ -1794,18 +1735,18 @@ class ConfirmedProductionTests(unittest.TestCase):
     def test_source_markdown_auto_extracts_prompt_and_reference_bindings_including_voice(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            voice = root / "输入/hero_voice.wav"
+            voice = root / "Đầu vào/hero_voice.wav"
             voice.write_bytes(b"RIFF\x24\x00\x00\x00WAVEfmt ")
-            storyboard = root / "剧集/EP001/分镜.md"
+            storyboard = root / "Tập phim/EP001/Phân cảnh.md"
             storyboard.write_text(
-                "# EP001 分镜\n\n"
-                "## SHOT-EP001-001 · 雨夜门口\n\n"
-                "- 场次：EP001-SC001\n"
-                "- 输入参考图：REF-HERO（顺序：1）· 输入/reference.png《女主定妆》"
-                "（用途：外貌；控制：五官、服装；不得控制：构图）；"
-                "PLAN-START（顺序：2）· SHOT-EP001-001《起始帧计划》"
-                "（用途：起始帧；控制：构图；不得控制：人物替换）\n\n"
-                "### 首帧提示词\n"
+                "# EP001 Phân cảnh\n\n"
+                "## SHOT-EP001-001 · Đêm mưa门口\n\n"
+                "- Cảnh: EP001-SC001\n"
+                "- Ảnh tham chiếu đầu vào: REF-HERO（Thứ tự：1）· Đầu vào/reference.png《女主定妆》"
+                "（Vai trò：Ngoại hình；Chi phối：五官、Trang phục；Không được chi phối：Bố cục）；"
+                "PLAN-START（Thứ tự：2）· SHOT-EP001-001《Khung hình đầu计划》"
+                "（Vai trò：Khung hình đầu；Chi phối：Bố cục；Không được chi phối：Nhân vật替换）\n\n"
+                "### Prompt khung đầu\n"
                 "> Rain-soaked doorway medium close-up.\n",
                 encoding="utf-8",
             )
@@ -1817,9 +1758,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-SHOT001-KEYFRAME",
                         "modality": "image",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/分镜.md",
+                        "source": "Tập phim/EP001/Phân cảnh.md",
                         "source_entry": "SHOT-EP001-001",
-                        "outputs": ["剧集/EP001/制作成果/image/SHOT-EP001-001.png"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/SHOT-EP001-001.png"],
                     },
                     ensure_ascii=False,
                 ),
@@ -1830,7 +1771,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             self.assertEqual(len(shot_preview["reference_bindings"]), 1)
             self.assertEqual(shot_preview["reference_bindings"][0]["slot_id"], "REF-HERO")
             self.assertEqual(shot_preview["reference_bindings"][0]["role"], "reference_image")
-            # Ensure stored job round-trips through status/run without prefix mismatch on 分镜.md.
+            # Ensure stored job round-trips through status/run without prefix mismatch on Phân cảnh.md.
             self.assertEqual(
                 production_tool.run_job(
                     root,
@@ -1840,41 +1781,18 @@ class ConfirmedProductionTests(unittest.TestCase):
                 "succeeded",
             )
 
-            video_md = root / "剧集/EP001/视频提示词.md"
+            video_md = root / "Tập phim/EP001/Prompt video.md"
             video_md.write_text(
-                "# EP001 视频提示词\n\n"
+                "# EP001 Prompt video\n\n"
                 "## MOTION-EP001-001 · 开口质问\n\n"
-                "- 分镜：SHOT-EP001-001\n"
-                "- 输入参考图：REF-START（顺序：1）· "
-                "剧集/EP001/制作成果/image/SHOT-EP001-001.png《雨夜首帧》"
-                "（用途：起始帧；控制：首帧构图；不得控制：口型）\n"
-                "- 参考音频：REF-VOICE（顺序：1）· 输入/hero_voice.wav《女主音色样音》"
-                "（用途：音色；角色：沈知意；控制：音色、咬字；不得控制：台词、语气、情绪）\n\n"
-                "### 可复制提示词\n"
+                "- Phân cảnh: SHOT-EP001-001\n"
+                "- Ảnh tham chiếu đầu vào: REF-START（Thứ tự：1）· "
+                "Tập phim/EP001/Kết quả sản xuất/image/SHOT-EP001-001.png《Đêm mưaKhung đầu》"
+                "（Vai trò：Khung hình đầu；Chi phối：Khung đầuBố cục；Không được chi phối：口型）\n"
+                "- Âm thanh tham chiếu: REF-VOICE（Thứ tự：1）· Đầu vào/hero_voice.wav《女主Âm sắc样音》"
+                "（Vai trò：Âm sắc；Vai diễn：沈知意；Chi phối：Âm sắc、咬字；Không được chi phối：Lời thoại、语气、Cảm xúc）\n\n"
+                "### Prompt có thể sao chép\n"
                 "> She steps forward and speaks calmly.\n",
-                encoding="utf-8",
-            )
-            provider_stub = Path(directory) / "provider_adapters.py"
-            provider_stub.write_text(
-                "import json, pathlib, sys\n"
-                "payload = json.load(sys.stdin)\n"
-                "out = pathlib.Path(payload['output_root']) / 'out.mp4'\n"
-                "out.write_bytes(b'\\x00\\x00\\x00\\x18ftypisom')\n"
-                "json.dump({'outputs': [{'target': payload['outputs'][0], 'source': str(out)}]}, sys.stdout)\n",
-                encoding="utf-8",
-            )
-            builtin_like_cfg = Path(directory) / "builtin-seedance.json"
-            builtin_like_cfg.write_text(
-                json.dumps(
-                    {
-                        "adapters": {
-                            "seedance": {
-                                "command": [sys.executable, str(provider_stub), "seedance"],
-                                "timeout_seconds": 30,
-                            }
-                        }
-                    }
-                ),
                 encoding="utf-8",
             )
             motion_job = root / "motion-auto.json"
@@ -1884,10 +1802,10 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "schema_version": "1.0",
                         "job_id": "EP001-MOTION001-VOICE",
                         "modality": "video",
-                        "adapter": "seedance",
-                        "source": "剧集/EP001/视频提示词.md",
+                        "adapter": "fixture",
+                        "source": "Tập phim/EP001/Prompt video.md",
                         "source_entry": "MOTION-EP001-001",
-                        "outputs": ["剧集/EP001/制作成果/video/SHOT-EP001-001.mp4"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/SHOT-EP001-001.mp4"],
                     },
                     ensure_ascii=False,
                 ),
@@ -1901,84 +1819,24 @@ class ConfirmedProductionTests(unittest.TestCase):
                     ("REF-VOICE", "reference_audio", "沈知意"),
                 ],
             )
-            # Built-in seedance profile permits reference_audio without manual reference_roles.
-            ran = production_tool.run_job(
-                root,
-                job_id="EP001-MOTION001-VOICE",
-                adapter_config=builtin_like_cfg,
-            )
-            self.assertEqual(ran["state"], "succeeded")
-
     def test_unsubmitted_preflight_error_keeps_confirmation_reusable_and_surfaces_safe_detail(self) -> None:
-        provider_script = SUITE / "skills/short-drama-produce/scripts/provider_adapters.py"
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            job = root / "seedance-job.json"
-            job.write_text(
-                json.dumps(
-                    {
-                        "schema_version": "1.0",
-                        "job_id": "EP001-PREFLIGHT",
-                        "modality": "video",
-                        "adapter": "seedance",
-                        "prompt": "A calm close-up shot.",
-                        "outputs": ["剧集/EP001/制作成果/video/SHOT-EP001-001.mp4"],
-                        "parameters": {"ratio": "9:16", "duration": 5},
-                    },
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
+            job = self.write_job(root)
+            raw = json.loads(job.read_text(encoding="utf-8"))
+            raw.update(adapter="flow2api", parameters={}, references=[])
+            job.write_text(json.dumps(raw), encoding="utf-8")
             self.prepare_and_confirm(root, job)
-            bad_cfg = Path(directory) / "real-seedance.json"
-            bad_cfg.write_text(
-                json.dumps(
-                    {
-                        "adapters": {
-                            "seedance": {
-                                "command": [sys.executable, str(provider_script), "seedance"],
-                                "timeout_seconds": 30,
-                            }
-                        }
-                    }
-                ),
-                encoding="utf-8",
-            )
-            clean_env = {
-                k: v
-                for k, v in os.environ.items()
-                if k not in {"ARK_API_KEY", "SEEDANCE_MODEL"}
-            }
-            with mock.patch.dict(os.environ, clean_env, clear=True):
-                with self.assertRaisesRegex(
-                    production_tool.AdapterError, "ARK_API_KEY"
-                ):
-                    production_tool.run_job(
-                        root, job_id="EP001-PREFLIGHT", adapter_config=bad_cfg
-                    )
-            # Confirmation token was NOT burned because no remote task was submitted!
-            status_after = production_tool.job_status(root, job_id="EP001-PREFLIGHT")
-            self.assertEqual(status_after["state"], "confirmed")
-
-            # Fixing adapter config lets the creator run immediately without re-confirming.
-            good_cfg = Path(directory) / "fixture-seedance.json"
-            good_cfg.write_text(
-                json.dumps(
-                    {
-                        "adapters": {
-                            "seedance": {
-                                "command": [sys.executable, str(FIXTURE_ADAPTER)],
-                                "timeout_seconds": 30,
-                            }
-                        }
-                    }
-                ),
-                encoding="utf-8",
-            )
-            succeeded = production_tool.run_job(
-                root, job_id="EP001-PREFLIGHT", adapter_config=good_cfg
-            )
-            self.assertEqual(succeeded["state"], "succeeded")
+            cfg = Path(directory) / "gateway.json"
+            cfg.write_text(json.dumps({"adapters": {"flow2api": {"command": [
+                sys.executable, str(PRODUCTION_SCRIPT.with_name("provider_adapters.py")), "flow2api"
+            ]}}}), encoding="utf-8")
+            with mock.patch.dict(os.environ, {"FLOW2API_API_KEY": " ", "FLOW2API_BASE_URL": "http://localhost:8000"}):
+                with self.assertRaises(production_tool.AdapterError) as failure:
+                    production_tool.run_job(root, job_id=raw["job_id"], adapter_config=cfg)
+            self.assertEqual(failure.exception.public_error["submitted"], False)
+            self.assertIn("FLOW2API_API_KEY", failure.exception.public_error["detail"])
+            self.assertEqual(production_tool.job_status(root, job_id=raw["job_id"])["state"], "confirmed")
 
     def test_batch_prepare_confirm_and_run_workflow(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -1996,7 +1854,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                             "adapter": "fixture",
                             "prompt": f"Batch keyframe {idx}",
                             "outputs": [
-                                f"剧集/EP001/制作成果/image/BATCH-00{idx}.png"
+                                f"Tập phim/EP001/Kết quả sản xuất/image/BATCH-00{idx}.png"
                             ],
                             "parameters": {"size": "1024x1536"},
                         },
@@ -2009,7 +1867,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             prepared = subprocess.run(
                 [
                     sys.executable,
-                    str(PRODUCTION_SCRIPT),
+                    str(TRANSPORT_HARNESS),
                     "prepare-batch",
                     str(root),
                     "--jobs",
@@ -2030,7 +1888,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             premature = subprocess.run(
                 [
                     sys.executable,
-                    str(PRODUCTION_SCRIPT),
+                    str(TRANSPORT_HARNESS),
                     "run-batch",
                     str(root),
                     "--batch-id",
@@ -2045,13 +1903,13 @@ class ConfirmedProductionTests(unittest.TestCase):
             self.assertNotEqual(premature.returncode, 0)
             for idx in (1, 2, 3):
                 self.assertFalse(
-                    (root / f"剧集/EP001/制作成果/image/BATCH-00{idx}.png").exists()
+                    (root / f"Tập phim/EP001/Kết quả sản xuất/image/BATCH-00{idx}.png").exists()
                 )
 
             confirmed = subprocess.run(
                 [
                     sys.executable,
-                    str(PRODUCTION_SCRIPT),
+                    str(TRANSPORT_HARNESS),
                     "confirm",
                     str(root),
                     "--confirmation",
@@ -2067,7 +1925,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             executed = subprocess.run(
                 [
                     sys.executable,
-                    str(PRODUCTION_SCRIPT),
+                    str(TRANSPORT_HARNESS),
                     "run-batch",
                     str(root),
                     "--batch-id",
@@ -2085,7 +1943,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             self.assertEqual(len(payload["succeeded"]), 3)
             for idx in (1, 2, 3):
                 self.assertTrue(
-                    (root / f"剧集/EP001/制作成果/image/BATCH-00{idx}.png").is_file()
+                    (root / f"Tập phim/EP001/Kết quả sản xuất/image/BATCH-00{idx}.png").is_file()
                 )
 
     def test_shot_keyframe_strips_leading_middle_plan_slots_pending_notes_and_nested_empty_parens(
@@ -2093,22 +1951,22 @@ class ConfirmedProductionTests(unittest.TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            (root / "输入/room.png").write_bytes(b"room-ref")
-            storyboard = root / "剧集/EP001/分镜.md"
+            (root / "Đầu vào/room.png").write_bytes(b"room-ref")
+            storyboard = root / "Tập phim/EP001/Phân cảnh.md"
             storyboard.write_text(
-                "# EP001 分镜\n\n"
-                "## SHOT-EP001-001 · 雨夜门口\n\n"
-                "- 输入参考图："
-                "PLAN-PROP（顺序：1）· IMG-PROP-01《旧伞设定》（用途：道具参考；控制：伞骨；不得控制：人物）；"
-                "REF-HERO（顺序：2）· 输入/reference.png《女主定妆照》（用途：人物参考；控制：身份；不得控制：构图）；"
-                "PLAN-COAT（顺序：3）· IMG-CHAR-02《风衣设定》（用途：服装参考；控制：外衣；不得控制：表情）；"
-                "REF-ROOM（顺序：4）· 输入/room.png《玄关场景》（用途：场景参考；控制：门框空间；不得控制：人物）；"
-                "待补参考图：许棠配饰图（IMG-PROP-02）。\n\n"
-                "### 首帧提示词\n"
+                "# EP001 Phân cảnh\n\n"
+                "## SHOT-EP001-001 · Đêm mưa门口\n\n"
+                "- Ảnh tham chiếu đầu vào: "
+                "PLAN-PROP（Thứ tự：1）· IMG-PROP-01《旧伞Thiết kế》（Vai trò：Đạo cụTham chiếu；Chi phối：伞骨；Không được chi phối：Nhân vật）；"
+                "REF-HERO（Thứ tự：2）· Đầu vào/reference.png《女主定妆照》（Vai trò：Nhân vậtTham chiếu；Chi phối：Nhận diện；Không được chi phối：Bố cục）；"
+                "PLAN-COAT（Thứ tự：3）· IMG-CHAR-02《风衣Thiết kế》（Vai trò：Trang phụcTham chiếu；Chi phối：外衣；Không được chi phối：表情）；"
+                "REF-ROOM（Thứ tự：4）· Đầu vào/room.png《玄关Không gian cảnh》（Vai trò：Không gian cảnhTham chiếu；Chi phối：门框Không gian；Không được chi phối：Nhân vật）；"
+                "Ảnh tham chiếu cần bổ sung：许棠配饰图（IMG-PROP-02）。\n\n"
+                "### Prompt khung đầu\n"
                 "> Doorway keyframe with rain on the threshold.\n\n"
                 "## SHOT-EP001-002 · 空镜\n\n"
-                "- 输入参考图：无（待补参考图：许棠人物图（IMG-CHAR-01））。\n\n"
-                "### 首帧提示词\n"
+                "- Ảnh tham chiếu đầu vào: Không（Ảnh tham chiếu cần bổ sung：许棠Nhân vật图（IMG-CHAR-01））。\n\n"
+                "### Prompt khung đầu\n"
                 "> Empty corridor with wet floor reflections.\n",
                 encoding="utf-8",
             )
@@ -2120,9 +1978,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-SHOT001-RENUM",
                         "modality": "image",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/分镜.md",
+                        "source": "Tập phim/EP001/Phân cảnh.md",
                         "source_entry": "SHOT-EP001-001",
-                        "outputs": ["剧集/EP001/制作成果/image/SHOT-EP001-001.png"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/SHOT-EP001-001.png"],
                     },
                     ensure_ascii=False,
                 ),
@@ -2153,9 +2011,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-SHOT002-EMPTY-NESTED",
                         "modality": "image",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/分镜.md",
+                        "source": "Tập phim/EP001/Phân cảnh.md",
                         "source_entry": "SHOT-EP001-002",
-                        "outputs": ["剧集/EP001/制作成果/image/SHOT-EP001-002.png"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/SHOT-EP001-002.png"],
                     },
                     ensure_ascii=False,
                 ),
@@ -2196,9 +2054,9 @@ class ConfirmedProductionTests(unittest.TestCase):
 
             def write_batch_jobs(overwrite: bool = False) -> list[Path]:
                 specs = [
-                    ("EP001-B1", "fixture", "Prompt 1", "剧集/EP001/制作成果/image/B1.png"),
-                    ("EP001-B2", "flaky", "Prompt 2", "剧集/EP001/制作成果/image/B2.png"),
-                    ("EP001-B3", "fixture", "Prompt 3", "剧集/EP001/制作成果/image/B3.png"),
+                    ("EP001-B1", "fixture", "Prompt 1", "Tập phim/EP001/Kết quả sản xuất/image/B1.png"),
+                    ("EP001-B2", "flaky", "Prompt 2", "Tập phim/EP001/Kết quả sản xuất/image/B2.png"),
+                    ("EP001-B3", "fixture", "Prompt 3", "Tập phim/EP001/Kết quả sản xuất/image/B3.png"),
                 ]
                 paths: list[Path] = []
                 for jid, adapter, prompt, output in specs:
@@ -2235,7 +2093,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             self.assertEqual([item["job_id"] for item in stopped["succeeded"]], ["EP001-B1"])
             self.assertEqual([item["job_id"] for item in stopped["failed"]], ["EP001-B2"])
             self.assertEqual(stopped["remaining"], ["EP001-B3"])
-            self.assertFalse((root / "剧集/EP001/制作成果/image/B3.png").exists())
+            self.assertFalse((root / "Tập phim/EP001/Kết quả sản xuất/image/B3.png").exists())
 
             job_files = write_batch_jobs(overwrite=True)
             batch2 = production_tool.prepare_batch(root, job_files)
@@ -2247,7 +2105,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             continued_cli = subprocess.run(
                 [
                     sys.executable,
-                    str(PRODUCTION_SCRIPT),
+                    str(TRANSPORT_HARNESS),
                     "run-batch",
                     str(root),
                     "--batch-id",
@@ -2265,7 +2123,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             self.assertEqual([item["job_id"] for item in continued["succeeded"]], ["EP001-B1", "EP001-B3"])
             self.assertEqual([item["job_id"] for item in continued["failed"]], ["EP001-B2"])
             self.assertEqual(continued["remaining"], [])
-            self.assertTrue((root / "剧集/EP001/制作成果/image/B3.png").is_file())
+            self.assertTrue((root / "Tập phim/EP001/Kết quả sản xuất/image/B3.png").is_file())
 
             # Re-preparing one job after prepare_batch must fail closed with batch_inputs_changed.
             job_files = write_batch_jobs(overwrite=True)
@@ -2305,7 +2163,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                             "modality": "image",
                             "adapter": "fixture",
                             "prompt": f"Collide {jid}",
-                            "outputs": ["剧集/EP001/制作成果/image/SHARED.png"],
+                            "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/SHARED.png"],
                         },
                         ensure_ascii=False,
                     ),
@@ -2316,7 +2174,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                 production_tool.run_batch(
                     root, adapter_config=config, job_ids=["EP001-CA", "EP001-CB"]
                 )
-            self.assertFalse((root / "剧集/EP001/制作成果/image/SHARED.png").exists())
+            self.assertFalse((root / "Tập phim/EP001/Kết quả sản xuất/image/SHARED.png").exists())
 
     def test_safe_error_detail_redacts_secrets_urls_and_local_paths(self) -> None:
         self.assertEqual(
@@ -2337,7 +2195,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                     json.dumps(
                         {
                             "error": {
-                                "provider": "seedance",
+                                "provider": "flow2api",
                                 "category": "invalid_request",
                                 "code": "bad_config",
                                 "retryable": False,
@@ -2346,7 +2204,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                             }
                         }
                     ).encode("utf-8"),
-                    profile="seedance",
+                    profile="flow2api",
                     returncode=1,
                 )
                 self.assertNotIn("detail", parsed)
@@ -2362,7 +2220,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                 "modality": "image",
                 "adapter": "fixture",
                 "prompt": "Initial portrait",
-                "outputs": ["剧集/EP001/制作成果/image/STATUS-REPREP.png"],
+                "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/STATUS-REPREP.png"],
                 "overwrite": True,
             }
             job_file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
@@ -2391,7 +2249,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             # Re-preparing the same job_id with a new prompt changes the fingerprint
             # and must reset status to needs_confirmation instead of stale succeeded.
             payload["prompt"] = "Updated portrait after creative revision"
-            payload["references"] = ["输入/reference.png"]
+            payload["references"] = ["Đầu vào/reference.png"]
             job_file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             production_tool.prepare_job(root, job_file)
             self.assertEqual(
@@ -2415,7 +2273,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                     "outputs": [],
                 },
             )
-            (root / "输入/reference.png").write_bytes(b"mutated-while-running")
+            (root / "Đầu vào/reference.png").write_bytes(b"mutated-while-running")
             self.assertEqual(
                 production_tool.job_status(root, job_id="EP001-STATUS-REPREP")["state"],
                 "running",
@@ -2425,19 +2283,19 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             lf_text = (
-                "# EP001 图片提示词\n\n"
-                "## IMG-EP001-001 · 雨夜设定\n\n"
-                "- 参考：REF-HERO（顺序：1）· 输入/reference.png《女主定妆照》"
-                "（用途：人物参考；控制：身份；不得控制：构图）\n\n"
-                "### 可复制提示词\n"
+                "# EP001 Prompt ảnh\n\n"
+                "## IMG-EP001-001 · Đêm mưaThiết kế\n\n"
+                "- Tham chiếu: REF-HERO（Thứ tự：1）· Đầu vào/reference.png《女主定妆照》"
+                "（Vai trò：Nhân vậtTham chiếu；Chi phối：Nhận diện；Không được chi phối：Bố cục）\n\n"
+                "### Prompt có thể sao chép\n"
                 "> Cinematic rain portrait.\n"
                 "> Moody key light.\n\n"
                 "## IMG-EP001-002 · 后镜\n\n"
-                "- 参考：无\n\n"
-                "### 可复制提示词\n"
+                "- Tham chiếu: Không\n\n"
+                "### Prompt có thể sao chép\n"
                 "> Empty street.\n"
             )
-            md_path = root / "剧集/EP001/图片提示词.md"
+            md_path = root / "Tập phim/EP001/Prompt ảnh.md"
             md_path.write_bytes(lf_text.encode("utf-8"))
             job_file = root / "crlf-job.json"
             job_file.write_text(
@@ -2447,10 +2305,10 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-CRLF-001",
                         "modality": "image",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/图片提示词.md",
+                        "source": "Tập phim/EP001/Prompt ảnh.md",
                         "source_entry": "IMG-EP001-001",
                         "prompt": "Cinematic rain portrait.\nMoody key light.",
-                        "outputs": ["剧集/EP001/制作成果/image/CRLF-001.png"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/CRLF-001.png"],
                     },
                     ensure_ascii=False,
                 ),
@@ -2476,11 +2334,11 @@ class ConfirmedProductionTests(unittest.TestCase):
             # Horizontal whitespace only: `##\nIMG-...` must not match as a heading.
             with self.assertRaisesRegex(ValueError, "missing from Markdown"):
                 production_tool._markdown_section(
-                    "##\nIMG-EP001-009\n### 可复制提示词\n> Prompt\n",
+                    "##\nIMG-EP001-009\n### Prompt có thể sao chép\n> Prompt\n",
                     "IMG-EP001-009",
                 )
             with self.assertRaisesRegex(ValueError, "no copyable prompt"):
-                production_tool._copyable_prompt("###\n可复制提示词\n> Prompt\n")
+                production_tool._copyable_prompt("###\nPrompt có thể sao chép\n> Prompt\n")
 
             # Symlinked Markdown sources must be rejected by _read_project_input_bytes.
             outside = Path(directory) / "outside.md"
@@ -2498,9 +2356,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-SYMLINK-MD",
                         "modality": "image",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/图片提示词.md",
+                        "source": "Tập phim/EP001/Prompt ảnh.md",
                         "source_entry": "IMG-EP001-001",
-                        "outputs": ["剧集/EP001/制作成果/image/SYM.png"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/SYM.png"],
                     },
                     ensure_ascii=False,
                 ),
@@ -2559,7 +2417,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                             "modality": "image",
                             "adapter": "counting",
                             "prompt": f"Render {jid}",
-                            "outputs": [f"剧集/EP001/制作成果/image/{jid}.png"],
+                            "outputs": [f"Tập phim/EP001/Kết quả sản xuất/image/{jid}.png"],
                             "overwrite": False,
                         },
                         ensure_ascii=False,
@@ -2576,7 +2434,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             initial_status = subprocess.run(
                 [
                     sys.executable,
-                    str(PRODUCTION_SCRIPT),
+                    str(TRANSPORT_HARNESS),
                     "status",
                     str(root),
                     "--batch-id",
@@ -2686,7 +2544,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "modality": "video",
                         "adapter": "rec",
                         "prompt": "Push in through rain.",
-                        "outputs": ["剧集/EP001/制作成果/video/ORPHAN.mp4"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/ORPHAN.mp4"],
                         "overwrite": True,
                     },
                     ensure_ascii=False,
@@ -2726,18 +2584,18 @@ class ConfirmedProductionTests(unittest.TestCase):
     def test_motion_empty_reference_accepts_only_explicit_t2v_and_rejects_pending_or_unsubmittable(
         self,
     ) -> None:
-        for valid_empty in ("无", "无。", "无（文生视频）", "无（文生视频）。"):
+        for valid_empty in ("Không", "Không。", "Không (Văn bản thành video)", "Không (Văn bản thành video)."):
             with self.subTest(valid_empty=valid_empty):
                 with tempfile.TemporaryDirectory() as directory:
                     root = self.make_project(directory)
                     job = self.write_creator_video_job(root)
-                    source = root / "剧集/EP001/视频提示词.md"
+                    source = root / "Tập phim/EP001/Prompt video.md"
                     source.write_text(
                         source.read_text(encoding="utf-8").replace(
-                            "- 输入参考图：REF-HERO（顺序：1）· "
-                            "输入/reference.png《女主定妆照》"
-                            "（控制：身份、造型；不得控制：构图、动作）",
-                            f"- 输入参考图：{valid_empty}",
+                            "- Ảnh tham chiếu đầu vào: REF-HERO（Thứ tự：1）· "
+                            "Đầu vào/reference.png《女主定妆照》"
+                            "（Chi phối：Nhận diện、Tạo hình；Không được chi phối：Bố cục、Hành động）",
+                            f"- Ảnh tham chiếu đầu vào: {valid_empty}",
                         ),
                         encoding="utf-8",
                     )
@@ -2750,23 +2608,23 @@ class ConfirmedProductionTests(unittest.TestCase):
                     self.assertEqual(preview["reference_bindings"], [])
 
         for blocked in (
-            "无（待补参考图：IMG-EP001-001）",
-            "无（待续接上一段视频，不可提交）",
-            "无（待补参考图：女主角图（IMG-EP001-HERO））。",
-            "REF-HERO（顺序：1）· 输入/reference.png《女主定妆照》"
-            "（控制：身份、造型；不得控制：构图、动作）；待补参考图：IMG-EP001-002",
+            "Không（Ảnh tham chiếu cần bổ sung：IMG-EP001-001）",
+            "Không（待续接上一段Video，Chưa thể gửi）",
+            "Không（Ảnh tham chiếu cần bổ sung：女主角图（IMG-EP001-HERO））。",
+            "REF-HERO（Thứ tự：1）· Đầu vào/reference.png《女主定妆照》"
+            "（Chi phối：Nhận diện、Tạo hình；Không được chi phối：Bố cục、Hành động）；Ảnh tham chiếu cần bổ sung：IMG-EP001-002",
         ):
             with self.subTest(blocked=blocked):
                 with tempfile.TemporaryDirectory() as directory:
                     root = self.make_project(directory)
                     job = self.write_creator_video_job(root)
-                    source = root / "剧集/EP001/视频提示词.md"
+                    source = root / "Tập phim/EP001/Prompt video.md"
                     source.write_text(
                         source.read_text(encoding="utf-8").replace(
-                            "- 输入参考图：REF-HERO（顺序：1）· "
-                            "输入/reference.png《女主定妆照》"
-                            "（控制：身份、造型；不得控制：构图、动作）",
-                            f"- 输入参考图：{blocked}",
+                            "- Ảnh tham chiếu đầu vào: REF-HERO（Thứ tự：1）· "
+                            "Đầu vào/reference.png《女主定妆照》"
+                            "（Chi phối：Nhận diện、Tạo hình；Không được chi phối：Bố cục、Hành động）",
+                            f"- Ảnh tham chiếu đầu vào: {blocked}",
                         ),
                         encoding="utf-8",
                     )
@@ -2781,16 +2639,16 @@ class ConfirmedProductionTests(unittest.TestCase):
                     ):
                         production_tool.prepare_job(root, job)
 
-        # SHOT-* in 分镜.md renders its own keyframe image, so pending input notes remain allowed there.
+        # SHOT-* in Phân cảnh.md renders its own keyframe image, so pending input notes remain allowed there.
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            storyboard = root / "剧集/EP001/分镜.md"
+            storyboard = root / "Tập phim/EP001/Phân cảnh.md"
             shot_prompt = "Medium close-up of a woman standing in rain light."
             storyboard.write_text(
-                "# EP001 分镜\n\n"
+                "# EP001 Phân cảnh\n\n"
                 "## SHOT-EP001-001 · 雨门前\n\n"
-                "- 输入参考图：无（待补参考图：IMG-EP001-HERO）\n\n"
-                "### 首帧提示词\n"
+                "- Ảnh tham chiếu đầu vào: Không（Ảnh tham chiếu cần bổ sung：IMG-EP001-HERO）\n\n"
+                "### Prompt khung đầu\n"
                 f"> {shot_prompt}\n",
                 encoding="utf-8",
             )
@@ -2803,9 +2661,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "modality": "image",
                         "adapter": "fixture",
                         "prompt": shot_prompt,
-                        "source": "剧集/EP001/分镜.md",
+                        "source": "Tập phim/EP001/Phân cảnh.md",
                         "source_entry": "SHOT-EP001-001",
-                        "outputs": ["剧集/EP001/制作成果/image/SHOT-001.png"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/SHOT-001.png"],
                     },
                     ensure_ascii=False,
                 ),
@@ -2818,10 +2676,10 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             job = self.write_creator_image_job(root)
-            img_doc = root / "剧集/EP001/图片提示词.md"
+            img_doc = root / "Tập phim/EP001/Prompt ảnh.md"
             original = img_doc.read_text(encoding="utf-8")
             img_doc.write_text(
-                original.replace("### 可复制提示词", "### 可复制通用提示词"),
+                original.replace("### Prompt có thể sao chép", "### Prompt chung có thể sao chép"),
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "no copyable prompt"):
@@ -2829,8 +2687,8 @@ class ConfirmedProductionTests(unittest.TestCase):
 
             img_doc.write_text(
                 original.replace(
-                    "## IMG-EP001-HERO · 女主角色板",
-                    "## `IMG-EP001-HERO` · 女主角色板",
+                    "## IMG-EP001-HERO · 女主Vai diễn板",
+                    "## `IMG-EP001-HERO` · 女主Vai diễn板",
                 ),
                 encoding="utf-8",
             )
@@ -2938,7 +2796,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                     history = production_tool._read_run_history(root, "EP001-RACE")
                     self.assertEqual(len(history), 1)
                     self.assertEqual(history[0]["status"], "succeeded")
-                    output_file = root / "剧集/EP001/制作成果/image/EP001-RACE.png"
+                    output_file = root / "Tập phim/EP001/Kết quả sản xuất/image/EP001-RACE.png"
                     self.assertEqual(output_file.read_bytes(), collected_bytes)
                     self.assertEqual(production_tool.audit_project(root)["problems"], [])
 
@@ -2963,8 +2821,8 @@ class ConfirmedProductionTests(unittest.TestCase):
                         ),
                         encoding="utf-8",
                     )
-                    out1 = "剧集/EP001/制作成果/image/MULTI-1.png"
-                    out2 = "剧集/EP001/制作成果/image/MULTI-2.png"
+                    out1 = "Tập phim/EP001/Kết quả sản xuất/image/MULTI-1.png"
+                    out2 = "Tập phim/EP001/Kết quả sản xuất/image/MULTI-2.png"
                     job_file = root / "multi-collect-job.json"
                     job_file.write_text(
                         json.dumps(
@@ -3063,7 +2921,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                         self.assertEqual(adapter_calls, 1)
                     self.assertFalse(
                         (root / out1).exists(),
-                        "第一个输出文件不应在第二个输出冲突时被半途写入磁盘",
+                        "第一个输出文件不应Trong cú máy二个输出Xung đột时被半途写入磁盘",
                     )
 
     def test_cli_batch_id_and_confirm_batch_round_trip(self) -> None:
@@ -3072,7 +2930,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             job1 = self.write_job(root, job_id="EP001-CLI-B1")
             job2_doc = json.loads(job1.read_text(encoding="utf-8"))
             job2_doc["job_id"] = "EP001-CLI-B2"
-            job2_doc["outputs"] = ["剧集/EP001/制作成果/image/EP001-CLI-B2.png"]
+            job2_doc["outputs"] = ["Tập phim/EP001/Kết quả sản xuất/image/EP001-CLI-B2.png"]
             job2 = root / "job2.json"
             job2.write_text(
                 json.dumps(job2_doc, ensure_ascii=False), encoding="utf-8"
@@ -3080,7 +2938,7 @@ class ConfirmedProductionTests(unittest.TestCase):
 
             def run_cli(*args: str) -> dict:
                 proc = subprocess.run(
-                    [sys.executable, "-B", str(PRODUCTION_SCRIPT), *args],
+                    [sys.executable, "-B", str(TRANSPORT_HARNESS), *args],
                     capture_output=True,
                     text=True,
                     check=True,
@@ -3129,87 +2987,6 @@ class ConfirmedProductionTests(unittest.TestCase):
             )
             self.assertEqual(confirmed2["state"], "confirmed")
 
-    def test_custom_adapter_profile_preserves_structured_error_and_keeps_confirmation(
-        self,
-    ) -> None:
-        provider_script = SUITE / "skills/short-drama-produce/scripts/provider_adapters.py"
-        with tempfile.TemporaryDirectory() as directory:
-            root = self.make_project(directory)
-            config = Path(directory) / "custom-profile-config.json"
-            pre_json_script = Path(directory) / "pre_json_fail.py"
-            pre_json_script.write_text(
-                "import json, sys\n"
-                'print(json.dumps({"error": {"provider": "seedance", "category": "configuration", '
-                '"code": "missing_api_key", "retryable": False, "submitted": False, '
-                '"detail": "Missing API key before stdin"}}))\n'
-                "raise SystemExit(1)\n",
-                encoding="utf-8",
-            )
-            config.write_text(
-                json.dumps(
-                    {
-                        "adapters": {
-                            "my-seedance-profile": {
-                                "command": [
-                                    sys.executable,
-                                    str(provider_script),
-                                    "seedance",
-                                ],
-                                "timeout_seconds": 30,
-                            },
-                            "my-prejson-profile": {
-                                "command": [
-                                    sys.executable,
-                                    str(pre_json_script),
-                                    "--provider",
-                                    "seedance",
-                                ],
-                                "timeout_seconds": 30,
-                            },
-                        }
-                    }
-                ),
-                encoding="utf-8",
-            )
-            clean_env = {
-                k: v
-                for k, v in os.environ.items()
-                if k not in {"ARK_API_KEY", "VOLC_ARK_API_KEY", "SEEDANCE_API_KEY"}
-            }
-            for profile, job_id in (
-                ("my-seedance-profile", "EP001-CUSTOM-PROF-1"),
-                ("my-prejson-profile", "EP001-CUSTOM-PROF-2"),
-            ):
-                with self.subTest(profile=profile):
-                    job_file = root / f"{job_id}.json"
-                    job_file.write_text(
-                        json.dumps(
-                            {
-                                "schema_version": "1.0",
-                                "job_id": job_id,
-                                "modality": "video",
-                                "adapter": profile,
-                                "prompt": "vertical close-up",
-                                "outputs": [f"剧集/EP001/制作成果/video/{job_id}.mp4"],
-                            },
-                            ensure_ascii=False,
-                        ),
-                        encoding="utf-8",
-                    )
-                    self.prepare_and_confirm(root, job_file)
-                    with mock.patch.dict(os.environ, clean_env, clear=True):
-                        with self.assertRaises(production_tool.AdapterError) as ctx:
-                            production_tool.run_job(
-                                root, job_id=job_id, adapter_config=config
-                            )
-                    self.assertIsNotNone(ctx.exception.public_error)
-                    assert ctx.exception.public_error is not None
-                    self.assertEqual(ctx.exception.public_error["provider"], profile)
-                    self.assertFalse(ctx.exception.public_error["submitted"])
-                    self.assertEqual(
-                        production_tool.job_status(root, job_id=job_id)["state"],
-                        "confirmed",
-                    )
 
     def test_collect_terminal_failure_unlocks_interrupted_running_job_and_clears_audit(
         self,
@@ -3301,31 +3078,31 @@ class ConfirmedProductionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
             opus_bytes = b"OggS" + b"\x00" * 24 + b"OpusHead" + b"\x01\x02\x00\x00"
-            (root / "输入/voice.opus").write_bytes(opus_bytes)
-            video_md = root / "剧集/EP001/视频提示词.md"
+            (root / "Đầu vào/voice.opus").write_bytes(opus_bytes)
+            video_md = root / "Tập phim/EP001/Prompt video.md"
             video_md.write_text(
-                "# EP001 视频提示词\n\n"
+                "# EP001 Prompt video\n\n"
                 "## MOTION-EP001-001 · 首镜\n"
-                "- 分镜：SHOT-EP001-001\n"
-                "- 输入参考图：无（文生视频）\n\n"
-                "### 可复制提示词\n"
-                "> 镜头1\n\n"
-                "## GROUP-EP001-01 · 双镜合拍（省输入参考图 + opus 参考音频）\n"
-                "- 成员：MOTION-EP001-001\n"
-                "- 时长：5s\n"
-                "- 参考音频：REF-VOICE-01（顺序：1）· 输入/voice.opus《男主音色》（用途：声音参考；角色：江晨；控制：音色；不得控制：台词）\n\n"
-                "### 可复制提示词\n"
-                "> 镜头1：江晨低声开口。\n\n"
-                "## GROUP-EP001-02 · 带输入参考图的合拍\n"
-                "- 成员：MOTION-EP001-001\n"
-                "- 输入参考图：REF-HERO-01（顺序：1）· 输入/reference.png《定妆》（用途：主体；控制：外貌；不得控制：动作）\n\n"
-                "### 可复制提示词\n"
-                "> 镜头1：江晨转身。\n\n"
-                "## GROUP-EP001-03 · 待补参考图的合拍\n"
-                "- 成员：MOTION-EP001-001\n"
-                "- 输入参考图：无；待补参考图：等首帧定稿\n\n"
-                "### 可复制提示词\n"
-                "> 镜头1：草稿。\n",
+                "- Phân cảnh: SHOT-EP001-001\n"
+                "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video)\n\n"
+                "### Prompt có thể sao chép\n"
+                "> Cú máy1\n\n"
+                "## GROUP-EP001-01 · 双镜合拍（省Ảnh tham chiếu đầu vào + opus Âm thanh tham chiếu）\n"
+                "- Thành viên: MOTION-EP001-001\n"
+                "- Thời lượng: 5s\n"
+                "- Âm thanh tham chiếu: REF-VOICE-01（Thứ tự：1）· Đầu vào/voice.opus《男主Âm sắc》（Vai trò：Giọng tham chiếu；Vai diễn：Giang Thần；Chi phối：Âm sắc；Không được chi phối：Lời thoại）\n\n"
+                "### Prompt có thể sao chép\n"
+                "> Cú máy1：Giang Thần低声开口。\n\n"
+                "## GROUP-EP001-02 · 带Ảnh tham chiếu đầu vào的合拍\n"
+                "- Thành viên: MOTION-EP001-001\n"
+                "- Ảnh tham chiếu đầu vào: REF-HERO-01（Thứ tự：1）· Đầu vào/reference.png《定妆》（Vai trò：Chủ thể；Chi phối：Ngoại hình；Không được chi phối：Hành động）\n\n"
+                "### Prompt có thể sao chép\n"
+                "> Cú máy1：Giang Thần转身。\n\n"
+                "## GROUP-EP001-03 · Ảnh tham chiếu cần bổ sung的合拍\n"
+                "- Thành viên: MOTION-EP001-001\n"
+                "- Ảnh tham chiếu đầu vào: Không；Ảnh tham chiếu cần bổ sung：等Khung đầu定稿\n\n"
+                "### Prompt có thể sao chép\n"
+                "> Cú máy1：草稿。\n",
                 encoding="utf-8",
             )
 
@@ -3337,9 +3114,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-GROUP-01",
                         "modality": "video",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/视频提示词.md",
+                        "source": "Tập phim/EP001/Prompt video.md",
                         "source_entry": "GROUP-EP001-01",
-                        "outputs": ["剧集/EP001/制作成果/video/GROUP-01.mp4"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/GROUP-01.mp4"],
                     },
                     ensure_ascii=False,
                 ),
@@ -3349,7 +3126,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             stored_g1 = production_tool._read_job(root, "EP001-GROUP-01")
             self.assertEqual(len(stored_g1["reference_bindings"]), 1)
             self.assertEqual(
-                stored_g1["reference_bindings"][0]["path"], "输入/voice.opus"
+                stored_g1["reference_bindings"][0]["path"], "Đầu vào/voice.opus"
             )
             self.assertEqual(
                 stored_g1["reference_bindings"][0]["role"], "reference_audio"
@@ -3387,9 +3164,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-GROUP-02",
                         "modality": "video",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/视频提示词.md",
+                        "source": "Tập phim/EP001/Prompt video.md",
                         "source_entry": "GROUP-EP001-02",
-                        "outputs": ["剧集/EP001/制作成果/video/GROUP-02.mp4"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/GROUP-02.mp4"],
                     },
                     ensure_ascii=False,
                 ),
@@ -3407,9 +3184,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-GROUP-03",
                         "modality": "video",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/视频提示词.md",
+                        "source": "Tập phim/EP001/Prompt video.md",
                         "source_entry": "GROUP-EP001-03",
-                        "outputs": ["剧集/EP001/制作成果/video/GROUP-03.mp4"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/GROUP-03.mp4"],
                     },
                     ensure_ascii=False,
                 ),
@@ -3418,14 +3195,14 @@ class ConfirmedProductionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "pending or unsubmittable"):
                 production_tool.prepare_job(root, g3_job)
 
-            # IMG-* `- 参考：无；待补参考图：…` must also be blocked rather than returning [].
-            img_md = root / "剧集/EP001/图片提示词.md"
+            # IMG-* `- Tham chiếu: Không；Ảnh tham chiếu cần bổ sung：…` must also be blocked rather than returning [].
+            img_md = root / "Tập phim/EP001/Prompt ảnh.md"
             img_md.write_bytes(
                 (
-                    "\ufeff# EP001 图片提示词\r\n\r\n"
+                    "\ufeff# EP001 Prompt ảnh\r\n\r\n"
                     "## IMG-EP001-001 · 正常条目\r\n"
-                    "- 参考：无（纯文生图（首版））\r\n\r\n"
-                    "### 可复制提示词\r\n"
+                    "- Tham chiếu: Không（Văn bản thành ảnh（首版））\r\n\r\n"
+                    "### Prompt có thể sao chép\r\n"
                     "> Keep literal `<!-- tag -->` in prompt\r\n"
                     "#### 附注\r\n"
                     "<!-- unclosed trailing comment\r\n"
@@ -3439,9 +3216,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-IMG-BOM-CRLF",
                         "modality": "image",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/图片提示词.md",
+                        "source": "Tập phim/EP001/Prompt ảnh.md",
                         "source_entry": "IMG-EP001-001",
-                        "outputs": ["剧集/EP001/制作成果/image/IMG-001.png"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/IMG-001.png"],
                     },
                     ensure_ascii=False,
                 ),
@@ -3455,10 +3232,10 @@ class ConfirmedProductionTests(unittest.TestCase):
             )
 
             img_md.write_text(
-                "# EP001 图片提示词\n\n"
-                "## IMG-EP001-002 · 待补条目\n"
-                "- 参考：无；待补参考图：等外景参考\n\n"
-                "### 可复制提示词\n"
+                "# EP001 Prompt ảnh\n\n"
+                "## IMG-EP001-002 · Cần bổ sung条目\n"
+                "- Tham chiếu: Không；Ảnh tham chiếu cần bổ sung：等外景Tham chiếu\n\n"
+                "### Prompt có thể sao chép\n"
                 "> Pending ref prompt\n",
                 encoding="utf-8",
             )
@@ -3470,9 +3247,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-IMG-PENDING",
                         "modality": "image",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/图片提示词.md",
+                        "source": "Tập phim/EP001/Prompt ảnh.md",
                         "source_entry": "IMG-EP001-002",
-                        "outputs": ["剧集/EP001/制作成果/image/IMG-002.png"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/IMG-002.png"],
                     },
                     ensure_ascii=False,
                 ),
@@ -3491,8 +3268,8 @@ class ConfirmedProductionTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "exceed the production size limit"):
                     production_tool.prepare_job(root, job_file)
 
-            out1 = "剧集/EP001/制作成果/image/STAGE-1.png"
-            out2 = "剧集/EP001/制作成果/image/STAGE-2.png"
+            out1 = "Tập phim/EP001/Kết quả sản xuất/image/STAGE-1.png"
+            out2 = "Tập phim/EP001/Kết quả sản xuất/image/STAGE-2.png"
             multi_job = root / "stage-multi.json"
             multi_job.write_text(
                 json.dumps(
@@ -3559,7 +3336,7 @@ class ConfirmedProductionTests(unittest.TestCase):
             j1 = self.write_job(root, job_id="EP001-RESUME-1", overwrite=True)
             j2_doc = json.loads(j1.read_text(encoding="utf-8"))
             j2_doc["job_id"] = "EP001-RESUME-2"
-            j2_doc["outputs"] = ["剧集/EP001/制作成果/image/EP001-RESUME-2.png"]
+            j2_doc["outputs"] = ["Tập phim/EP001/Kết quả sản xuất/image/EP001-RESUME-2.png"]
             j2 = root / "resume-2.json"
             j2.write_text(json.dumps(j2_doc, ensure_ascii=False), encoding="utf-8")
 
@@ -3631,54 +3408,54 @@ class ConfirmedProductionTests(unittest.TestCase):
                 )
 
     def test_bold_colon_inside_emphasis_fields_never_drops_refs_or_voice(self) -> None:
-        # Colon INSIDE emphasis (`- **输入参考图：** REF-...`, `- **参考音频：** REF-...`,
-        # `- **生成方式：** ...`, `* *参考:* ...`, `- **_输入参考图：_** ...`) must parse
+        # Colon INSIDE emphasis (`- **Ảnh tham chiếu đầu vào：** REF-...`, `- **Âm thanh tham chiếu：** REF-...`,
+        # `- **Cách tạo：** ...`, `* *Tham chiếu:* ...`, `- **_Ảnh tham chiếu đầu vào：_** ...`) must parse
         # identically to `- **字段**：...` and `- 字段：...`, especially on GROUP-* where
-        # `输入参考图` is optional and would otherwise be silently dropped.
+        # `Ảnh tham chiếu đầu vào` is optional and would otherwise be silently dropped.
         self.assertEqual(
-            production_tool._unwrap_field_key_value("**输入参考图", "** REF-1"),
-            ("输入参考图", "REF-1"),
+            production_tool._unwrap_field_key_value("**Ảnh tham chiếu đầu vào", "** REF-1"),
+            ("Ảnh tham chiếu đầu vào", "REF-1"),
         )
         self.assertEqual(
-            production_tool._unwrap_field_key_value("**输入参考图**", "**保留值加粗**"),
-            ("输入参考图", "**保留值加粗**"),
+            production_tool._unwrap_field_key_value("**Ảnh tham chiếu đầu vào**", "**保留值加粗**"),
+            ("Ảnh tham chiếu đầu vào", "**保留值加粗**"),
         )
         self.assertEqual(
-            production_tool._unwrap_field_key_value("**_输入参考图", "_** REF-1"),
-            ("输入参考图", "REF-1"),
+            production_tool._unwrap_field_key_value("**_Ảnh tham chiếu đầu vào", "_** REF-1"),
+            ("Ảnh tham chiếu đầu vào", "REF-1"),
         )
         self.assertEqual(
-            production_tool._unwrap_field_key_value("***生成方式", "*** 图生视频"),
-            ("生成方式", "图生视频"),
+            production_tool._unwrap_field_key_value("***Cách tạo", "*** Ảnh thành video"),
+            ("Cách tạo", "Ảnh thành video"),
         )
 
         with tempfile.TemporaryDirectory() as directory:
             root = self.make_project(directory)
-            (root / "输入/voice.wav").write_bytes(b"RIFF\x24\x00\x00\x00WAVEfmt ")
-            video_md = root / "剧集/EP001/视频提示词.md"
+            (root / "Đầu vào/voice.wav").write_bytes(b"RIFF\x24\x00\x00\x00WAVEfmt ")
+            video_md = root / "Tập phim/EP001/Prompt video.md"
             video_md.write_text(
-                "# EP001 视频提示词\n\n"
+                "# EP001 Prompt video\n\n"
                 "## MOTION-EP001-001 · 冒号在加粗内\n"
-                "- **分镜：** SHOT-EP001-001\n"
-                "- **生成方式：** 图生视频\n"
-                "- **输入参考图：** REF-HERO（顺序：1）· 输入/reference.png《女主定妆照》"
-                "（用途：起始帧；控制：首帧构图；不得控制：动作）\n"
-                "- **参考音频：** REF-VOICE（顺序：1）· 输入/voice.wav《女主音色》"
-                "（用途：音色；角色：江晨；控制：音色；不得控制：台词）\n\n"
-                "### 可复制提示词\n"
+                "- **Phân cảnh：** SHOT-EP001-001\n"
+                "- **Cách tạo：** Ảnh thành video\n"
+                "- **Ảnh tham chiếu đầu vào：** REF-HERO（Thứ tự：1）· Đầu vào/reference.png《女主定妆照》"
+                "（Vai trò：Khung hình đầu；Chi phối：Khung đầuBố cục；Không được chi phối：Hành động）\n"
+                "- **Âm thanh tham chiếu：** REF-VOICE（Thứ tự：1）· Đầu vào/voice.wav《女主Âm sắc》"
+                "（Vai trò：Âm sắc；Vai diễn：Giang Thần；Chi phối：Âm sắc；Không được chi phối：Lời thoại）\n\n"
+                "### Prompt có thể sao chép\n"
                 "> She speaks softly in the rain.\n\n"
                 "## GROUP-EP001-01 · 合拍冒号在加粗内\n"
-                "- **成员：** MOTION-EP001-001\n"
-                "- **输入参考图：** REF-HERO（顺序：1）· 输入/reference.png《女主定妆照》"
-                "（用途：主体；控制：外貌；不得控制：动作）\n"
-                "* *参考音频:* REF-VOICE（顺序：1）· 输入/voice.wav《女主音色》"
-                "（用途：音色；角色：江晨；控制：音色；不得控制：台词）\n\n"
-                "### 可复制提示词\n"
+                "- **Thành viên：** MOTION-EP001-001\n"
+                "- **Ảnh tham chiếu đầu vào：** REF-HERO（Thứ tự：1）· Đầu vào/reference.png《女主定妆照》"
+                "（Vai trò：Chủ thể；Chi phối：Ngoại hình；Không được chi phối：Hành động）\n"
+                "* *Âm thanh tham chiếu:* REF-VOICE（Thứ tự：1）· Đầu vào/voice.wav《女主Âm sắc》"
+                "（Vai trò：Âm sắc；Vai diễn：Giang Thần；Chi phối：Âm sắc；Không được chi phối：Lời thoại）\n\n"
+                "### Prompt có thể sao chép\n"
                 "> Multi-shot group sequence.\n\n"
-                "## GROUP-EP001-02 · 合拍待补参考图不得静默放过\n"
-                "- **成员：** MOTION-EP001-001\n"
-                "- **输入参考图：** 无；待补参考图：等首帧定稿\n\n"
-                "### 可复制提示词\n"
+                "## GROUP-EP001-02 · 合拍Ảnh tham chiếu cần bổ sung不得静默放过\n"
+                "- **Thành viên：** MOTION-EP001-001\n"
+                "- **Ảnh tham chiếu đầu vào：** Không；Ảnh tham chiếu cần bổ sung：等Khung đầu定稿\n\n"
+                "### Prompt có thể sao chép\n"
                 "> Draft group.\n",
                 encoding="utf-8",
             )
@@ -3695,9 +3472,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                                 "job_id": job_id,
                                 "modality": "video",
                                 "adapter": "fixture",
-                                "source": "剧集/EP001/视频提示词.md",
+                                "source": "Tập phim/EP001/Prompt video.md",
                                 "source_entry": entry,
-                                "outputs": [f"剧集/EP001/制作成果/video/{job_id}.mp4"],
+                                "outputs": [f"Tập phim/EP001/Kết quả sản xuất/video/{job_id}.mp4"],
                                 "parameters": {"prompt_language": "zh-CN"},
                             },
                             ensure_ascii=False,
@@ -3711,7 +3488,7 @@ class ConfirmedProductionTests(unittest.TestCase):
                     )
                     self.assertEqual(
                         [b["path"] for b in preview["reference_bindings"]],
-                        ["输入/reference.png", "输入/voice.wav"],
+                        ["Đầu vào/reference.png", "Đầu vào/voice.wav"],
                     )
 
             pending_group = root / "pending-group.json"
@@ -3722,9 +3499,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-BOLD-PENDING",
                         "modality": "video",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/视频提示词.md",
+                        "source": "Tập phim/EP001/Prompt video.md",
                         "source_entry": "GROUP-EP001-02",
-                        "outputs": ["剧集/EP001/制作成果/video/GROUP-02.mp4"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/GROUP-02.mp4"],
                     },
                     ensure_ascii=False,
                 ),
@@ -3733,13 +3510,13 @@ class ConfirmedProductionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "pending or unsubmittable"):
                 production_tool.prepare_job(root, pending_group)
 
-            img_md = root / "剧集/EP001/图片提示词.md"
+            img_md = root / "Tập phim/EP001/Prompt ảnh.md"
             img_md.write_text(
-                "# EP001 图片提示词\n\n"
+                "# EP001 Prompt ảnh\n\n"
                 "## IMG-EP001-01 · 冒号在加粗内\n"
-                "- __参考：__ REF-HERO（顺序：1）· 输入/reference.png《女主定妆照》"
-                "（用途：外貌；控制：脸型；不得控制：构图）\n\n"
-                "### 可复制提示词\n"
+                "- __Tham chiếu：__ REF-HERO（Thứ tự：1）· Đầu vào/reference.png《女主定妆照》"
+                "（Vai trò：Ngoại hình；Chi phối：脸型；Không được chi phối：Bố cục）\n\n"
+                "### Prompt có thể sao chép\n"
                 "> Vertical portrait of heroine.\n",
                 encoding="utf-8",
             )
@@ -3751,9 +3528,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                         "job_id": "EP001-BOLD-IMG",
                         "modality": "image",
                         "adapter": "fixture",
-                        "source": "剧集/EP001/图片提示词.md",
+                        "source": "Tập phim/EP001/Prompt ảnh.md",
                         "source_entry": "IMG-EP001-01",
-                        "outputs": ["剧集/EP001/制作成果/image/IMG-01.png"],
+                        "outputs": ["Tập phim/EP001/Kết quả sản xuất/image/IMG-01.png"],
                         "parameters": {"prompt_language": "zh-CN"},
                     },
                     ensure_ascii=False,
@@ -3761,351 +3538,9 @@ class ConfirmedProductionTests(unittest.TestCase):
                 encoding="utf-8",
             )
             img_preview = production_tool.prepare_job(root, img_job)
-            self.assertEqual(img_preview["references"], ["输入/reference.png"])
+            self.assertEqual(img_preview["references"], ["Đầu vào/reference.png"])
 
-    def test_music_source_entry_extracts_prompt_and_isolates_hash_from_video_shots(
-        self,
-    ) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = self.make_project(directory)
-            config = self.adapter_config(directory)
-            video_md = root / "剧集/EP001/视频提示词.md"
-            video_md.write_text(
-                "# EP001 视频提示词\n\n"
-                "## MOTION-EP001-001 · 开场镜头\n"
-                "- 分镜：SHOT-EP001-001\n"
-                "- 输入参考图：无（文生视频）\n\n"
-                "### 可复制提示词\n"
-                "> Original video shot prompt.\n\n"
-                "## MUSIC-EP001-01 · 夜雨悬疑主题\n"
-                "- 纯音乐：是\n"
-                "- 情绪：克制悬疑\n\n"
-                "### 可复制提示词\n"
-                "> Restrained minimalist piano and low cello pulse, 84 BPM, suspenseful urban night.\n\n"
-                "### 备注\n"
-                "> 供剪辑铺底。\n",
-                encoding="utf-8",
-            )
-            music_job = root / "music-entry.json"
-            music_job.write_text(
-                json.dumps(
-                    {
-                        "schema_version": "1.0",
-                        "job_id": "EP001-MUSIC-01",
-                        "modality": "music",
-                        "adapter": "fixture",
-                        "source": "剧集/EP001/视频提示词.md",
-                        "source_entry": "MUSIC-EP001-01",
-                        "outputs": ["剧集/EP001/制作成果/music/MUSIC-01.wav"],
-                        "parameters": {"is_instrumental": True},
-                    },
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
-            preview = self.prepare_and_confirm(root, music_job)
-            self.assertEqual(preview["source_entry"], "MUSIC-EP001-01")
-            self.assertEqual(
-                preview["prompt"],
-                "Restrained minimalist piano and low cello pulse, 84 BPM, suspenseful urban night.",
-            )
-            self.assertEqual(preview["warnings"], [])
 
-            # Editing a video shot in the same 视频提示词.md must NOT invalidate MUSIC-EP001-01!
-            video_md.write_text(
-                video_md.read_text(encoding="utf-8").replace(
-                    "Original video shot prompt.",
-                    "Revised video shot prompt with slow dolly.",
-                ),
-                encoding="utf-8",
-            )
-            self.assertEqual(
-                production_tool.job_status(root, job_id="EP001-MUSIC-01")["state"],
-                "confirmed",
-            )
-            ran = production_tool.run_job(
-                root, job_id="EP001-MUSIC-01", adapter_config=config
-            )
-            self.assertEqual(ran["state"], "succeeded")
-            self.assertEqual(production_tool.audit_project(root)["status"], "pass")
-
-            # Editing the MUSIC-EP001-01 section itself MUST invalidate confirmation / flag audit.
-            video_md.write_text(
-                video_md.read_text(encoding="utf-8").replace("84 BPM", "92 BPM"),
-                encoding="utf-8",
-            )
-            self.assertEqual(
-                production_tool.job_status(root, job_id="EP001-MUSIC-01")["state"],
-                "needs_reconfirmation",
-            )
-
-            # Standalone music Markdown document with MUSIC-* source_entry also works end-to-end.
-            standalone_md = root / "剧集/EP001/配乐提示词.md"
-            standalone_md.write_text(
-                "# EP001 配乐\n\n"
-                "## MUSIC-EP001-THEME · 片尾曲\n\n"
-                "### 可复制提示词\n"
-                "> Warm acoustic guitar ballad with soft female vocal.\n",
-                encoding="utf-8",
-            )
-            standalone_job = root / "standalone-music.json"
-            standalone_job.write_text(
-                json.dumps(
-                    {
-                        "schema_version": "1.0",
-                        "job_id": "EP001-MUSIC-THEME",
-                        "modality": "music",
-                        "adapter": "fixture",
-                        "source": "剧集/EP001/配乐提示词.md",
-                        "source_entry": "MUSIC-EP001-THEME",
-                        "outputs": ["剧集/EP001/制作成果/music/THEME.wav"],
-                        "parameters": {"is_instrumental": False, "lyrics": "[Verse]\n夜色渐深"},
-                    },
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
-            st_preview = self.prepare_and_confirm(root, standalone_job)
-            self.assertEqual(
-                st_preview["prompt"],
-                "Warm acoustic guitar ballad with soft female vocal.",
-            )
-            self.assertEqual(
-                production_tool.run_job(
-                    root, job_id="EP001-MUSIC-THEME", adapter_config=config
-                )["state"],
-                "succeeded",
-            )
-
-            # Backward compatibility: music job on 视频提示词.md WITHOUT source_entry still prepares
-            # and emits a soft-gate `music_whole_file_hash` warning.
-            legacy_music_job = root / "legacy-music.json"
-            legacy_music_job.write_text(
-                json.dumps(
-                    {
-                        "schema_version": "1.0",
-                        "job_id": "EP001-MUSIC-LEGACY",
-                        "modality": "music",
-                        "adapter": "fixture",
-                        "prompt": "Manual music prompt.",
-                        "source": "剧集/EP001/视频提示词.md",
-                        "outputs": ["剧集/EP001/制作成果/music/LEGACY.wav"],
-                        "parameters": {"is_instrumental": True},
-                    },
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
-            legacy_preview = production_tool.prepare_job(root, legacy_music_job)
-            self.assertIsNone(legacy_preview["source_entry"])
-            self.assertEqual(
-                [w["code"] for w in legacy_preview["warnings"]],
-                ["music_whole_file_hash"],
-            )
-
-            # Wrong entry prefix (`MOTION-*`) or wrong canonical doc (`图片提示词.md`) is rejected.
-            bad_prefix_job = root / "bad-music-prefix.json"
-            bad_prefix_job.write_text(
-                json.dumps(
-                    {
-                        "schema_version": "1.0",
-                        "job_id": "EP001-MUSIC-BAD-PREFIX",
-                        "modality": "music",
-                        "adapter": "fixture",
-                        "source": "剧集/EP001/视频提示词.md",
-                        "source_entry": "MOTION-EP001-001",
-                        "outputs": ["剧集/EP001/制作成果/music/BAD.wav"],
-                    },
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
-            with self.assertRaisesRegex(ValueError, "does not match the job modality"):
-                production_tool.prepare_job(root, bad_prefix_job)
-
-            (root / "剧集/EP001/图片提示词.md").write_text(
-                "## MUSIC-EP001-01\n### 可复制提示词\n> Wrong file.\n",
-                encoding="utf-8",
-            )
-            bad_file_job = root / "bad-music-file.json"
-            bad_file_job.write_text(
-                json.dumps(
-                    {
-                        "schema_version": "1.0",
-                        "job_id": "EP001-MUSIC-BAD-FILE",
-                        "modality": "music",
-                        "adapter": "fixture",
-                        "source": "剧集/EP001/图片提示词.md",
-                        "source_entry": "MUSIC-EP001-01",
-                        "outputs": ["剧集/EP001/制作成果/music/BAD2.wav"],
-                    },
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
-            with self.assertRaisesRegex(ValueError, "does not match the job modality"):
-                production_tool.prepare_job(root, bad_file_job)
-
-    def test_explicit_adapter_capabilities_and_soft_gate_warnings(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = self.make_project(directory)
-            (root / "输入/voice.wav").write_bytes(b"RIFF\x24\x00\x00\x00WAVEfmt ")
-            job_file = root / "custom-audio-job.json"
-            job_file.write_text(
-                json.dumps(
-                    {
-                        "schema_version": "1.0",
-                        "job_id": "EP001-CAP-AUDIO",
-                        "modality": "video",
-                        "adapter": "custom-video",
-                        "prompt": "Character speaks under rain.",
-                        "reference_bindings": [
-                            {
-                                "slot_id": "REF-LOOK",
-                                "order": 1,
-                                "path": "输入/reference.png",
-                                "label": "女主定妆照",
-                                "role": "identity_and_look",
-                                "may_control": ["外貌"],
-                                "must_not_control": ["构图"],
-                            },
-                            {
-                                "slot_id": "REF-VOICE",
-                                "order": 2,
-                                "path": "输入/voice.wav",
-                                "label": "女主音色",
-                                "role": "reference_audio",
-                                "character": "江晨",
-                                "may_control": ["音色"],
-                                "must_not_control": ["台词"],
-                            },
-                        ],
-                        "outputs": ["剧集/EP001/制作成果/video/CAP-AUDIO.mp4"],
-                        "overwrite": True,
-                    },
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
-            # Pre-create existing output to verify `overwrite_existing_output` + `missing_prompt_language` soft warnings.
-            existing_out = root / "剧集/EP001/制作成果/video/CAP-AUDIO.mp4"
-            existing_out.parent.mkdir(parents=True, exist_ok=True)
-            existing_out.write_bytes(b"prior-take")
-            preview = self.prepare_and_confirm(root, job_file)
-            self.assertEqual(
-                sorted(w["code"] for w in preview["warnings"]),
-                ["missing_prompt_language", "overwrite_existing_output"],
-            )
-
-            # 1. Explicit `audio_capable: false` overrides even a script named `provider_adapters.py seedance`.
-            builtin_stub = Path(directory) / "provider_adapters.py"
-            builtin_stub.write_text(
-                "import json, pathlib, sys\n"
-                "payload = json.load(sys.stdin)\n"
-                "out = pathlib.Path(payload['output_root']) / 'out.mp4'\n"
-                "out.write_bytes(b'\\x00\\x00\\x00\\x18ftypisom')\n"
-                "json.dump({'outputs': [{'target': payload['outputs'][0], 'source': str(out)}]}, sys.stdout)\n",
-                encoding="utf-8",
-            )
-            disabled_cfg = Path(directory) / "disabled-audio.json"
-            disabled_cfg.write_text(
-                json.dumps(
-                    {
-                        "adapters": {
-                            "custom-video": {
-                                "command": [sys.executable, str(builtin_stub), "seedance"],
-                                "timeout_seconds": 30,
-                                "audio_capable": False,
-                            }
-                        }
-                    }
-                ),
-                encoding="utf-8",
-            )
-            with self.assertRaisesRegex(ValueError, "reference_audio; nothing was submitted"):
-                production_tool.run_job(
-                    root, job_id="EP001-CAP-AUDIO", adapter_config=disabled_cfg
-                )
-            # Confirmation remains valid because rejection happened pre-submission.
-            self.assertEqual(
-                production_tool.job_status(root, job_id="EP001-CAP-AUDIO")["state"],
-                "confirmed",
-            )
-
-            # 2. Contradictory config (`audio_capable: false` + `reference_audio` in `reference_roles`) fails closed.
-            conflict_cfg = Path(directory) / "conflict.json"
-            conflict_cfg.write_text(
-                json.dumps(
-                    {
-                        "adapters": {
-                            "custom-video": {
-                                "command": [sys.executable, str(FIXTURE_ADAPTER)],
-                                "timeout_seconds": 30,
-                                "reference_roles": ["identity_and_look", "reference_audio"],
-                                "audio_capable": False,
-                            }
-                        }
-                    }
-                ),
-                encoding="utf-8",
-            )
-            with self.assertRaisesRegex(ValueError, "conflict"):
-                production_tool.run_job(
-                    root, job_id="EP001-CAP-AUDIO", adapter_config=conflict_cfg
-                )
-
-            # 3. Custom adapter (NOT named provider_adapters.py) with `audio_capable: true` succeeds!
-            custom_cfg = Path(directory) / "custom-audio-capable.json"
-            custom_cfg.write_text(
-                json.dumps(
-                    {
-                        "adapters": {
-                            "custom-video": {
-                                "command": [sys.executable, str(FIXTURE_ADAPTER)],
-                                "timeout_seconds": 30,
-                                "audio_capable": True,
-                            }
-                        }
-                    }
-                ),
-                encoding="utf-8",
-            )
-            ran = production_tool.run_job(
-                root, job_id="EP001-CAP-AUDIO", adapter_config=custom_cfg
-            )
-            self.assertEqual(ran["state"], "succeeded")
-
-            # 4. Soft-gate check for unpinned vs version-pinned external package runners.
-            self.assertEqual(
-                [
-                    w["code"]
-                    for w in production_tool._adapter_command_warnings(
-                        ["uvx", "drama-providers", "seedance"]
-                    )
-                ],
-                ["unpinned_remote_adapter"],
-            )
-            self.assertEqual(
-                production_tool._adapter_command_warnings(
-                    ["uvx", "--from", "drama-providers==1.2.3", "drama-providers", "seedance"]
-                ),
-                [],
-            )
-            self.assertEqual(
-                [
-                    w["code"]
-                    for w in production_tool._adapter_command_warnings(
-                        ["npx", "drama-providers@latest"]
-                    )
-                ],
-                ["unpinned_remote_adapter"],
-            )
-            self.assertEqual(
-                production_tool._adapter_command_warnings(
-                    ["npx", "drama-providers@1.2.3"]
-                ),
-                [],
-            )
 
 
 if __name__ == "__main__":

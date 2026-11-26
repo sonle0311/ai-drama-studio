@@ -1,0 +1,59 @@
+{
+  "episode_id": "EP008",
+  "contract_authority": {
+    "mode": "development_projection",
+    "source_ref": {
+      "owner": "short-drama-develop",
+      "artifact": "Phát triển dự án/Dàn ý từng tập.jsonl",
+      "record_id": "EP008"
+    },
+    "projected_fields": [
+      "/incoming_state",
+      "/objective",
+      "/opposition",
+      "/turn",
+      "/local_dramatic_result",
+      "/outgoing_pressure",
+      "/handoff_state"
+    ]
+  },
+  "execution_plan": {
+    "viewpoint_and_audience_alignment": "Camera quay Chen You'an mở cửa cuốn vào buổi sáng, từ trong ra ngoài, Bao bột mì không ghi nhãn và tờ giấy đầu tiên xuất hiện trước khán giả.",
+    "opening_action_carrier": "Cửa trượt mở ra, tạo ra một ngày mới và một vòng lặp mới",
+    "turn_carrier": "Một bao bột mì vô danh xuất hiện ở cửa sáng sớm, Lương Phong thừa nhận rằng một số người giao hàng đã mang đến.",
+    "payoff_carrier": "Lòng tốt được thể hiện bằng, Hình thức trả lại không phải qua đường thông thường, Hoàn thành vòng lặp của chuỗi.",
+    "outgoing_pressure_carrier": "Ghi lại thông tin ẩn danh trong sổ sách, Quán ăn mở cửa đón tiếp khách hàng tiếp theo.",
+    "scene_jobs": [
+      {
+        "scene_id": "EP008-SC001",
+        "agenda_collision": "Sau khi hoàn thành bộ phim, dễ dàng dừng lại ở một khoảnh khắc cảm động, Không có người mới tham gia.",
+        "dramatic_result": "Các nguồn lực và người tham gia mới xuất hiện, Quy tắc của quán ăn trở thành một cơ chế liên tục.",
+        "external_pressure": "low: Mở cửa đón khách khi trời sáng, Tất cả các mâu thuẫn trong cuốn sổ cũ đã được giải quyết, Chuyển sang không khí buổi sáng",
+        "emotional_load": "medium: Nhìn thấy lòng tốt vượt qua một nhóm nhỏ ba người, Thu hút một nhóm đồng nghiệp ẩn danh, cảm thấy vui mừng",
+        "visible_change": "Ghi lại thông tin ẩn danh trong sổ sách, Quán ăn mở cửa đón tiếp khách hàng tiếp theo.",
+        "source_contract_fields": [
+          "/objective",
+          "/opposition",
+          "/turn"
+        ]
+      }
+    ],
+    "production_requirements": [
+      "Các từ khóa phải được giữ nguyên để có thể đọc, Hình dạng chữ cuối cùng có thể được hoàn thiện sau."
+    ],
+    "causal_escalation_realization": [
+      {
+        "visible_choice_carrier": "Chen You'an nhặt bao bột mì không ghi nhãn ở ngưỡng cửa, Viết vào trang mới của cuốn sổ cũ“Đồng nghiệp làm ban đêm — Một bao bột mì — Đang tiếp tục”, Mở cửa đón khách.",
+        "visible_countermove_carrier": "Sau khi hoàn thành bộ phim, dễ dàng dừng lại ở một khoảnh khắc cảm động, Không có người mới tham gia.",
+        "visible_state_change_carrier": "Các nguồn lực và người tham gia mới xuất hiện, Quy tắc của quán ăn trở thành một cơ chế liên tục."
+      }
+    ]
+  },
+  "speaker_roster": [
+    "Trần Dư An",
+    "Lương Phong"
+  ],
+  "source_refs": [],
+  "open_questions": [],
+  "creator_status": "accepted"
+}

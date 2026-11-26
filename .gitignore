@@ -32,5 +32,11 @@ maintainers/evals/
 
 # Local reruns and provider-generated artifacts; keep curated regression fixtures separate.
 /evaluations/让你管账号/reference-run-0.6.6/
+/evaluations/Giao bạn quản lý tài khoản/reference-run-0.6.6/
 /evaluations/local-runs/
 node_modules/
+
+# Tệp trung gian khi dựng và dữ liệu phiên cục bộ của phim tiếng Việt.
+**/Kết quả sản xuất/Phim hoàn chỉnh/Phân đoạn/
+**/Kết quả sản xuất/Phim hoàn chỉnh/*.props.json
+**/.short-drama/dashboard.json

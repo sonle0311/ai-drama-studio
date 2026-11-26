@@ -9,6 +9,9 @@ import unittest
 from pathlib import Path
 
 
+from tests.markdown_links import local_links
+
+
 SUITE = Path(__file__).resolve().parents[1]
 SKILLS = SUITE / "skills"
 CORE = SKILLS / "short-drama"
@@ -40,10 +43,7 @@ class InstallationResolutionTests(unittest.TestCase):
                 self.assertTrue((skill / "agents/openai.yaml").is_file())
                 self.assertFalse((skill / "suite-ref.json").exists())
                 for markdown in skill.rglob("*.md"):
-                    targets = re.findall(r"\[[^]]+\]\(([^)#]+)(?:#[^)]+)?\)", markdown.read_text(encoding="utf-8"))
-                    for target in targets:
-                        if "://" in target:
-                            continue
+                    for target, _ in local_links(markdown):
                         resolved = (markdown.parent / target).resolve()
                         self.assertTrue(
                             resolved.is_relative_to(skill.resolve()),
@@ -105,7 +105,7 @@ class InstallationResolutionTests(unittest.TestCase):
             self.assertEqual(initialized.returncode, 0, initialized.stderr)
             self.assertEqual(json.loads(initialized.stdout)["project"]["title"], "失物登记")
 
-            nested = project / "剧集/EP001/notes"
+            nested = project / "Tập phim/EP001/notes"
             nested.mkdir(parents=True)
             status = subprocess.run(
                 [sys.executable, str(tool), "status", "."],
@@ -124,16 +124,16 @@ class InstallationResolutionTests(unittest.TestCase):
             installed = temp / "CODEX HOME 空格/skills/short-drama-novel-analyze"
             shutil.copytree(SKILLS / "short-drama-novel-analyze", installed)
             tool = installed / "scripts/novel_index.py"
-            workspace = temp / "独立分析 工作区"
-            source = workspace / "输入/长篇.txt"
+            workspace = temp / "Độc lập分析 工作区"
+            source = workspace / "Đầu vào/长篇.txt"
             source.parent.mkdir(parents=True)
             source.write_text(
-                "第一章 起点\n" + "甲在雨夜收到一封信。" * 12 + "\n"
-                "第二章 选择\n" + "乙带着证据来到门外。" * 12 + "\n"
-                "第三章 代价\n" + "两人决定公开账本内容。" * 12 + "\n",
+                "第一章 Điểm đầu\n" + "甲在Đêm mưa收到一封信。" * 12 + "\n"
+                "第二章 Chọn\n" + "乙带着Bằng chứng来到门外。" * 12 + "\n"
+                "第三章 代价\n" + "两人决定公开账本Nội dung。" * 12 + "\n",
                 encoding="utf-8",
             )
-            index = workspace / "项目开发/source-analysis/_work/_index.next.json"
+            index = workspace / "Phát triển dự án/source-analysis/_work/_index.next.json"
             arbitrary_cwd = temp / "unrelated cwd 空格"
             arbitrary_cwd.mkdir()
             env = os.environ.copy()

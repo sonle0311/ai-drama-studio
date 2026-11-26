@@ -1,0 +1,59 @@
+{
+  "episode_id": "EP006",
+  "contract_authority": {
+    "mode": "development_projection",
+    "source_ref": {
+      "owner": "short-drama-develop",
+      "artifact": "Phát triển dự án/Dàn ý từng tập.jsonl",
+      "record_id": "EP006"
+    },
+    "projected_fields": [
+      "/incoming_state",
+      "/objective",
+      "/opposition",
+      "/turn",
+      "/local_dramatic_result",
+      "/outgoing_pressure",
+      "/handoff_state"
+    ]
+  },
+  "execution_plan": {
+    "viewpoint_and_audience_alignment": "Máy quay ghi lại cảnh Trần Dư An viết giấy tờ, Xem xét ảnh cũ, Chỉ khi ảnh được đặt cạnh ảnh của bố mới hoàn thành.",
+    "opening_action_carrier": "Chu Hải Bình giải thích từng việc giúp đỡ trong quá khứ để tránh những lời thú nhận chung chung",
+    "turn_carrier": "Ảnh do Chu Hải Bình cung cấp cho thấy con trai của ông đang mang nước nóng miễn phí cho công nhân ban đêm.",
+    "payoff_carrier": "Trả lời liệu lòng tốt có thực sự được truyền lại hay không, Và đưa bằng chứng cho người tiếp theo.",
+    "outgoing_pressure_carrier": "Tiền từ biểu tượng nợ cũ trở thành nguồn tài nguyên chung có thể tiếp tục.",
+    "scene_jobs": [
+      {
+        "scene_id": "EP006-SC001",
+        "agenda_collision": "Chỉ dựa vào lời kể không đủ để chứng minh hành động liên tục, Chen You'an vẫn lo sợ đây là một khoản trả nợ một lần.",
+        "dramatic_result": "Trần Dư An xác nhận rằng sự giúp đỡ của cha ông đã thay đổi cách một gia đình khác hành động.",
+        "external_pressure": "low: Cả hai cùng sắp xếp giấy tờ và ảnh theo năm tháng xung quanh quầy, Không còn là cuộc tranh luận căng thẳng",
+        "emotional_load": "high: Nhìn thấy hai thế hệ biến ơn giúp đỡ thành món mì nóng trên phố và hoàn toàn giải tỏa",
+        "visible_change": "Tiền từ biểu tượng nợ cũ trở thành nguồn tài nguyên chung có thể tiếp tục.",
+        "source_contract_fields": [
+          "/objective",
+          "/opposition",
+          "/turn"
+        ]
+      }
+    ],
+    "production_requirements": [
+      "Các từ khóa phải được giữ nguyên để có thể đọc, Hình dạng chữ cuối cùng có thể được hoàn thiện sau."
+    ],
+    "causal_escalation_realization": [
+      {
+        "visible_choice_carrier": "Trần Dư An ghi lại các giấy tờ giúp đỡ của Chu Hải Bình theo năm tháng vào cuốn sổ cũ, Và xem xét kỹ ảnh món mì nóng được giao trên phố.",
+        "visible_countermove_carrier": "Chỉ dựa vào lời kể không đủ để chứng minh hành động liên tục, Chen You'an vẫn lo sợ đây là một khoản trả nợ một lần.",
+        "visible_state_change_carrier": "Trần Dư An xác nhận rằng sự giúp đỡ của cha ông đã thay đổi cách một gia đình khác hành động."
+      }
+    ]
+  },
+  "speaker_roster": [
+    "Trần Dư An",
+    "Chu Hải Bình"
+  ],
+  "source_refs": [],
+  "open_questions": [],
+  "creator_status": "accepted"
+}

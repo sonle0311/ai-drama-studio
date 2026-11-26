@@ -11,8 +11,8 @@ export const FACES = {
 };
 
 /** Fixed words the panels draw themselves, so their glyphs are loaded too. */
-export const CHROME_TEXT = "【系统提示】【新任务】进度传说史诗稀有·";
-const DIGITS = "0123456789天:/, ";
+export const CHROME_TEXT = "Thông báo hệ thống · Nhiệm vụ mới · Tiến độ · Huyền thoại · Sử thi · Hiếm";
+const DIGITS = "0123456789 ngày:/, ";
 
 const EMOJI_GLYPH_RE = /\p{Extended_Pictographic}|\p{Emoji_Presentation}/u;
 
@@ -37,6 +37,12 @@ export const isCheckableBmpGlyph = (/** @type {string} */ ch) => {
   if (EMOJI_GLYPH_RE.test(ch)) return false;
   if (cp >= 0x0020 && cp <= 0x007e) return true;
   if (cp >= 0x00a0 && cp <= 0x00ff) return true;
+  // The bundled 700/900 faces include the Vietnamese and Latin extended subsets.
+  if ((cp >= 0x0102 && cp <= 0x0103) || (cp >= 0x0110 && cp <= 0x0111)) return true;
+  if ((cp >= 0x0128 && cp <= 0x0129) || (cp >= 0x0168 && cp <= 0x0169)) return true;
+  if ((cp >= 0x01a0 && cp <= 0x01a1) || (cp >= 0x01af && cp <= 0x01b0)) return true;
+  if (cp >= 0x1ea0 && cp <= 0x1ef9) return true;
+  if ([0x0300, 0x0301, 0x0302, 0x0303, 0x0306, 0x0309, 0x031b, 0x0323].includes(cp)) return true;
   if (cp >= 0x2000 && cp <= 0x206f && !(cp >= 0x200b && cp <= 0x200f)) return true;
   if (cp >= 0x3000 && cp <= 0x303f) return true;
   if (cp >= 0x3400 && cp <= 0x4dbf) return true;
@@ -92,15 +98,15 @@ export const TIMED_OUT = "timed out";
  * @param {(font: string, text: string) => boolean} check `document.fonts.check`
  */
 export const fontLoadProblem = (plan, outcome, check) => {
-  if (outcome === TIMED_OUT) return `字体在 ${FONT_WAIT_MS / 1000} 秒内没有加载完：${plan.map((p) => p.font).join("、")}`;
-  if (outcome instanceof Error) return `字体加载失败：${outcome.message}`;
+  if (outcome === TIMED_OUT) return `Quá ${FONT_WAIT_MS / 1000} giây để tải phông chữ: ${plan.map((p) => p.font).join("、")}`;
+  if (outcome instanceof Error) return `Không tải được phông chữ: ${outcome.message}`;
   const loaded = /** @type {unknown[][]} */ (outcome);
   const undeclared = plan.filter((_, index) => !loaded[index] || loaded[index].length === 0);
   if (undeclared.length) {
-    return `没有声明这些字体（Remotion 工作区的字体包没装？）：${undeclared.map((p) => p.font).join("、")}`;
+    return `Các phông sau chưa được khai báo trong thư mục Remotion: ${undeclared.map((p) => p.font).join("、")}`;
   }
   const pending = plan.filter((p) => !check(p.font, p.text));
-  if (pending.length) return `字体还没就绪：${pending.map((p) => p.font).join("、")}`;
+  if (pending.length) return `Các phông sau chưa sẵn sàng: ${pending.map((p) => p.font).join("、")}`;
   return null;
 };
 
@@ -202,7 +208,7 @@ export const parseProgress = (text) => {
 /**
  * Split a task panel's items into `{ title, goal, progressItem, progress, rewards }`
  * by extracting the `N / M` progress item across `items.slice(1)` first so a
- * 2-item `标题｜0 / 100` renders its progress bar instead of consuming it as `goal`.
+ * 2-item `Tiêu đề｜0 / 100` renders its progress bar instead of consuming it as `goal`.
  *
  * @template {{ text: string }} T
  * @param {T[]} items
@@ -238,13 +244,13 @@ export const sinceTick = (/** @type {number} */ countdown, /** @type {number} */
 
 const two = (/** @type {number} */ n) => String(n).padStart(2, "0");
 
-/** `4天 23:59:58`, `01:05:00` or `00:42`, by the largest unit still in play. */
+/** `4 ngày 23:59:58`, `01:05:00` or `00:42`, by the largest unit still in play. */
 export const formatCountdown = (/** @type {number} */ seconds) => {
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const rest = seconds % 60;
-  if (days > 0) return `${days}天 ${two(hours)}:${two(minutes)}:${two(rest)}`;
+  if (days > 0) return `${days} ngày ${two(hours)}:${two(minutes)}:${two(rest)}`;
   if (hours > 0) return `${two(hours)}:${two(minutes)}:${two(rest)}`;
   return `${two(minutes)}:${two(rest)}`;
 };
@@ -269,8 +275,8 @@ const LATIN_CHAR_RE = /[A-Za-z]/;
 /**
  * Split a Card row into `{ name, unit, value }`.
  *
- * - `"主号 2"` → `{ name: "主号", unit: "", value: "2" }`
- * - `"主号 粉丝 2"` → `{ name: "主号", unit: "粉丝", value: "2" }`
+ * - `"Kênh 2"` → `{ name: "Kênh", unit: "", value: "2" }`
+ * - `"Kênh Fan 2"` → `{ name: "Kênh", unit: "Fan", value: "2" }`
  * - `"Total Revenue $500"` → `{ name: "Total Revenue", unit: "", value: "$500" }`
  *   (multi-word English/Latin labels stay intact instead of shrinking middle words into a unit)
  *

@@ -4,6 +4,9 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from tests.markdown_links import local_links
+
+
 SUITE = Path(__file__).resolve().parents[1]
 CORE = SUITE / "skills/short-drama"
 AUTHORING_RECORDS = SUITE / "tests/fixtures/authoring-records"
@@ -34,25 +37,12 @@ FENCED_RECORD = re.compile(r"```jsonl?\n(\{.*?\})\n```", re.S)
 FRAGMENT_SUFFIX = ".fragment.json"
 
 
-LINK_RE = re.compile(r"\[[^]]+\]\(([^)#]+)(?:#([^)]+))?\)")
-
-
 def local_markdown_targets(markdown: Path) -> list[str]:
-    text = markdown.read_text(encoding="utf-8")
-    return [
-        target for target, _fragment in LINK_RE.findall(text) if "://" not in target
-    ]
+    return [target for target, _ in local_links(markdown)]
 
 
 def local_markdown_anchors(markdown: Path) -> list[tuple[str, str]]:
-    """(target, fragment) for every local link that names a heading."""
-
-    text = markdown.read_text(encoding="utf-8")
-    return [
-        (target, fragment)
-        for target, fragment in LINK_RE.findall(text)
-        if fragment and "://" not in target
-    ]
+    return [(target, anchor) for target, anchor in local_links(markdown) if anchor]
 
 
 def heading_anchors(markdown: Path) -> set[str]:
@@ -405,7 +395,7 @@ class SuiteAnatomyTests(unittest.TestCase):
         }
         targets = {
             "short-drama.json": project,
-            "剧集/<EP>/storyboard/shots.jsonl": shot,
+            "Tập phim/<EP>/storyboard/shots.jsonl": shot,
         }
         for path in sorted(AUTHORING_RECORDS.glob("*.example.jsonl")):
             for example in resolved_records(path):
@@ -422,21 +412,21 @@ class SuiteAnatomyTests(unittest.TestCase):
                 "delivery_container",
                 ("members", 0, "accepted_duration_ref"),
                 "short-drama-storyboard",
-                "剧集/<EP>/storyboard/shots.jsonl",
+                "Tập phim/<EP>/storyboard/shots.jsonl",
                 "/duration_seconds",
             ),
             (
                 "delivery_container",
                 ("members", 0, "location_binding_ref"),
                 "short-drama-storyboard",
-                "剧集/<EP>/storyboard/shots.jsonl",
+                "Tập phim/<EP>/storyboard/shots.jsonl",
                 "/location_binding",
             ),
             (
                 "delivery_container",
                 ("members", 0, "asset_bindings_ref"),
                 "short-drama-storyboard",
-                "剧集/<EP>/storyboard/shots.jsonl",
+                "Tập phim/<EP>/storyboard/shots.jsonl",
                 "/asset_bindings",
             ),
             (
@@ -464,7 +454,7 @@ class SuiteAnatomyTests(unittest.TestCase):
                 "keyframe",
                 ("boundary_ref",),
                 "short-drama-storyboard",
-                "剧集/<EP>/storyboard/shots.jsonl",
+                "Tập phim/<EP>/storyboard/shots.jsonl",
                 "/start_boundary | /end_boundary",
             ),
         ]
@@ -509,11 +499,11 @@ class SuiteAnatomyTests(unittest.TestCase):
 
     def test_delivery_container_and_motion_refs_are_acyclic(self) -> None:
         templates = {
-            "剧集/<EP>/storyboard/delivery-containers.jsonl": data_record(
+            "Tập phim/<EP>/storyboard/delivery-containers.jsonl": data_record(
                 AUTHORING_RECORDS
                 / "delivery-container.jsonl"
             ),
-            "剧集/<EP>/storyboard/motion-specs.jsonl": data_record(
+            "Tập phim/<EP>/storyboard/motion-specs.jsonl": data_record(
                 AUTHORING_RECORDS
                 / "motion-spec.jsonl"
             ),
@@ -534,8 +524,8 @@ class SuiteAnatomyTests(unittest.TestCase):
         for source, document in templates.items():
             collect(source, document)
 
-        container_file = "剧集/<EP>/storyboard/delivery-containers.jsonl"
-        motion_file = "剧集/<EP>/storyboard/motion-specs.jsonl"
+        container_file = "Tập phim/<EP>/storyboard/delivery-containers.jsonl"
+        motion_file = "Tập phim/<EP>/storyboard/motion-specs.jsonl"
         self.assertIn(motion_file, edges[container_file])
 
         def visit(node: str, active: tuple[str, ...], complete: set[str]) -> None:
@@ -611,7 +601,7 @@ class SuiteAnatomyTests(unittest.TestCase):
             .read_text(encoding="utf-8")
         )
         authority = project["creator_authority"]
-        self.assertEqual(authority["decisions_artifact"], "创作者决策/")
+        self.assertEqual(authority["decisions_artifact"], "Quyết định sáng tác/")
         self.assertEqual(authority["visual_direction"]["status"], "unset")
         self.assertEqual(authority["production_profile"]["status"], "unset")
         self.assertTrue(
@@ -628,7 +618,7 @@ class SuiteAnatomyTests(unittest.TestCase):
             "state_differences",
         )
         light_ref = keyframe["light_projection"]["source_ref"]
-        self.assertEqual(light_ref["artifact"], "设定集/location-views.jsonl")
+        self.assertEqual(light_ref["artifact"], "Hồ sơ thiết kế/location-views.jsonl")
         self.assertEqual(light_ref["field"], "/state_differences/light")
         self.assertIn("light", view["state_differences"])
 
@@ -640,7 +630,7 @@ class SuiteAnatomyTests(unittest.TestCase):
             AUTHORING_RECORDS / "prop-state.example.jsonl",
             "text_policy",
         )
-        self.assertEqual(policy_ref["artifact"], "设定集/props.jsonl")
+        self.assertEqual(policy_ref["artifact"], "Hồ sơ thiết kế/props.jsonl")
         self.assertEqual(policy_ref["field"], "/text_policy")
         self.assertIn("text_policy", prop)
 
@@ -706,7 +696,7 @@ class MarkdownBoldRunTests(unittest.TestCase):
     # Recorded creator prose, not shipped documentation. The reference run is a
     # record of what one run produced; its wording is not this suite's to edit.
     EXCLUDED = (
-        "evaluations/让你管账号/reference-run",
+        "evaluations/Giao bạn quản lý tài khoản/reference-run",
         "evaluations/local-runs",
     )
 

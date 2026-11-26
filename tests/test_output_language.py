@@ -34,7 +34,7 @@ class LanguageTagTests(unittest.TestCase):
     def test_malformed_tag_is_refused_at_init_not_at_use(self) -> None:
         # Nothing downstream re-checks this value, so a bad tag would otherwise
         # propagate into every artifact that claims to follow it.
-        for value in ("", "   ", "zh_CN", "中文", "e", "en--US"):
+        for value in ("", "   ", "zh_CN", "tiếng Trung", "e", "en--US"):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     project_tool.normalize_language_tag(value, field="language")
@@ -54,10 +54,10 @@ class ProjectLanguageTests(unittest.TestCase):
         result = project_tool.initialize_project(root, suite_root=CORE, **options)
         return root, result["project"]
 
-    def test_defaults_split_creator_language_from_prompt_language(self) -> None:
+    def test_vietnamese_is_the_default_for_new_project_prompts(self) -> None:
         _, project = self.initialize()
         self.assertEqual(project["language"], "zh-CN")
-        self.assertEqual(project["format"]["prompt_language"], "en")
+        self.assertEqual(project["format"]["prompt_language"], "vi-VN")
 
     def test_prompt_language_can_follow_the_project_language_on_request(self) -> None:
         _, project = self.initialize(prompt_language="zh-CN")
@@ -109,7 +109,7 @@ class ProjectLanguageTests(unittest.TestCase):
         # Korean must not silently change what generators are asked to render.
         _, project = self.initialize(language="ko")
         self.assertEqual(project["language"], "ko")
-        self.assertEqual(project["format"]["prompt_language"], "en")
+        self.assertEqual(project["format"]["prompt_language"], "vi-VN")
 
     def test_malformed_language_refuses_initialization(self) -> None:
         for kwargs in ({"language": "zh_CN"}, {"prompt_language": ""}):
@@ -134,7 +134,7 @@ class ProjectLanguageTests(unittest.TestCase):
 
         status = project_tool.project_status(root)
         self.assertEqual(
-            status["prompt_language"], project_tool.DEFAULT_PROMPT_LANGUAGE
+            status["prompt_language"], "en"
         )
 
 class TemplateTests(unittest.TestCase):
@@ -145,8 +145,8 @@ class TemplateTests(unittest.TestCase):
             )
         )
         self.assertEqual(template["schema_version"], "1.0.0")
-        self.assertEqual(template["language"], "zh-CN")
-        self.assertEqual(template["format"]["prompt_language"], "en")
+        self.assertEqual(template["language"], "vi-VN")
+        self.assertEqual(template["format"]["prompt_language"], "vi-VN")
 
 
 # The stages that hand a prompt body to a generator. Each must say which of its
@@ -161,7 +161,7 @@ PROMPT_AUTHORING_SKILLS = (
 # project field decides, so a skill that spells one of these out has re-created
 # the guess the field exists to remove.
 HARDCODED_LANGUAGE_RE = re.compile(
-    r"(默认使用创作者的?语言|中文项目使用中文|中文项目的[^\n]{0,40}使用中文)"
+    r"(默认使用创作者的?语言|tiếng Trung项目使用tiếng Trung|tiếng TrungmụcMục đích[^\n]{0,40}使用tiếng Trung)"
 )
 
 
@@ -195,7 +195,7 @@ class SkillWiringTests(unittest.TestCase):
 # model actually copies, so a language spelled out here overrides the contract
 # no matter what SKILL.md says about `#/format/prompt_language`.
 HARDCODED_PROMPT_BODY_RE = re.compile(
-    r"(自然中文正文|中文正文|翻译成自然中文|自然中文[，。]|natural Chinese|in Chinese)"
+    r"(自然tiếng Trung正文|tiếng Trung正文|翻译成自然tiếng Trung|自然tiếng Trung[，。]|natural Chinese|in Chinese)"
 )
 
 
@@ -203,7 +203,7 @@ class ShippedPromptTemplateTests(unittest.TestCase):
     """The template decides the language, because the template is what gets copied.
 
     `SkillWiringTests` above reads `SKILL.md` and nothing else. Meanwhile the
-    image-prompt template said `<自然中文正文…>` unconditionally, so a project
+    image-prompt template said `<自然tiếng Trung正文…>` unconditionally, so a project
     declaring `prompt_language: en` produced seven accepted Chinese artifacts and
     every test stayed green -- none of them had opened `assets/`.
     """
@@ -258,46 +258,46 @@ class CheckerLanguageAndDialogueTests(unittest.TestCase):
             prompt_language=prompt_language,
             aspect_ratio="9:16",
         )
-        ep = root / "剧集/EP001"
+        ep = root / "Tập phim/EP001"
         ep.mkdir(parents=True)
-        (ep / "剧本.md").write_text(
+        (ep / "Kịch bản.md").write_text(
             "# EP001 · Night Watch\n\n"
-            "## EP001-SC001 外 · Pier · 夜\n\n"
+            "## EP001-SC001 Ngoại · Pier · Đêm\n\n"
             f"{character_name}： Stay right there.\n",
             encoding="utf-8",
         )
-        (ep / "视觉设定.md").write_text(
-            "# EP001 视觉设定\n"
-            "- 制作形态：真人写实。\n"
-            "- 时代背景：当下。\n\n"
-            f"## 人物 · {character_name}\n"
-            "- 外观特征：dark wool coat, calm gaze。\n\n"
-            "## 地点 · Pier\n"
-            "- 外观特征：wet wooden pier under fog lamps。\n",
+        (ep / "Thiết kế hình ảnh.md").write_text(
+            "# EP001 Thiết kế hình ảnh\n"
+            "- Hình thức sản xuất：真人写实。\n"
+            "- Bối cảnh thời đại：Hiện tại。\n\n"
+            f"## Nhân vật · {character_name}\n"
+            "- Đặc điểm ngoại hình：dark wool coat, calm gaze。\n\n"
+            "## Bối cảnh · Pier\n"
+            "- Đặc điểm ngoại hình：wet wooden pier under fog lamps。\n",
             encoding="utf-8",
         )
         basis = (
-            f"《视觉设定.md》·人物「{character_name}」（控制：外貌、服装）；地点「Pier」（控制：空间）"
+            f"《Thiết kế hình ảnh.md》·Nhân vật「{character_name}」（Chi phối：Ngoại hình、Trang phục）；Bối cảnh「Pier」（Chi phối：Không gian）"
             if declare_in_basis
-            else "《视觉设定.md》·地点「Pier」（控制：空间）"
+            else "《Thiết kế hình ảnh.md》·Bối cảnh「Pier」（Chi phối：Không gian）"
         )
-        (ep / "分镜.md").write_text(
-            "# EP001 分镜\n\n"
+        (ep / "Phân cảnh.md").write_text(
+            "# EP001 Phân cảnh\n\n"
             "## SHOT-EP001-001 · Stand Still\n"
-            "- 来源：EP001-SC001\n"
-            "- 时长：3 秒\n"
-            "- 目的：立住人物对峙\n"
-            "- 景别/机位：近景 · 平视\n"
-            "- 运镜：固定\n"
-            "- 起点：人物站在码头灯下\n"
-            "- 动作：目光锁定前方\n"
-            "- 终点：嘴角绷紧\n"
-            f"- 声音：{character_name}：「Stay right there.」\n"
-            "- 画面文字：无\n"
-            f"- 出场设定：{basis}\n"
-            "- 图片提示词项：无\n"
-            "- 输入参考图：无（纯文生视频）\n\n"
-            "### 首帧提示词\n"
+            "- Nguồn：EP001-SC001\n"
+            "- Thời lượng：3 giây\n"
+            "- Mục đích：立住Nhân vật对峙\n"
+            "- Cỡ cảnh/Vị trí máy：Cận cảnh · 平视\n"
+            "- Chuyển động máy：Cố định\n"
+            "- Điểm đầu：Nhân vật站在码头灯下\n"
+            "- Hành động：目光Khóa前方\n"
+            "- Điểm cuối：嘴角绷紧\n"
+            f"- Âm thanh：{character_name}：「Stay right there.」\n"
+            "- Chữ trên hình：Không\n"
+            f"- Thiết kế xuất hiện：{basis}\n"
+            "- Mục prompt ảnh：Không\n"
+            "- Ảnh tham chiếu đầu vào：Không（纯Văn bản thành video）\n\n"
+            "### Prompt khung đầu\n"
             f"> {prompt_text}\n",
             encoding="utf-8",
         )
@@ -330,7 +330,7 @@ class CheckerLanguageAndDialogueTests(unittest.TestCase):
                 "en_name_in_zh_prompt",
                 "zh-CN",
                 "Elena Vance",
-                "9:16 竖屏静帧，码头雾灯下穿深色呢大衣的女子驻足凝视。",
+                "9:16 Khung dọcẢnh tĩnh，码头雾灯下穿深色呢大衣的女子驻足凝视。",
             ),
         )
         for label, prompt_lang, name, prompt_text in cases:
@@ -349,7 +349,7 @@ class CheckerLanguageAndDialogueTests(unittest.TestCase):
                     self.assertEqual(result.errors, [])
                     self.assertTrue(
                         any(
-                            f"人物「{name}」缺少提示词名称" in warn
+                            name in warn and "Tên dùng trong prompt" in warn
                             for warn in result.warnings
                         ),
                         result.warnings,
@@ -360,9 +360,9 @@ class CheckerLanguageAndDialogueTests(unittest.TestCase):
     ) -> None:
         screenplay = (
             "# EP001 · Test\n\n"
-            "## EP001-SC001 内 · 走廊 · 夜\n\n"
+            "## EP001-SC001 Nội · 走廊 · Đêm\n\n"
             "Elena Vance： 站在那别动。\n\n"
-            "陈予安（压低声音）：\t别回头。\n\n"
+            "陈予安（压低Âm thanh）：\t别回头。\n\n"
             "[VO] Elena Vance (whisper)： 我们来晚了。\n"
         )
         speakers = checker._screenplay_dialogue(screenplay)

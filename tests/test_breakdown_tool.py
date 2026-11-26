@@ -51,7 +51,7 @@ class TranscriptTests(unittest.TestCase):
     def test_isolated_dirty_cues_are_skipped_with_stderr_notice(self):
         srt = (
             "1\n00:00:01,000 --> 00:00:02,000\n正常首句\n\n"
-            "2\n00:00:02,500 --> 00:00:02,500\n零时长脏行\n\n"
+            "2\n00:00:02,500 --> 00:00:02,500\n零Thời lượng脏行\n\n"
             "3\n00:00:05,000 --> 00:00:04,000\n倒挂脏行\n\n"
             "4\n00:00:06,000 --> 00:00:07,500\n正常尾句\n"
         )
@@ -70,13 +70,13 @@ class TranscriptTests(unittest.TestCase):
             [
                 {"start": -0.3, "end": 1.0, "text": "负数脏行"},
                 {"start": 1.2, "end": 1.2, "text": "零长脏行"},
-                {"start": 2.0, "end": 3.5, "text": "有效台词"},
+                {"start": 2.0, "end": 3.5, "text": "有效Lời thoại"},
             ],
             ensure_ascii=False,
         )
         with contextlib.redirect_stderr(json_err):
             json_segments = breakdown.parse_transcript(payload, ".json")
-        self.assertEqual(json_segments, [{"s": 2.0, "e": 3.5, "t": "有效台词"}])
+        self.assertEqual(json_segments, [{"s": 2.0, "e": 3.5, "t": "有效Lời thoại"}])
         self.assertTrue(json_err.getvalue().strip())
 
         all_dirty_srt = "1\n00:00:03,000 --> 00:00:03,000\n全脏\n"
@@ -85,7 +85,7 @@ class TranscriptTests(unittest.TestCase):
 
     def test_a_file_without_timings_is_refused(self):
         with self.assertRaises(breakdown.BreakdownError):
-            breakdown.parse_transcript("只有文字，没有时间\n", ".srt")
+            breakdown.parse_transcript("只有文字，Không tìm thấyThời gian\n", ".srt")
 
     def test_srt_inline_markup_is_stripped(self):
         srt = "1\n00:00:00,500 --> 00:00:02,000\n站住。\n\n2\n00:00:02,200 --> 00:00:04,000\n<i>你凭什么</i>\n"
@@ -95,12 +95,12 @@ class TranscriptTests(unittest.TestCase):
 
     def test_utf8_bom_json_and_srt_transcripts_parse_without_crashing(self):
         bom_json = "\ufeff" + json.dumps(
-            {"segments": [{"start": 1.0, "end": 2.5, "text": "带BOM的JSON台词"}]},
+            {"segments": [{"start": 1.0, "end": 2.5, "text": "带BOM的JSONLời thoại"}]},
             ensure_ascii=False,
         )
         self.assertEqual(
             breakdown.parse_transcript(bom_json, ".json"),
-            [{"s": 1.0, "e": 2.5, "t": "带BOM的JSON台词"}],
+            [{"s": 1.0, "e": 2.5, "t": "带BOM的JSONLời thoại"}],
         )
         bom_srt = "\ufeff1\r\n00:00:00,500 --> 00:00:01,500\r\n带BOM的SRT\r\n"
         self.assertEqual(
@@ -129,9 +129,9 @@ class SpeechTimingTests(unittest.TestCase):
 
 class EpisodeNumberTests(unittest.TestCase):
     def test_a_marked_episode_number_wins_over_other_digits(self):
-        for stem, expected in (("E001_5550001234567890123", 1), ("2026短剧第3集", 3),
+        for stem, expected in (("E001_5550001234567890123", 1), ("2026Phim ngắnSố3tập", 3),
                                ("ep12-final", 12), ("片段07", 7), ("Love2026_EP002", 2),
-                               ("夏夜第1季第2集", 2), ("Season1-E05", 5), ("第4话", 4),
+                               ("夏夜第1季第2tập", 2), ("Season1-E05", 5), ("Số4话", 4),
                                ("Season2_Episode03", 3), ("Season2-Episode_09", 9),
                                ("S02_EP_11", 11), ("Drama.Episode.04", 4)):
             with self.subTest(stem=stem):
@@ -177,7 +177,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_duplicate_episode_numbers_are_preserved_with_soft_warning(self):
         records = [
-            dict(episode(2, 50.0 + idx, [5.0] * 10, [(0.5, 2.0, "台词")]), source=f"Season2_clip{idx:02d}.mp4")
+            dict(episode(2, 50.0 + idx, [5.0] * 10, [(0.5, 2.0, "Lời thoại")]), source=f"Season2_clip{idx:02d}.mp4")
             for idx in range(1, 11)
         ]
         records.append({"source": "mystery_clip.mp4", "episode": None, "duration": 30.0, "shot_seconds": [10.0]})
@@ -185,10 +185,10 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(result["all"]["episodes"], 10)
         self.assertEqual(result["opening"]["episodes"], 10)
         self.assertEqual(len(result["per_episode"]), 10)
-        self.assertTrue(any("集号 2 重复出现 10 次" in w for w in result["warnings"]), result["warnings"])
-        self.assertTrue(any("未识别出集号" in w for w in result["warnings"]), result["warnings"])
+        self.assertTrue(any("Số tập 2 lặp lại 10 lần" in w for w in result["warnings"]), result["warnings"])
+        self.assertTrue(any("không nhận dạng được số tập" in w for w in result["warnings"]), result["warnings"])
         table = breakdown.render_table({"REF-DUP": result})
-        self.assertIn("集号 2 重复出现 10 次", table)
+        self.assertIn("Số tập 2 lặp lại 10 lần", table)
 
 
 class TranscriptOverrunTests(unittest.TestCase):
@@ -697,7 +697,7 @@ class VideoReverseEngineeringEnhancementTests(unittest.TestCase):
             {
                 "source": "E001.mp4",
                 "events": [
-                    {"id": "T001", "start": 1.2, "end": 2.6, "crop": "E001.subtitles/T001.png", "text": "是"},
+                    {"id": "T001", "start": 1.2, "end": 2.6, "crop": "E001.subtitles/T001.png", "text": "Có"},
                     {"id": "T002", "start": 2.6, "end": 3.1, "crop": "E001.subtitles/T002.png", "text": "   "},
                     {"id": "T003", "start": 4.0, "end": 5.5, "crop": "E001.subtitles/T003.png", "text": "把门关好"},
                 ],
@@ -706,7 +706,7 @@ class VideoReverseEngineeringEnhancementTests(unittest.TestCase):
         )
         self.assertEqual(
             breakdown.parse_transcript(annotated, ".json"),
-            [{"s": 1.2, "e": 2.6, "t": "是"}, {"s": 4.0, "e": 5.5, "t": "把门关好"}],
+            [{"s": 1.2, "e": 2.6, "t": "Có"}, {"s": 4.0, "e": 5.5, "t": "把门关好"}],
         )
 
         unannotated = json.dumps(

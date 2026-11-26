@@ -133,7 +133,7 @@ CHANNELS = {"sync", "dubbed", "VO", "OS"}
 # that carries its interiority in voice-over reported a clean sheet while the
 # recording list was missing every one of those lines.
 VOICED_TAGS = {"VO", "OS"}
-# `[VO] 角色：台词` — the tag is stripped before the line grammar is applied.
+# `[VO] Vai diễn：Lời thoại` — the tag is stripped before the line grammar is applied.
 VOICE_TAG_PREFIX = re.compile(r"^\[(?:VO|OS)\]\s*")
 
 
@@ -150,7 +150,7 @@ REF_FINDING_CODES = {
     "REF_SRC_IS_NOT_DECLARED": "VOICE_SOURCE_REF_UNDECLARED",
     "SOURCE_ENTRY_IS_INCOMPLETE": "VOICE_SOURCE_REF_UNDECLARED",
 }
-# `角色（可表演提示）：台词` — the cue is optional and never part of the line.
+# `Vai diễn（可表演提示）：Lời thoại` — the cue is optional and never part of the line.
 DIALOGUE = re.compile(
     r"^(?P<speaker>[^（(：:]+)(?:[（(](?P<cue>[^）)]*)[）)])?\s*[：:]\s*(?P<line>.*)$",
     re.DOTALL,

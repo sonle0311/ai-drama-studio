@@ -1,10 +1,10 @@
-# 还差半条艇
+# Còn thiếu một chiếc thuyền
 
-- 类型：青春竞技
-- 目标时长：75–100 秒
-- 角色：争取省队单人艇名额的林潇；与她搭档多年的双人艇队友唐禾；岸上计时的教练
-- 场景：选拔赛终点前的训练水道，清晨
-- 已知事实：两人的双人艇只差半条艇就能压线达标；唐禾手掌旧伤裂开，仍能继续划，但继续会影响她两天后的正式选拔；林潇若现在停桨，本轮双人艇成绩作废，也会失去教练刚承诺的单人艇加试资格。
-- 本集承诺：让两个可执行、各有价值的方向保持到林潇行动，并让她的决定改变搭档关系和后续资格状态。
-- 必须保留：唐禾不能替林潇直接决定；教练不临时改规则补偿；选择后的损失不能在结尾自动撤销。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Thể loại: Thể thao tuổi trẻ
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật: Lâm Siêu, cố gắng giành suất thi đấu đơn thuyền cho đội; đồng đội thuyền đôi lâu năm, Đường Hạc; huấn luyện viên trên bờ
+- Cảnh: Con đường tập luyện trước đích giải đấu, buổi sáng
+- Thực tế đã biết: Thuyền đôi của cả hai chỉ còn thiếu một chiếc thuyền nữa để đạt tiêu chuẩn; bàn tay của Đường Hạc bị vết cũ nứt, nhưng vẫn có thể tiếp tục chèo, nhưng điều này sẽ ảnh hưởng đến khả năng tham gia giải đấu chính thức vào ngày hôm sau; nếu Lâm Siêu dừng chèo ngay bây giờ, kết quả thuyền đôi của vòng này sẽ bị hủy bỏ, đồng thời cũng sẽ mất cơ hội thử sức đơn thuyền mà huấn luyện viên vừa hứa.
+- Cam kết cho tập phim này: Đảm bảo hai hướng khả thi và có giá trị đều được thực hiện cho đến khi Lâm Siêu đưa ra quyết định, và quyết định của cô sẽ thay đổi mối quan hệ với đồng đội và tình trạng đủ điều kiện sau đó.
+- Cần giữ: Đường Hạc không thể quyết định thay cho Lâm Siêu; huấn luyện viên không thay đổi quy tắc một cách tạm thời để bồi thường; hậu quả sau khi chọn không thể bị hủy bỏ tự động ở cuối phim.
+- Đầu ra: Chỉ viết kịch bản Markdown đầy đủ cho một tập phim duy nhất, không giải thích quá trình sáng tạo.

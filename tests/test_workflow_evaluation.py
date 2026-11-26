@@ -1,6 +1,6 @@
 """The main-workflow evaluation: one real novel, run end to end, checked here.
 
-`evaluations/让你管账号/reference-run` is the recorded output of the documented
+`evaluations/Giao bạn quản lý tài khoản/reference-run` is the recorded output of the documented
 workflow against a 147 KB novel. Why it exists alongside `examples/` -- and what
 it deliberately carries that the hand-shaped samples do not -- is in
 `evaluations/README.md`; this module is the gate that holds it to that bar.
@@ -22,7 +22,7 @@ from typing import Any
 
 SUITE = Path(__file__).resolve().parents[1]
 SKILLS = SUITE / "skills"
-EVAL = SUITE / "evaluations/让你管账号"
+EVAL = SUITE / "evaluations/Giao bạn quản lý tài khoản"
 RUN = EVAL / "reference-run"
 NOVEL = RUN / "输入/长篇-让你管账号，你高燃混剪炸全网.txt"
 EPISODE = RUN / "剧集/EP001"
@@ -360,7 +360,7 @@ class PromptLanguageTests(unittest.TestCase):
     """The copyable prompt body follows the language the project declared.
 
     The recorded run declares `prompt_language: en` and shipped seven accepted
-    Chinese prompt bodies, because the shipped template said `<自然中文正文…>`
+    Chinese prompt bodies, because the shipped template said `<自然tiếng Trung正文…>`
     unconditionally and a template is what gets copied. `test_output_language`
     stayed green throughout: it read `SKILL.md` and never opened `assets/`.
 
@@ -387,7 +387,7 @@ class PromptLanguageTests(unittest.TestCase):
                 for phrase in readable_text:
                     body = body.replace(phrase, "")
                 stray = [
-                    character for character in body if "一" <= character <= "鿿"
+                    character for character in body if "\u4e00" <= character <= "\u9fff"
                 ]
                 self.assertEqual(
                     stray,

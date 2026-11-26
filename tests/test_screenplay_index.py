@@ -46,13 +46,13 @@ class RebuildGuardTests(unittest.TestCase):
 
     REVISED = (
         "# EP001\n\n"
-        "## EP001-SC001 内 · 门厅 · 夜\n\n"
+        "## EP001-SC001 Nội · 门厅 · Đêm\n\n"
         "她把伞收起来。\n\n"
-        "她把伞靠在墙边，没有回头。\n"
+        "她把伞靠在墙边，Không tìm thấy回头。\n"
     )
     ORIGINAL = (
         "# EP001\n\n"
-        "## EP001-SC001 内 · 门厅 · 夜\n\n"
+        "## EP001-SC001 Nội · 门厅 · Đêm\n\n"
         "她把伞收起来。\n"
     )
 
@@ -134,7 +134,7 @@ class ScreenplayIndexTests(unittest.TestCase):
             root = Path(directory)
             source = root / "screenplay.md"
             output = root / "screenplay-index.jsonl"
-            source.write_text("# EP001\n\n## EP001-SC001 内 · 门厅 · 夜\n", encoding="utf-8")
+            source.write_text("# EP001\n\n## EP001-SC001 Nội · 门厅 · Đêm\n", encoding="utf-8")
 
             for speakers in ([123], ["   "]):
                 with self.subTest(speakers=speakers):
@@ -144,24 +144,24 @@ class ScreenplayIndexTests(unittest.TestCase):
     def test_portable_source_ref_rejects_empty_backslash_and_drive_letter_paths(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "剧本.md"
+            source = root / "Kịch bản.md"
             output = root / "screenplay-index.jsonl"
-            source.write_text("# EP001\n\n## EP001-SC001 内 · 门厅 · 夜\n", encoding="utf-8")
+            source.write_text("# EP001\n\n## EP001-SC001 Nội · 门厅 · Đêm\n", encoding="utf-8")
 
             for bad_ref in (
                 "",
                 ".",
                 "./",
-                "./剧本.md",
+                "./Kịch bản.md",
                 "..",
-                "剧集/./剧本.md",
-                "剧集/../剧本.md",
-                "剧集//剧本.md",
-                "剧集/剧本.md/",
-                "/剧集/剧本.md",
-                r"剧集\EP001\剧本.md",
-                "C:/project/剧本.md",
-                r"D:\剧本.md",
+                "Tập phim/./Kịch bản.md",
+                "Tập phim/../Kịch bản.md",
+                "Tập phim//Kịch bản.md",
+                "Tập phim/Kịch bản.md/",
+                "/Tập phim/Kịch bản.md",
+                r"Tập phim\EP001\Kịch bản.md",
+                "C:/project/Kịch bản.md",
+                r"D:\Kịch bản.md",
             ):
                 with self.subTest(source_ref=bad_ref):
                     with self.assertRaisesRegex(ValueError, "portable project-relative path"):
@@ -170,7 +170,7 @@ class ScreenplayIndexTests(unittest.TestCase):
     def test_whitespace_after_fullwidth_colon_parses_in_dialogue_and_voice_tags(self) -> None:
         text = (
             "# EP001 夜班\n\n"
-            "## EP001-SC001 内 · 档案室 · 夜\n\n"
+            "## EP001-SC001 Nội · 档案室 · Đêm\n\n"
             "林岚： 我回来了。\n\n"
             "Dr. Lin (quietly)：\tStay back.\n\n"
             "[VO] 林岚： 先别出声。\n\n"
@@ -178,7 +178,7 @@ class ScreenplayIndexTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "剧本.md"
+            source = root / "Kịch bản.md"
             output = root / "index.jsonl"
             source.write_text(text, encoding="utf-8")
 
@@ -203,7 +203,7 @@ class ScreenplayIndexTests(unittest.TestCase):
             source = root / "screenplay.md"
             output = root / "screenplay-index.jsonl"
             source.write_text(
-                "# EP001\n\n## EP001-SC001 内 · 门厅 · 夜\n\n她关上门。\n",
+                "# EP001\n\n## EP001-SC001 Nội · 门厅 · Đêm\n\n她关上门。\n",
                 encoding="utf-8",
             )
 
@@ -222,15 +222,15 @@ class ScreenplayIndexTests(unittest.TestCase):
     def test_stable_rerun_preserves_ids_offsets_hash_and_source_bytes(self) -> None:
         source_bytes = (
             "# EP001 夜班\r\n\r\n"
-            "## EP001-SC001 内 · 档案室 · 夜\r\n\r\n"
+            "## EP001-SC001 Nội · 档案室 · Đêm\r\n\r\n"
             "林岚把复检记录压在桌角。\r\n\r\n"
-            "林岚（压低声音）：你看见日期了吗？\r\n\r\n"
+            "林岚（压低Âm thanh）：你看见日期了吗？\r\n\r\n"
             "[SFX] 门外脚步停住。\r\n"
         ).encode()
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory) / "中文 项目"
+            root = Path(directory) / "tiếng Trung 项目"
             root.mkdir()
-            source = root / "第一集 剧本.md"
+            source = root / "第一集 Kịch bản.md"
             source.write_bytes(source_bytes)
             first = root / "旧 索引.jsonl"
             second = root / "新 索引.jsonl"
@@ -265,7 +265,7 @@ class ScreenplayIndexTests(unittest.TestCase):
                 {
                     "screenplay": {
                         "owner": "short-drama-write",
-                        "artifact": "第一集 剧本.md",
+                        "artifact": "第一集 Kịch bản.md",
                     }
                 },
             )
@@ -281,7 +281,7 @@ class ScreenplayIndexTests(unittest.TestCase):
             previous_index = root / "previous.jsonl"
             next_index = root / "next.jsonl"
             source.write_text(
-                "# EP001\n\n## EP001-SC001 内 · 门厅 · 夜\n\ndoor opens.\n",
+                "# EP001\n\n## EP001-SC001 Nội · 门厅 · Đêm\n\ndoor opens.\n",
                 encoding="utf-8",
             )
             screenplay_index.build_index(source, previous_index)
@@ -304,7 +304,7 @@ class ScreenplayIndexTests(unittest.TestCase):
     def test_nearby_insertion_reuses_unchanged_block_ids(self) -> None:
         old_text = """# EP001 夜班
 
-## EP001-SC001 内 · 档案室 · 夜
+## EP001-SC001 Nội · 档案室 · Đêm
 
 林岚把记录压在桌角。
 
@@ -312,7 +312,7 @@ class ScreenplayIndexTests(unittest.TestCase):
 """
         new_text = """# EP001 夜班
 
-## EP001-SC001 内 · 档案室 · 夜
+## EP001-SC001 Nội · 档案室 · Đêm
 
 门锁在他们身后扣上。
 
@@ -366,7 +366,7 @@ class ScreenplayIndexTests(unittest.TestCase):
                 new_source = root / "new.md"
                 old_index = root / "old.jsonl"
                 new_index = root / "new.jsonl"
-                shell = "# EP001 夜班\n\n## EP001-SC001 内 · 门厅 · 夜\n\n{}\n"
+                shell = "# EP001 夜班\n\n## EP001-SC001 Nội · 门厅 · Đêm\n\n{}\n"
                 old_source.write_text(shell.format(old_action), encoding="utf-8")
                 new_source.write_text(shell.format(new_action), encoding="utf-8")
                 screenplay_index.build_index(old_source, old_index)
@@ -408,7 +408,7 @@ class ScreenplayIndexTests(unittest.TestCase):
                 new_source = root / "new.md"
                 old_index = root / "old.jsonl"
                 new_index = root / "new.jsonl"
-                shell = "# EP001 夜班\n\n## EP001-SC001 内 · 门厅 · 夜\n\n{}\n"
+                shell = "# EP001 夜班\n\n## EP001-SC001 Nội · 门厅 · Đêm\n\n{}\n"
                 old_source.write_text(shell.format(old_action), encoding="utf-8")
                 new_source.write_text(shell.format(new_action), encoding="utf-8")
                 screenplay_index.build_index(old_source, old_index)
@@ -439,13 +439,13 @@ class ScreenplayIndexTests(unittest.TestCase):
     def test_previous_dialogue_is_loaded_independently_of_current_speaker_roster(self) -> None:
         old_text = """# EP001 夜班
 
-## EP001-SC001 内 · 门厅 · 夜
+## EP001-SC001 Nội · 门厅 · Đêm
 
 林岚：这句话会在修订中删除。
 """
         new_text = """# EP001 夜班
 
-## EP001-SC001 内 · 门厅 · 夜
+## EP001-SC001 Nội · 门厅 · Đêm
 
 周野：现在只剩我在场。
 """
@@ -474,7 +474,7 @@ class ScreenplayIndexTests(unittest.TestCase):
     def test_moved_duplicate_exact_blocks_require_explicit_mapping(self) -> None:
         old_text = """# EP001 夜班
 
-## EP001-SC001 内 · 门厅 · 夜
+## EP001-SC001 Nội · 门厅 · Đêm
 
 门外传来两声敲门。
 
@@ -520,15 +520,15 @@ class ScreenplayIndexTests(unittest.TestCase):
     def test_invalid_heading_and_labels_are_reported_not_parsed_as_action(self) -> None:
         text = """# EP001 夜班
 
-## EP001-SC001 室内 - 档案室 - 夜
+## EP001-SC001 室内 - 档案室 - Đêm
 
 不应归到上一场的文字。
 
-## EP001-SC002 内 · 走廊 · 夜
+## EP001-SC002 Nội · 走廊 · Đêm
 
-[BGM] 紧张音乐。
+[BGM] 紧张Nhạc。
 
-林岚: 这不是受支持的全角对白格式。
+林岚: 这不是受支持的全角Đối thoại格式。
 
 [SFX 门外脚步停住。
 """
@@ -558,8 +558,8 @@ class ScreenplayIndexTests(unittest.TestCase):
     ) -> None:
         # creator_markdown_check accepts `S01-EP001-SC001`; the writing stage
         # must not reject a heading the later check calls valid.
-        text = "# EP001 夜班\n\n## S01-EP001-SC001 内 · 档案室 · 夜\n\n林岚推开门。\n"
-        mismatched = "# EP002 夜班\n\n## S01-EP001-SC001 内 · 档案室 · 夜\n\n林岚推开门。\n"
+        text = "# EP001 夜班\n\n## S01-EP001-SC001 Nội · 档案室 · Đêm\n\n林岚推开门。\n"
+        mismatched = "# EP002 夜班\n\n## S01-EP001-SC001 Nội · 档案室 · Đêm\n\n林岚推开门。\n"
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "screenplay.md"
@@ -593,7 +593,7 @@ class ScreenplayIndexTests(unittest.TestCase):
                 output = root / "screenplay-index.jsonl"
                 source.write_text(
                     "# EP001 夜班\n\n"
-                    "## EP001-SC001 内 · 档案室 · 夜\n\n"
+                    "## EP001-SC001 Nội · 档案室 · Đêm\n\n"
                     f"{action}\n",
                     encoding="utf-8",
                 )
@@ -621,7 +621,7 @@ class ScreenplayIndexTests(unittest.TestCase):
     def test_missing_separator_before_dialogue_requires_review(self) -> None:
         text = """# EP001 夜班
 
-## EP001-SC001 内 · 档案室 · 夜
+## EP001-SC001 Nội · 档案室 · Đêm
 
 林岚把复检记录压在桌角。
 周野：日期不是我改的。
@@ -652,14 +652,14 @@ class ScreenplayIndexTests(unittest.TestCase):
     def test_cli_handles_space_paths_without_modifying_source(self) -> None:
         source_bytes = (
             "# EP001 夜班\n\n"
-            "## EP001-SC001 内 · 档案室 · 夜\n\n"
+            "## EP001-SC001 Nội · 档案室 · Đêm\n\n"
             "<!-- 待确认：门锁年份。 -->\n\n"
             "林岚：签字不是我的。\n"
         ).encode()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "项目 有空格"
             root.mkdir()
-            source = root / "剧本 源.md"
+            source = root / "Kịch bản 源.md"
             output = root / "派生 索引.jsonl"
             source.write_bytes(source_bytes)
 
@@ -693,7 +693,7 @@ class ScreenplayIndexTests(unittest.TestCase):
         """回归：成功摘要曾用 ensure_ascii=False 打印，而摘要里带着输出路径。
 
         stdout 重定向到文件或管道时，Windows 用的是 ANSI 代码页而不是 UTF-8；
-        本仓库的路径含中文，于是索引已经写完落盘之后，进程才在打印那一步抛
+        本仓库的路径含tiếng Trung，于是索引已经写完落盘之后，进程才在打印那一步抛
         UnicodeEncodeError，退出码从 0 变成 1，后面的 --fail-on-review 判定也
         不再执行——调用方据退出码判断，会把做完的活当成失败。POSIX 上用
         PYTHONIOENCODING 能触发同一个 TextIOWrapper 路径，所以这条在开发机上
@@ -701,13 +701,13 @@ class ScreenplayIndexTests(unittest.TestCase):
         """
 
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory) / "剧集"
+            root = Path(directory) / "Tập phim"
             root.mkdir()
-            source = root / "剧本.md"
+            source = root / "Kịch bản.md"
             source.write_bytes(
                 (
                     "# EP001 夜班\n\n"
-                    "## EP001-SC001 内 · 档案室 · 夜\n\n"
+                    "## EP001-SC001 Nội · 档案室 · Đêm\n\n"
                     "林岚：签字不是我的。\n"
                 ).encode()
             )
@@ -739,15 +739,15 @@ class ScreenplayIndexTests(unittest.TestCase):
             source = root / "screenplay.md"
             source.write_text(
                 "# EP001 测试\n\n"
-                "## EP001-SC001 内 · 会议室 · 日\n\n"
-                "【特写】墙上的钟停在三点。\n\n"
-                "角色甲：这是我的决定。\n",
+                "## EP001-SC001 Nội · 会议室 · Ngày\n\n"
+                "【Cận đặc tả】墙上的钟停在三点。\n\n"
+                "Vai diễn甲：这是我的决定。\n",
                 encoding="utf-8",
             )
             output = root / "index.jsonl"
             result = subprocess.run(
                 [sys.executable, "-B", str(SCRIPT), str(source),
-                 "--output", str(output), "--speaker", "角色甲"],
+                 "--output", str(output), "--speaker", "Vai diễn甲"],
                 check=False, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -774,7 +774,7 @@ class ScreenplayIndexTests(unittest.TestCase):
                 source = root / "screenplay.md"
                 source.write_text(
                     "# EP001 测试\n\n"
-                    "## EP001-SC001 内 · 会议室 · 日\n\n"
+                    "## EP001-SC001 Nội · 会议室 · Ngày\n\n"
                     f"{line}\n",
                     encoding="utf-8",
                 )
@@ -853,7 +853,7 @@ class EpisodeIdentifierAgreementTests(unittest.TestCase):
         ):
             with self.subTest(scene_token=scene_token):
                 match = screenplay_index.SCENE_HEADING_RE.fullmatch(
-                    f"## {scene_token} 内 · 房间 · 日"
+                    f"## {scene_token} Nội · 房间 · Ngày"
                 )
                 self.assertEqual(match is not None, legal)
 
@@ -868,7 +868,7 @@ class RetiredIdsStayRetiredTests(unittest.TestCase):
     cleanly is exactly what is supposed to rule that out.
     """
 
-    HEAD = "# EP001\n\n## EP001-SC001 内 · 房间 · 日\n\n"
+    HEAD = "# EP001\n\n## EP001-SC001 Nội · 房间 · Ngày\n\n"
 
     def revise(self, root: Path, name: str, body: str, previous: "str | None") -> "list[str]":
         source = root / f"{name}.md"
@@ -877,7 +877,7 @@ class RetiredIdsStayRetiredTests(unittest.TestCase):
         screenplay_index.build_index(
             source,
             index_path,
-            source_ref="剧集/EP001/screenplay.md",
+            source_ref="Tập phim/EP001/screenplay.md",
             speakers=["甲"],
             previous_index_path=root / f"{previous}.jsonl" if previous else None,
             previous_source_path=root / f"{previous}.md" if previous else None,
@@ -892,10 +892,10 @@ class RetiredIdsStayRetiredTests(unittest.TestCase):
     def test_an_id_is_not_reissued_after_its_whole_kind_disappears(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            first = self.revise(root, "v1", "甲：第一句。\n\n甲：第二句。\n", None)
-            self.revise(root, "v2", "甲：完全不同的台词。\n", "v1")
+            first = self.revise(root, "v1", "甲：Sốmột câu。\n\n甲：第二句。\n", None)
+            self.revise(root, "v2", "甲：完全不同的Lời thoại。\n", "v1")
             self.revise(root, "v3", "他关上门。\n", "v2")
-            last = self.revise(root, "v4", "他关上门。\n\n甲：全新的一句话。\n", "v3")
+            last = self.revise(root, "v4", "他关上门。\n\n甲：全新的một câu话。\n", "v3")
 
         self.assertEqual(len(first), 2)
         self.assertEqual(len(last), 1)
@@ -909,7 +909,7 @@ class RetiredIdsStayRetiredTests(unittest.TestCase):
     def test_the_high_water_mark_survives_a_revision_that_uses_none_of_it(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            self.revise(root, "v1", "甲：第一句。\n\n甲：第二句。\n", None)
+            self.revise(root, "v1", "甲：Sốmột câu。\n\n甲：第二句。\n", None)
             self.revise(root, "v2", "他关上门。\n", "v1")
             meta = read_jsonl(root / "v2.jsonl")[0]
 
@@ -923,7 +923,7 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
         self.assertEqual(duration_estimate.MAX_SPEAKER_LENGTH, 40)
         text = (
             "# EP001 Night Shift\n\n"
-            "## EP001-SC001 内·档案室·夜\n\n"
+            "## EP001-SC001 Nội·档案室·Đêm\n\n"
             "他推开虚掩的木门，借着走廊微光看见桌上留着一张字条：今晚九点渡口见。\n\n"
             "Dr. Lin (quietly)：Stay back from the cabinet.\n\n"
             "[OS] Agent K (over radio)：Copy that, moving in.\n\n"
@@ -931,7 +931,7 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "剧本.md"
+            source = root / "Kịch bản.md"
             output = root / "index.jsonl"
             source.write_text(text, encoding="utf-8")
 
@@ -963,9 +963,9 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
     def test_duration_estimate_script_flag_runs_in_memory_without_index_file(self) -> None:
         script_text = (
             "# EP001 夜班\n\n"
-            "## EP001-SC001 内·客厅·夜\n\n"
+            "## EP001-SC001 Nội·客厅·Đêm\n\n"
             "陈予安推开门。\n\n"
-            "陈予安 (压低声音)：关窗。\n\n"
+            "陈予安 (压低Âm thanh)：关窗。\n\n"
             "Dr. Lin (quietly)：Stay back.\n\n"
             "[VO] 陈予安：不能让他看见。\n"
         )
@@ -981,7 +981,7 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "剧本.md"
+            source = root / "Kịch bản.md"
             project_path = root / "short-drama.json"
             source.write_text(script_text, encoding="utf-8")
             project_path.write_text(json.dumps(project), encoding="utf-8")
@@ -1052,15 +1052,15 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
             for label, body in (
                 (
                     "colon_action_with_cast",
-                    "人物：许棠\n\n## EP001-SC001 内 · 办公室 · 夜\n\n他写下两个字：军宣。\n\n他写下两个字：必胜。\n",
+                    "Nhân vật：许棠\n\n## EP001-SC001 Nội · 办公室 · Đêm\n\n他写下两个字：军宣。\n\n他写下两个字：必胜。\n",
                 ),
                 (
                     "panel_label_with_cast",
-                    "人物：许棠\n\n## EP001-SC001 内 · 办公室 · 夜\n\n第二格：许棠猛地回头。\n\n第三格：走廊灯灭。\n",
+                    "Nhân vật：许棠\n\n## EP001-SC001 Nội · 办公室 · Đêm\n\n第二格：许棠猛地回头。\n\n第三格：走廊灯灭。\n",
                 ),
                 (
                     "bracket_tag",
-                    "## EP001-SC001 内 · 办公室 · 夜\n\n【音效：雷声】\n",
+                    "## EP001-SC001 Nội · 办公室 · Đêm\n\n【Hiệu ứng âm thanh：雷声】\n",
                 ),
             ):
                 with self.subTest(case=label):
@@ -1081,10 +1081,10 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
                         report["incomplete"]["index_review_status"], "review_required"
                     )
 
-            # Recurring speaker (>=2 lines) without 人物： or --speaker is auto-enrolled cleanly.
+            # Recurring speaker (>=2 lines) without Nhân vật： or --speaker is auto-enrolled cleanly.
             recurring = root / "recurring.md"
             recurring.write_text(
-                "# EP001 测试\n\n## EP001-SC001 内 · 走廊 · 夜\n\n"
+                "# EP001 测试\n\n## EP001-SC001 Nội · 走廊 · Đêm\n\n"
                 "门外的人：开门。\n\n门外的人：别装不在。\n",
                 encoding="utf-8",
             )
@@ -1097,11 +1097,11 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
             self.assertNotIn("incomplete", rec_report)
             self.assertEqual(rec_report["counts"]["dialogue_lines"], 2)
 
-            # When 人物： or --speaker is present, ONLY that union is accepted as speakers.
+            # When Nhân vật： or --speaker is present, ONLY that union is accepted as speakers.
             cast_script = (
                 "# EP001 测试\n\n"
-                "人物：林岚、Dr. Lin\n\n"
-                "## EP001-SC001 内 · 档案室 · 夜\n\n"
+                "Nhân vật：林岚、Dr. Lin\n\n"
+                "## EP001-SC001 Nội · 档案室 · Đêm\n\n"
                 "林岚：门锁被人动过。\n\n"
                 "Dr. Lin (quietly)：Stay back.\n\n"
                 "Agent K：Clear the hall.\n"
@@ -1146,7 +1146,7 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
     ) -> None:
         valid_script = (
             "# EP001 测试\n\n"
-            "## EP001-SC001 内 · 门厅 · 夜\n\n"
+            "## EP001-SC001 Nội · 门厅 · Đêm\n\n"
             "林落：到了。\n\n"
             "周显：进来说。\n\n"
             "拉姆：等等。\n\n"
@@ -1166,13 +1166,13 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
         # Structural exclusions hold without any cast declaration.
         for label, line in (
             ("bare_number", "1：推门进去。"),
-            ("bracket_prefix", "【音效：雷声】"),
+            ("bracket_prefix", "【Hiệu ứng âm thanh：雷声】"),
             ("punct_prefix", "桌上、墙上：字迹模糊。"),
             ("overlong_prefix", "门外突然跑进来送货的老张：放门口了。"),
         ):
             with self.subTest(case=label):
                 raw = (
-                    "# EP001 测试\n\n## EP001-SC001 内 · 门厅 · 夜\n\n" + line + "\n"
+                    "# EP001 测试\n\n## EP001-SC001 Nội · 门厅 · Đêm\n\n" + line + "\n"
                 ).encode("utf-8")
                 bad_blocks, bad_review = duration_estimate.parse_script_blocks(raw)
                 bad_report = duration_estimate.estimate(raw, bad_blocks, None, bad_review)
@@ -1180,7 +1180,7 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
                 self.assertIn("incomplete", bad_report)
                 self.assertEqual(bad_report["counts"]["dialogue_lines"], 0)
 
-        # With an explicit 人物： declaration, any colon-bearing prose not in the cast
+        # With an explicit Nhân vật： declaration, any colon-bearing prose not in the cast
         # is flagged without relying on verb blacklists.
         for label, line in (
             ("pronoun_action", "他写下两个字：军宣。"),
@@ -1189,7 +1189,7 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
         ):
             with self.subTest(declared_cast_case=label):
                 raw = (
-                    "# EP001 测试\n\n人物：林落\n\n## EP001-SC001 内 · 门厅 · 夜\n\n"
+                    "# EP001 测试\n\nNhân vật：林落\n\n## EP001-SC001 Nội · 门厅 · Đêm\n\n"
                     + line
                     + "\n"
                 ).encode("utf-8")
@@ -1204,10 +1204,10 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
     ) -> None:
         script_text = (
             "# EP001 夜班\n\n"
-            "人物：许棠、周叙\n"
-            "- 人物: 林岚\n\n"
-            "## EP001-SC001 内 · 档案室 · 夜\n\n"
-            "- 人物：待定\n\n"
+            "Nhân vật：许棠、周叙\n"
+            "- Nhân vật: 林岚\n\n"
+            "## EP001-SC001 Nội · 档案室 · Đêm\n\n"
+            "- Nhân vật：待定\n\n"
             "许棠：门没锁。\n\n"
             "林岚：进来再说。\n"
         )
@@ -1227,13 +1227,13 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
                 ["scene_heading", "dialogue", "dialogue"],
             )
 
-            # Mid-scene `人物：...` after scene body has started is still flagged unless
-            # "人物" was explicitly named as a speaker.
+            # Mid-scene `Nhân vật：...` after scene body has started is still flagged unless
+            # "Nhân vật" was explicitly named as a speaker.
             mid_scene = root / "mid_scene_cast.md"
             mid_scene_idx = root / "mid_scene_cast.jsonl"
             mid_scene.write_text(
-                "# EP001 夜班\n\n## EP001-SC001 内 · 档案室 · 夜\n\n"
-                "许棠推开门。\n\n人物：不该出现在场中段。\n",
+                "# EP001 夜班\n\n## EP001-SC001 Nội · 档案室 · Đêm\n\n"
+                "许棠推开门。\n\nNhân vật：不该Xuất hiện trong场中段。\n",
                 encoding="utf-8",
             )
             mid_summary = screenplay_index.build_index(
@@ -1241,12 +1241,12 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
             )
             self.assertEqual(mid_summary["review_status"], "review_required")
 
-            # `人物：待定` / `人物：无` falls back to auto-discovery instead of zeroing dialogue.
-            for placeholder in ("人物：待定", "- 人物：无", "人物: 待定、无"):
+            # `Nhân vật：待定` / `Nhân vật：Không` falls back to auto-discovery instead of zeroing dialogue.
+            for placeholder in ("Nhân vật：待定", "- Nhân vật：Không", "Nhân vật: 待定、Không"):
                 with self.subTest(placeholder=placeholder):
                     raw = (
                         f"# EP001 夜班\n\n{placeholder}\n\n"
-                        "## EP001-SC001 内 · 档案室 · 夜\n\n"
+                        "## EP001-SC001 Nội · 档案室 · Đêm\n\n"
                         "许棠：门没锁。\n\n"
                         "周叙：别开灯。\n"
                     ).encode("utf-8")
@@ -1259,7 +1259,7 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
     def test_extra_speaker_unions_while_speaker_replaces_auto_discovery(self) -> None:
         script_text = (
             "# EP001 夜班\n\n"
-            "## EP001-SC001 内 · 走廊 · 夜\n\n"
+            "## EP001-SC001 Nội · 走廊 · Đêm\n\n"
             "许棠：谁在外面？\n\n"
             "周叙：别出声。\n\n"
             "门外送货的老张：放门口了。\n"
@@ -1322,12 +1322,12 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
     def test_numeric_clock_prefixes_parse_as_action_prose(self) -> None:
         script_text = (
             "# EP001 夜班\n\n"
-            "## EP001-SC001 内 · 走廊 · 夜\n\n"
+            "## EP001-SC001 Nội · 走廊 · Đêm\n\n"
             "12:00，走廊灯灭了。\n\n"
             "09:30 会议室门被推开。\n\n"
             "12：00，远处钟声响起。\n\n"
             "林岚抬手看表。\n23:59，电梯停在负一层。\n\n"
-            "林岚：时间到了。\n"
+            "林岚：Thời gian到了。\n"
         )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1359,7 +1359,7 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
 
         raw = (
             "# EP001 Deals\n\n"
-            "## EP001-SC001 内 · 办公室 · 夜\n\n"
+            "## EP001-SC001 Nội · 办公室 · Đêm\n\n"
             "Agent K：Pay $100000 now.\n"
         ).encode("utf-8")
         parsed_blocks, review = duration_estimate.parse_script_blocks(raw)
@@ -1409,12 +1409,12 @@ class LoosenedGrammarAndDirectEstimateTests(unittest.TestCase):
     def test_duration_estimate_runs_cleanly_under_isolated_sys_path(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            screenplay = root / "剧本.md"
+            screenplay = root / "Kịch bản.md"
             screenplay.write_text(
                 "# EP001\n\n"
-                "## EP001-SC001 内 · 房间 · 日\n\n"
-                "<!-- 待确认：这一段的转场是否保留。 -->\n\n"
-                "[画面文字] 店门告示：暂停营业\n\n"
+                "## EP001-SC001 Nội · 房间 · Ngày\n\n"
+                "<!-- 待确认：这一段的Chuyển cảnh是否保留。 -->\n\n"
+                "[Chữ trên hình] 店门告示：暂停营业\n\n"
                 "林落： 一二三四五六。\n\n"
                 "[VO] 林落：一二三四五。\n\n"
                 "Agent Smith： Stay back.\n\n"
@@ -1466,8 +1466,8 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
         # containing inner separators, and trailing Chinese full stop.
         raw_head = (
             "# EP001 试音\n\n"
-            "- **人物：**许棠（女主、歌手）、周薄森（副团长/教官）。\n\n"
-            "## EP001-SC001 内 · 排练厅 · 夜\n\n"
+            "- **Nhân vật：**许棠（女主、歌手）、周薄森（副团长/教官）。\n\n"
+            "## EP001-SC001 Nội · 排练厅 · Đêm\n\n"
             "许棠: 先把伴奏停掉。\n\n"
             "周薄森: 再来一遍。\n"
         ).encode("utf-8")
@@ -1482,13 +1482,13 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
             ],
         )
 
-        # Mid-scene ``人物：...`` after action/dialogue must NOT be treated as a
+        # Mid-scene ``Nhân vật：...`` after action/dialogue must NOT be treated as a
         # cast declaration header or suppressed from issues.
         raw_mid_scene = (
             "# EP001\n\n"
-            "## EP001-SC001 内 · 档案室 · 夜\n\n"
+            "## EP001-SC001 Nội · 档案室 · Đêm\n\n"
             "她翻开旧登记册。\n\n"
-            "人物：林岚、赵野\n\n"
+            "Nhân vật：林岚、赵野\n\n"
             "林岚: 别动那页。\n"
         ).encode("utf-8")
         _, mid_review = duration_estimate.parse_script_blocks(raw_mid_scene)
@@ -1497,11 +1497,11 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
 
         # Placeholder cast line must not populate a bogus speaker or disable
         # automatic speaker discovery.
-        for placeholder in ("【待定】", "待定", "暂无", "无", "TBD", "待补", "N/A"):
+        for placeholder in ("【待定】", "待定", "暂无", "Không", "TBD", "Cần bổ sung", "N/A"):
             with self.subTest(placeholder=placeholder):
                 raw_placeholder = (
-                    f"# EP001\n\n人物：{placeholder}\n\n"
-                    "## EP001-SC001 内 · 走廊 · 日\n\n"
+                    f"# EP001\n\nNhân vật：{placeholder}\n\n"
+                    "## EP001-SC001 Nội · 走廊 · Ngày\n\n"
                     "许棠：快把门关上。\n"
                 ).encode("utf-8")
                 ph_blocks, ph_review = duration_estimate.parse_script_blocks(
@@ -1517,7 +1517,7 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
         self,
     ) -> None:
         raw = (
-            "# EP001\n\n## EP001-SC001 内 · 房间 · 夜\n\n"
+            "# EP001\n\n## EP001-SC001 Nội · 房间 · Đêm\n\n"
             "许棠：一二三四。\n\n"
             "她退后半步。\n"
         ).encode("utf-8")
@@ -1564,8 +1564,8 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
             }
         }
         many_actions = (
-            "# EP001\n\n## EP001-SC001 内 · 房间 · 夜\n\n"
-            + "\n\n".join(f"动作第{i}拍。" for i in range(1, 12))
+            "# EP001\n\n## EP001-SC001 Nội · 房间 · Đêm\n\n"
+            + "\n\n".join(f"Hành độngSố{i}拍。" for i in range(1, 12))
             + "\n"
         ).encode("utf-8")
         action_blocks, action_review = duration_estimate.parse_script_blocks(many_actions)
@@ -1592,7 +1592,7 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            script_path = root / "剧本.md"
+            script_path = root / "Kịch bản.md"
             script_path.write_bytes(raw)
             bad_proj_path = root / "short-drama.json"
             for content in ("{not json", '["not-an-object"]'):
@@ -1616,14 +1616,14 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
     def test_utf8_bom_crlf_fenced_blocks_and_html_comment_edge_cases(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "剧本.md"
+            source = root / "Kịch bản.md"
             output = root / "screenplay-index.jsonl"
             raw_text = (
-                "\ufeff# EP001·雨夜 <!-- 集备注 -->\r\n\r\n"
-                "## EP001-SC001 内 · 调度室 · 雨夜 <!-- 场备注 -->\r\n\r\n"
+                "\ufeff# EP001·Đêm mưa <!-- tậpGhi chú thêm -->\r\n\r\n"
+                "## EP001-SC001 Nội · 调度室 · Đêm mưa <!-- cảnhGhi chú thêm -->\r\n\r\n"
                 "```markdown\r\n"
-                "## EP001-SC999 外 · 假场次 · 日\r\n"
-                "许棠：代码块里的示例台词不计入正片。\r\n"
+                "## EP001-SC999 Ngoại · 假Cảnh · Ngày\r\n"
+                "许棠：代码块里的示例Lời thoại不计入正片。\r\n"
                 "```\r\n\r\n"
                 "~~~\r\n"
                 "另一段波浪线围栏。\r\n"
@@ -1641,7 +1641,7 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
                 ["scene_heading", "code_fence", "code_fence", "dialogue"],
             )
             self.assertEqual(indexed[0]["scene_id"], "EP001-SC001")
-            self.assertEqual(indexed[0]["time_weather"], "雨夜")
+            self.assertEqual(indexed[0]["time_weather"], "Đêm mưa")
             self.assertFalse(indexed[1]["production"])
             self.assertFalse(indexed[2]["production"])
             for row in indexed:
@@ -1662,7 +1662,7 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
             degen = root / "degen.md"
             degen_out = root / "degen-index.jsonl"
             degen.write_text(
-                "# EP001\n\n## EP001-SC001 内 · 走廊 · 夜\n\n<!-->\n",
+                "# EP001\n\n## EP001-SC001 Nội · 走廊 · Đêm\n\n<!-->\n",
                 encoding="utf-8",
             )
             degen_summary = screenplay_index.build_index(degen, degen_out)
@@ -1679,7 +1679,7 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
             sandwiched = root / "sandwiched.md"
             sandwiched_out = root / "sandwiched-index.jsonl"
             sandwiched.write_text(
-                "# EP001\n\n## EP001-SC001 内 · 走廊 · 夜\n\n"
+                "# EP001\n\n## EP001-SC001 Nội · 走廊 · Đêm\n\n"
                 "<!-- c1 --> 许棠：快走！ <!-- c2 -->\n",
                 encoding="utf-8",
             )
@@ -1703,8 +1703,8 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
             output = root / "bilingual-index.jsonl"
             raw = (
                 "# EP001——跨境来电\n\n"
-                "人物：\u3000许棠\u3000\n\n"
-                "## EP001-SC001 内 · 值班室 · 夜\n\n"
+                "Nhân vật：\u3000许棠\u3000\n\n"
+                "## EP001-SC001 Nội · 值班室 · Đêm\n\n"
                 "[VO] Elena: Stay on the line.\n\n"
                 "[OS] 江晨\u3000（低声）:\u3000门锁了。\n\n"
                 "许棠\u3000（抬头）：\u3000谁在外面？\n\n"
@@ -1731,11 +1731,11 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
             )
             self.assertEqual(known_summary["review_status"], "clean")
 
-            # Auto-discovery without 人物： discovers >=2 ASCII-colon speaker while
+            # Auto-discovery without Nhân vật： discovers >=2 ASCII-colon speaker while
             # ignoring URL schemes and clock prefixes.
             auto_raw = (
                 "# EP001·夜巡\n\n"
-                "## EP001-SC001 外 · 码头 · 夜\n\n"
+                "## EP001-SC001 Ngoại · 码头 · Đêm\n\n"
                 "Elena: Check the gate.\n\n"
                 "Elena: All clear.\n\n"
                 "12:00 sharp at the pier.\n\n"
@@ -1752,7 +1752,7 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
 
             # ``[VO] 12：00，...`` clock prefix is rejected as malformed voice tag in both parsers.
             clock_vo = (
-                "# EP001\n\n## EP001-SC001 内 · 房间 · 夜\n\n"
+                "# EP001\n\n## EP001-SC001 Nội · 房间 · Đêm\n\n"
                 "[VO] 12：00，走廊灯熄灭。\n"
             ).encode("utf-8")
             _, clock_review = duration_estimate.parse_script_blocks(clock_vo)
@@ -1770,7 +1770,7 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
         )
 
         raw = (
-            "# EP001\n\n## EP001-SC001 内 · 交易室 · 夜\n\n"
+            "# EP001\n\n## EP001-SC001 Nội · 交易室 · Đêm\n\n"
             "Alex: $100!\n\n"
             "Alex: 24/7\u200b!\n"
         ).encode("utf-8")
@@ -1795,9 +1795,9 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
         # --extra-speaker and --speaker work in --script mode via CLI.
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            script_path = root / "剧本.md"
+            script_path = root / "Kịch bản.md"
             script_path.write_text(
-                "# EP001\n\n## EP001-SC001 内 · 走廊 · 夜\n\n"
+                "# EP001\n\n## EP001-SC001 Nội · 走廊 · Đêm\n\n"
                 "许棠：先别开门。\n\n"
                 "Guest: Wait outside.\n",
                 encoding="utf-8",
@@ -1827,20 +1827,20 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
             root = Path(directory)
             prev_source = root / "old-draft.md"
             prev_index = root / "old-index.jsonl"
-            curr_source = root / "剧本.md"
+            curr_source = root / "Kịch bản.md"
             curr_index = root / "screenplay-index.jsonl"
 
             prev_source.write_text(
-                "# EP001\n\n## EP001-SC001 内 · 客厅 · 夜\n\n她推开门。\n",
+                "# EP001\n\n## EP001-SC001 Nội · 客厅 · Đêm\n\n她推开门。\n",
                 encoding="utf-8",
             )
             screenplay_index.build_index(
                 prev_source,
                 prev_index,
-                source_ref="输入/old-draft.md",
+                source_ref="Đầu vào/old-draft.md",
             )
             curr_source.write_text(
-                "# EP001\n\n## EP001-SC001 内 · 客厅 · 夜\n\n她推开门。\n\n她把灯打开。\n",
+                "# EP001\n\n## EP001-SC001 Nội · 客厅 · Đêm\n\n她推开门。\n\n她把灯Mở。\n",
                 encoding="utf-8",
             )
             screenplay_index.build_index(
@@ -1848,18 +1848,18 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
                 curr_index,
                 previous_index_path=prev_index,
                 previous_source_path=prev_source,
-                source_ref="剧集/EP001/剧本.md",
+                source_ref="Tập phim/EP001/Kịch bản.md",
             )
             meta = read_jsonl(curr_index)[0]
             self.assertEqual(
-                meta["sources"]["screenplay"]["artifact"], "剧集/EP001/剧本.md"
+                meta["sources"]["screenplay"]["artifact"], "Tập phim/EP001/Kịch bản.md"
             )
             self.assertEqual(
                 meta["previous_source_ref"], {"src": "previous-screenplay"}
             )
             self.assertEqual(
                 meta["sources"]["previous-screenplay"]["artifact"],
-                "输入/old-draft.md",
+                "Đầu vào/old-draft.md",
             )
 
             # Tampering previous index's source_byte_length must be rejected.
@@ -1876,7 +1876,7 @@ class R4ParserAndDurationHardeningTests(unittest.TestCase):
                     root / "out2.jsonl",
                     previous_index_path=tampered_index,
                     previous_source_path=prev_source,
-                    source_ref="剧集/EP001/剧本.md",
+                    source_ref="Tập phim/EP001/Kịch bản.md",
                 )
 
 

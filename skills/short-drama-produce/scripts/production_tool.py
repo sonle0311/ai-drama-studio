@@ -13,9 +13,11 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
+import importlib.util
 import json
 import os
 import re
+import unicodedata
 import stat
 import subprocess
 import sys
@@ -25,6 +27,89 @@ from collections.abc import Iterator, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO
+
+from functools import lru_cache
+from typing import NoReturn
+
+
+# BEGIN SHARED: vi_cli
+@lru_cache(maxsize=1)
+def _vi_message_catalog() -> dict[str, str]:
+    """Load the consumer skill’s Vietnamese interface messages."""
+    location = Path(__file__).resolve().parents[1] / "assets" / "cli-vi.json"
+    if not location.is_file():
+        return {}
+    value = json.loads(location.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in value.items()}
+
+
+def vi_message(value: object) -> str:
+    """Translate a diagnostic at the display boundary and retain its arguments."""
+    if isinstance(value, OSError) and value.filename is not None:
+        labels = {2: "Không tìm thấy", 13: "Không có quyền truy cập", 17: "Đã tồn tại",
+                  20: "Cần đường dẫn thư mục", 21: "Cần đường dẫn tệp", 28: "Hết dung lượng"}
+        detail = labels.get(value.errno or 0, f"Lỗi hệ thống {value.errno}")
+        return f"{detail}: {value.filename}"
+    if isinstance(value, json.JSONDecodeError):
+        return f"JSON không hợp lệ tại dòng {value.lineno}, cột {value.colno}."
+    message = str(value)
+    catalog = _vi_message_catalog()
+    if message in catalog:
+        return catalog[message]
+    for template, translation in catalog.items():
+        if "{}" in template:
+            pattern = "(.*?)".join(re.escape(part) for part in template.split("{}"))
+            match = re.fullmatch(pattern, message, re.DOTALL)
+            if match:
+                return translation.format(*(catalog.get(group, group) for group in match.groups()))
+    return message
+
+
+def _vi_argparse(text: str) -> str:
+    # argparse's headings and diagnostics differ slightly across Python releases.
+    phrases = {
+        "usage: ": "Cách dùng: ", "positional arguments:": "Tham số vị trí:",
+        "optional arguments:": "Tùy chọn:", "options:": "Tùy chọn:",
+        "show this help message and exit": "hiển thị hướng dẫn rồi thoát",
+        "the following arguments are required: ": "thiếu tham số bắt buộc: ",
+        "unrecognized arguments: ": "tham số không hợp lệ: ",
+        "invalid choice: ": "giá trị không hợp lệ: ", "(choose from ": "(chọn trong ",
+        "invalid int value: ": "cần số nguyên, đã nhận: ",
+        "invalid float value: ": "cần một số, đã nhận: ",
+        "expected one argument": "cần một giá trị",
+        "expected at least one argument": "cần ít nhất một giá trị",
+        "not allowed with argument ": "không dùng chung với ",
+        "one of the arguments ": "cần một trong các tham số ",
+        " is required": " (bắt buộc)", "argument ": "tham số ",
+    }
+    for original, translated in phrases.items():
+        text = text.replace(original, translated)
+    return text
+
+
+def vi_console_text(message: str, encoding: str | None) -> str:
+    """Keep redirected CLI output portable on legacy non-Unicode terminals."""
+    if (encoding or "utf8").lower().replace("-", "").replace("_", "") in {"utf8", "cp65001"}:
+        return message
+    import unicodedata
+    folded = unicodedata.normalize("NFD", message.replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(c for c in folded if not unicodedata.combining(c))
+    return plain.encode("ascii", "backslashreplace").decode("ascii")
+
+
+class VietnameseArgumentParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_help()), sys.stdout.encoding)
+
+    def format_usage(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_usage()), sys.stderr.encoding)
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        notice = f"{self.prog}: lỗi: {_vi_argparse(vi_message(message))}\n"
+        self.exit(2, vi_console_text(notice, sys.stderr.encoding))
+# END SHARED: vi_cli
+
 
 MINIMUM_PYTHON = (3, 9)
 if sys.version_info < MINIMUM_PYTHON:
@@ -91,6 +176,7 @@ SECRET_KEYS = {
     "api_key",
     "apikey",
 }
+# Also recognizes archived audio jobs when reading earlier production journals.
 MEDIA_EXTENSIONS = {
     "image": {".png", ".jpg", ".jpeg", ".webp"},
     "video": {".mp4", ".mov", ".webm"},
@@ -113,65 +199,54 @@ MEDIA_TYPES = {
     ".opus": "audio/ogg",
 }
 CREATOR_SOURCE_NAMES = {
-    "图片提示词.md": "image",
-    "视频提示词.md": "video",
+    "Prompt ảnh.md": "image",
+    "Prompt video.md": "video",
     # A shot's frozen keyframe is a producible image and lives nowhere else, so
     # without this the start frame a video job wants to bind has no stage that
     # can render it.
-    "分镜.md": "image",
+    "Phân cảnh.md": "image",
 }
 # Which H2 IDs a creator source may select, and where that entry keeps its
 # copyable body.
 CREATOR_SOURCE_ENTRIES: dict[str, tuple[str | tuple[str, ...], str, str]] = {
-    "图片提示词.md": ("IMG-", "可复制提示词", "参考"),
-    "视频提示词.md": (("MOTION-", "GROUP-"), "可复制提示词", "输入参考图"),
-    "分镜.md": ("SHOT-", "首帧提示词", "输入参考图"),
+    "Prompt ảnh.md": ("IMG-", "Prompt có thể sao chép", "Tham chiếu"),
+    "Prompt video.md": (("MOTION-", "GROUP-"), "Prompt có thể sao chép", "Ảnh tham chiếu đầu vào"),
+    "Phân cảnh.md": ("SHOT-", "Prompt khung đầu", "Ảnh tham chiếu đầu vào"),
 }
 
 REF_SLOT_RE = re.compile(r"REF-[A-Z0-9][A-Z0-9-]{0,79}")
 # A slot head, not a bare substring: a real reference file may legitimately be
 # named `plan-sheet.png`, and that is not a creator-supplied declaration.
-PLAN_SLOT_HEAD_RE = re.compile(r"PLAN-[A-Za-z0-9][A-Za-z0-9-]{0,79}（顺序：")
+PLAN_SLOT_HEAD_RE = re.compile(r"PLAN-[A-Za-z0-9][A-Za-z0-9-]{0,79}（Thứ tự：")
 PLAN_SLOT_RE = re.compile(
-    r"PLAN-[A-Za-z0-9][A-Za-z0-9-]{0,79}（顺序：[1-9]\d*）· "
+    r"PLAN-[A-Za-z0-9][A-Za-z0-9-]{0,79}（Thứ tự：[1-9]\d*）· "
     r"(?:IMG|SHOT)-[A-Za-z0-9-]+《[^》\n]+》（[^）\n]*）"
 )
-T2V_EMPTY_INPUT_REFERENCE_RE = re.compile(r"无(?:（文生视频）)?。?")
+T2V_EMPTY_INPUT_REFERENCE_RE = re.compile(r"Không(?:（Văn bản thành video）)?。?")
 EMPTY_INPUT_REFERENCE_RE = re.compile(
-    r"无(?:[（(](?:[^（）()\n]|[（(](?:[^（）()\n]|[（(](?:[^（）()\n]|[（(][^（）()\n]*[）)])*[）)])*[）)])+[）)])?。?"
+    r"Không(?:[（(](?:[^（）()\n]|[（(](?:[^（）()\n]|[（(](?:[^（）()\n]|[（(][^（）()\n]*[）)])*[）)])*[）)])+[）)])?。?"
 )
-TRAILING_PENDING_REFERENCE_RE = re.compile(r"[；;][ \t]*待补参考图[：:][^；;。\n]+。?$")
+TRAILING_PENDING_REFERENCE_RE = re.compile(r"[；;][ \t]*Ảnh tham chiếu cần bổ sung[：:][^；;。\n]+。?$")
 SOURCE_ENTRY_RE = re.compile(r"[A-Z][A-Z0-9-]{1,99}")
 REFERENCE_SUFFIX_RE = r"(?:png|jpe?g|webp)"
-# 用途 is the creator-facing question "what does this picture decide here"; the
+# Vai trò is the creator-facing question "what does this picture decide here"; the
 # job's own `role` is its production translation. The segment is optional so a
 # declaration written before that field existed still prepares, and so the
 # creator-side diagnostic stays with creator_markdown_check.py.
 REFERENCE_LINE_WITH_PURPOSE_RE = re.compile(
-    rf"(REF-[A-Z0-9][A-Z0-9-]{{0,79}})（顺序：([1-9]\d*)）· "
+    rf"(REF-[A-Z0-9][A-Z0-9-]{{0,79}})（Thứ tự：([1-9]\d*)）· "
     rf"([^；\n]+?\.{REFERENCE_SUFFIX_RE})《([^》\n]+)》"
-    r"（(?:用途：([^；）\n]+)；)?控制：([^；）\n]+)；不得控制：([^）\n]+)）",
+    r"（(?:Vai trò：([^；）\n]+)；)?Chi phối：([^；）\n]+)；Không được chi phối：([^）\n]+)）",
     re.IGNORECASE,
 )
-BUILTIN_AUDIO_CAPABLE_PROVIDERS = frozenset({"seedance", "minimax-h3"})
-BUILTIN_DEFAULT_VIDEO_ROLES = frozenset(
-    {
-        "first_frame",
-        "last_frame",
-        "reference_image",
-        "reference_video",
-        "reference_audio",
-    }
-)
-
-# A MOTION's `- 参考音频：` line: the speaking character's accepted voice. It
+# A MOTION's `- Âm thanh tham chiếu：` line: the speaking character's accepted voice. It
 # compiles to role `reference_audio` after the picture bindings, so the audio
-# 顺序 stays the provider's own audio numbering (`@音频N`, `<Audio N>`).
+# Thứ tự stays the provider's own audio numbering (`@Âm thanhN`, `<Audio N>`).
 AUDIO_REFERENCE_ROLE = "reference_audio"
 AUDIO_REFERENCE_LINE_RE = re.compile(
-    r"(REF-[A-Z0-9][A-Z0-9-]{0,79})（顺序：([1-9]\d*)）· "
+    r"(REF-[A-Z0-9][A-Z0-9-]{0,79})（Thứ tự：([1-9]\d*)）· "
     r"([^；\n]+?\.(?:wav|mp3|m4a|aac|flac|opus))《([^》\n]+)》"
-    r"（用途：[^；）\n]+；角色：([^；）\n]+)；控制：([^；）\n]+)；不得控制：([^）\n]+)）",
+    r"（Vai trò：[^；）\n]+；Vai diễn：([^；）\n]+)；Chi phối：([^；）\n]+)；Không được chi phối：([^）\n]+)）",
     re.IGNORECASE,
 )
 
@@ -222,14 +297,14 @@ def _relative_path(value: object, *, output: bool = False) -> str:
         top_level_production = len(parts) >= 2 and parts[0].casefold() == "production"
         episode_production = (
             len(parts) >= 4
-            and parts[0] in {"剧集", "episodes"}
+            and parts[0] in {"Tập phim", "episodes"}
             and re.fullmatch(r"EP\d{3,}", parts[1], re.IGNORECASE) is not None
-            and parts[2] in {"制作成果", "production"}
+            and parts[2] in {"Kết quả sản xuất", "production"}
         )
         if not top_level_production and not episode_production:
             raise ValueError(
                 "media outputs must use top-level production/ or "
-                "剧集|episodes/<EP>/制作成果|production/"
+                "Tập phim|episodes/<EP>/Kết quả sản xuất|production/"
             )
     return pure.as_posix()
 
@@ -340,6 +415,56 @@ def _read_project_input_bytes(root: Path, relative: str) -> bytes:
                 raise ValueError(f"job input exceeds the size limit: {relative}")
             chunks.append(chunk)
     return b"".join(chunks)
+
+
+# BEGIN SHARED: vi_markdown
+_VI_CONTRACT_FIELDS = frozenset({
+    "Ảnh tham chiếu đầu vào", "Âm thanh tham chiếu", "Tham chiếu", "Mục prompt ảnh",
+    "Thiết kế xuất hiện", "Khóa liên tục", "Cảnh không quay", "Giọng tham chiếu",
+})
+_VI_FIELD = re.compile(r"^(?P<start>[ \t\u3000]*[-*+][ \t\u3000]*)(?P<name>[^：:\r\n]+)(?P<colon>[:：])(?P<value>[^\r\n]*)$", re.M)
+_VI_SUBFIELD = re.compile(
+    r"(Thứ tự|Vai trò|Không được chi phối|Chi phối|Cú máy|Mục prompt ảnh|"
+    r"Cụm từ cố định|Lý do|Ngoài hình|Ảnh tham chiếu cần bổ sung)[ \t]*[:：][ \t]*"
+)
+
+
+_VI_MEDIA_PATH = re.compile(
+    r"(?<=·)([ \t]*[^\n；]*?\.(?:png|jpe?g|webp|wav|mp3|m4a|aac|flac|ogg|opus))"
+    r"(?=[ \t]*[《«\[])", re.I,
+)
+
+
+def _vi_metadata_delimiters(value: str) -> str:
+    """Recognize keyboard-friendly punctuation for one non-path metadata span."""
+    value = re.sub(r'\[([^\[\]\r\n]+)\](?=[ \t]*(?:·|[(（]))', r'《\1》', value)
+    value = re.sub(r'(Nhân vật|Tạo hình|Bối cảnh|Đạo cụ)[ \t]*"([^"\r\n]+)"', r'\1「\2」', value)
+    value = value.translate(str.maketrans("«»“”", "《》「」"))
+    value = re.sub(r"[ \t]*(《|「)", r"\1", value)
+    value = re.sub(r"[ \t]*\([ \t]*", "（", value)
+    value = re.sub(r"[ \t]*\)", "）", value)
+    value = re.sub(r"[ \t]*;[ \t]*", "；", value)
+    value = re.sub(r"[ \t]*·[ \t]*", "· ", value).replace("》· ", "》·")
+    return _VI_SUBFIELD.sub(lambda item: item[1] + "：", value)
+
+
+def normalize_vi_contract_fields(document: str) -> str:
+    """Read Vietnamese metadata without changing file locators or quoted prompts."""
+    def field(match: "re.Match[str]") -> str:
+        name = unicodedata.normalize("NFC", match["name"])
+        value = match["value"]
+        if name.strip("*_ \t") in _VI_CONTRACT_FIELDS:
+            pieces = _VI_MEDIA_PATH.split(value)
+            value = "".join(
+                part.lstrip(" \t") if index % 2 else _vi_metadata_delimiters(part)
+                for index, part in enumerate(pieces)
+            )
+            if value.endswith("."):
+                value = value[:-1] + "。"
+        return match["start"] + name + match["colon"] + value
+
+    return _VI_FIELD.sub(field, document)
+# END SHARED: vi_markdown
 
 
 def _normalize_newlines(text: str) -> str:
@@ -788,7 +913,7 @@ def _canonical_creator_source_modality(source: str | None) -> str | None:
     path = PurePosixPath(source)
     if (
         len(path.parts) != 3
-        or path.parts[0] not in {"剧集", "episodes"}
+        or path.parts[0] not in {"Tập phim", "episodes"}
         or not path.parts[1]
     ):
         return None
@@ -873,7 +998,7 @@ def _normalize_reference_bindings(value: object) -> list[dict[str, Any]]:
 _FENCE_OPEN_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})([^\r\n]*)\r?$", re.MULTILINE)
 _INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)([^\r\n]*?)(?<!`)\1(?!`)")
 _COPYABLE_BLOCK_RE = re.compile(
-    r"^###[ \t\u3000]+(?:可复制提示词|首帧提示词|尾帧提示词)[ \t\u3000]*\r?$",
+    r"^###[ \t\u3000]+(?:Prompt có thể sao chép|Prompt khung đầu|Prompt khung cuối)[ \t\u3000]*\r?$",
     re.MULTILINE,
 )
 _COPYABLE_END_RE = re.compile(r"^#{1,6}[ \t\u3000]+", re.MULTILINE)
@@ -1005,7 +1130,7 @@ def _strip_field_emphasis(key: str) -> str:
 
 def _markdown_section(document: str, source_entry: str) -> str:
     document = _strip_html_comments(
-        _normalize_newlines(document), preserve_copyable=True
+        normalize_vi_contract_fields(_normalize_newlines(document)), preserve_copyable=True
     )
     heading = re.compile(
         rf"^##[ \t\u3000]+{re.escape(source_entry)}(?:[ \t\u3000]+·.*)?[ \t\u3000]*$",
@@ -1023,9 +1148,9 @@ def _markdown_section(document: str, source_entry: str) -> str:
 
 
 def _copyable_prompt(
-    section: str, heading: str = "可复制提示词"
+    section: str, heading: str = "Prompt có thể sao chép"
 ) -> str:
-    section = _normalize_newlines(section)
+    section = normalize_vi_contract_fields(_normalize_newlines(section))
     markers = list(
         re.finditer(
             rf"^###[ \t\u3000]+{re.escape(heading)}[ \t\u3000]*$",
@@ -1137,10 +1262,10 @@ def _unwrap_field_key_value(raw_key: str, raw_value: str) -> tuple[str, str]:
 def _field_values(section: str, field_name: str) -> list[str]:
     """Every value of one `- 字段：值` field, read the way the creator checker reads it.
 
-    `- **参考音频**：…`, `- **参考音频：** …`, and `* *输入参考图*: …` are the same
+    `- **Âm thanh tham chiếu**：…`, `- **Âm thanh tham chiếu：** …`, and `* *Ảnh tham chiếu đầu vào*: …` are the same
     fields to a human and to creator_markdown_check.py; reading them any other way
     here would let a bold-colon variant silently drop a reference image or voice
-    binding (especially on `GROUP-*` where `输入参考图` is optional).
+    binding (especially on `GROUP-*` where `Ảnh tham chiếu đầu vào` is optional).
     """
     values: list[str] = []
     for raw_key, raw_value in re.findall(
@@ -1155,15 +1280,15 @@ def _field_values(section: str, field_name: str) -> list[str]:
 
 
 def _is_empty_input_reference(value: str) -> bool:
-    """Match single-line `无` plus an optional balanced `（…）` / `(…)` note."""
+    """Match single-line `Không` plus an optional balanced `（…）` / `(…)` note."""
     if "\n" in value or "\r" in value:
         return False
     if EMPTY_INPUT_REFERENCE_RE.fullmatch(value) is not None:
         return True
     trimmed = value[:-1] if value.endswith("。") else value
-    if trimmed == "无":
+    if trimmed == "Không":
         return True
-    if not trimmed.startswith("无"):
+    if not trimmed.startswith("Không"):
         return False
     note = trimmed[1:]
     if not note or note[0] not in {"（", "("}:
@@ -1197,7 +1322,7 @@ def _markdown_reference_bindings_with_purpose(
     if len(lines) != 1:
         raise ValueError(f"source entry has duplicate {field_name} declarations")
     value = lines[0].strip()
-    if field_name == "输入参考图":
+    if field_name == "Ảnh tham chiếu đầu vào":
         if creator_supplied_ok:
             value = TRAILING_PENDING_REFERENCE_RE.sub("", value).strip()
             if (
@@ -1215,29 +1340,29 @@ def _markdown_reference_bindings_with_purpose(
                 and _is_empty_input_reference(value)
             ):
                 raise ValueError(
-                    "source entry 输入参考图 has pending or unsubmittable references "
-                    f"({value}); bind real REF-... files or write 无 / 无（文生视频） "
+                    "source entry Ảnh tham chiếu đầu vào has pending or unsubmittable references "
+                    f"({value}); bind real REF-... files or write Không / Không（Văn bản thành video） "
                     "before producing"
                 )
-    if field_name == "参考":
-        if "待补参考图" in value or TRAILING_PENDING_REFERENCE_RE.search(value):
+    if field_name == "Tham chiếu":
+        if "Ảnh tham chiếu cần bổ sung" in value or TRAILING_PENDING_REFERENCE_RE.search(value):
             raise ValueError(
-                "source entry 参考 has pending or unsubmittable references "
-                f"({value}); bind real REF-... files or write 无 before producing"
+                "source entry Tham chiếu has pending or unsubmittable references "
+                f"({value}); bind real REF-... files or write Không before producing"
             )
         if (
             not _contains_ref_token(value)
             and not PLAN_SLOT_HEAD_RE.search(value)
             and (
                 _is_empty_input_reference(value)
-                or re.fullmatch(r"无(?:外部参考)?(?:；[^\n]*)?。?", value)
+                or re.fullmatch(r"(?:Không có tham chiếu ngoài|Không)(?:；[^\n]*)?。?", value)
             )
         ):
             return []
     # A `PLAN-...` slot is a picture the creator attaches in their own tool, so
     # this suite has no file to send. The rendering job that draws a shot's own
     # start frame is unaffected -- it works from the frozen keyframe text, the
-    # way it already does for 「待补参考图」 -- so only the job that would have
+    # way it already does for 「Ảnh tham chiếu cần bổ sung」 -- so only the job that would have
     # sent these pictures as model inputs refuses. Matched as a slot head rather
     # than a bare substring, or a real file named `plan-sheet.png` would refuse.
     clauses = _split_slot_clauses(value)
@@ -1305,12 +1430,12 @@ def _markdown_reference_bindings(
 
 
 def _markdown_audio_bindings(section: str) -> list[dict[str, Any]]:
-    """The MOTION/GROUP 参考音频 slots in audio order; empty when there is none."""
-    lines = _field_values(section, "参考音频")
+    """The MOTION/GROUP Âm thanh tham chiếu slots in audio order; empty when there is none."""
+    lines = _field_values(section, "Âm thanh tham chiếu")
     if not lines:
         return []
     if len(lines) != 1:
-        raise ValueError("source entry has duplicate 参考音频 declarations")
+        raise ValueError("source entry has duplicate Âm thanh tham chiếu declarations")
     value = lines[0].strip()
     if (
         not _contains_ref_token(value)
@@ -1326,7 +1451,7 @@ def _markdown_audio_bindings(section: str) -> list[dict[str, Any]]:
             break
         cursor = match.end()
     if not matches or value[cursor:] not in {"", "。"}:
-        raise ValueError("source entry 参考音频 declaration is invalid")
+        raise ValueError("source entry Âm thanh tham chiếu declaration is invalid")
     bindings = sorted(
         (
             {
@@ -1343,7 +1468,7 @@ def _markdown_audio_bindings(section: str) -> list[dict[str, Any]]:
         key=lambda binding: binding["order"],
     )
     if [binding["order"] for binding in bindings] != list(range(1, len(bindings) + 1)):
-        raise ValueError("source entry 参考音频 order must be contiguous from 1")
+        raise ValueError("source entry Âm thanh tham chiếu order must be contiguous from 1")
     return bindings
 
 
@@ -1352,9 +1477,9 @@ def _purpose_to_provider_role(purpose: str | None) -> str:
         return "reference_image"
     cleaned = purpose.strip()
     folded = cleaned.casefold()
-    if cleaned in {"起始帧", "首帧"} or folded in {"first_frame", "start_frame"}:
+    if cleaned in {"Khung hình đầu", "Khung đầu"} or folded in {"first_frame", "start_frame"}:
         return "first_frame"
-    if cleaned in {"结束帧", "尾帧"} or folded in {"last_frame", "end_frame"}:
+    if cleaned in {"Khung hình cuối", "Khung cuối"} or folded in {"last_frame", "end_frame"}:
         return "last_frame"
     return "reference_image"
 
@@ -1365,11 +1490,9 @@ def _extract_markdown_source_defaults(
     source_name = PurePosixPath(_relative_path(source)).name
     document = _read_project_markdown_text(root, source)
     section = _markdown_section(document, source_entry)
-    if source_entry.startswith("MUSIC-"):
-        return _copyable_prompt(section, "可复制提示词"), []
     _, heading, field_name = CREATOR_SOURCE_ENTRIES[source_name]
     extracted_prompt = _copyable_prompt(section, heading)
-    creator_supplied_ok = source_name == "分镜.md"
+    creator_supplied_ok = source_name == "Phân cảnh.md"
     declared_pictures = _markdown_reference_bindings_with_purpose(
         section,
         field_name=field_name,
@@ -1385,7 +1508,7 @@ def _extract_markdown_source_defaults(
     ]
     audio = (
         _markdown_audio_bindings(section)
-        if source_name == "视频提示词.md"
+        if source_name == "Prompt video.md"
         else []
     )
     audio_bindings = [
@@ -1410,21 +1533,15 @@ def _verify_markdown_source(
     source_name = PurePosixPath(_relative_path(source)).name
     document = _read_project_markdown_text(root, source)
     section = _markdown_section(document, source_entry)
-    if source_entry.startswith("MUSIC-"):
-        if _copyable_prompt(section, "可复制提示词") != _normalize_newlines(prompt).strip():
-            raise ValueError("job prompt does not match the selected source entry")
-        if bindings:
-            raise ValueError("job reference bindings do not match the selected source entry")
-        return
     _, heading, field_name = CREATOR_SOURCE_ENTRIES[source_name]
     if _copyable_prompt(section, heading) != _normalize_newlines(prompt).strip():
         raise ValueError("job prompt does not match the selected source entry")
     declared = _markdown_reference_bindings(
         section,
         field_name=field_name,
-        # 分镜.md is the entry that renders a shot's own start frame. Its
+        # Phân cảnh.md is the entry that renders a shot's own start frame. Its
         # reference field records creative intent, not this job's inputs.
-        creator_supplied_ok=source_name == "分镜.md",
+        creator_supplied_ok=source_name == "Phân cảnh.md",
         allow_missing=source_entry.startswith("GROUP-"),
     )
     # Voices follow the pictures, so neither numbering moves the other. A
@@ -1432,7 +1549,7 @@ def _verify_markdown_source(
     # on the way to the provider.
     audio = (
         _markdown_audio_bindings(section)
-        if source_name == "视频提示词.md"
+        if source_name == "Prompt video.md"
         else []
     )
     declared = declared + [
@@ -1444,7 +1561,7 @@ def _verify_markdown_source(
             binding["role"] == AUDIO_REFERENCE_ROLE
         ):
             raise ValueError(
-                "a 参考音频 slot binds role reference_audio, and only it does"
+                "a Âm thanh tham chiếu slot binds role reference_audio, and only it does"
             )
     comparable = [
         {key: binding[key] for key in (
@@ -1464,6 +1581,40 @@ def _verify_markdown_source(
         raise ValueError("job reference bindings do not match the selected source entry")
 
 
+# BEGIN SHARED: project_languages
+def project_languages(project: Mapping[str, Any]) -> dict[str, str]:
+    format_block = project.get("format")
+    prompt_language = (
+        format_block.get("prompt_language")
+        if isinstance(format_block, Mapping)
+        else None
+    )
+    authority = project.get("creator_authority")
+    production_profile = (
+        authority.get("production_profile")
+        if isinstance(authority, Mapping)
+        else None
+    )
+    choices = (
+        production_profile.get("choices")
+        if isinstance(production_profile, Mapping)
+        else None
+    )
+    video_prompt_language = (
+        choices.get("video_prompt_language") if isinstance(choices, Mapping) else None
+    )
+    # Older projects used English when they had no prompt_language field.
+    legacy_prompt_language = prompt_language or "en"
+    return {
+        "language": str(project.get("language") or "vi-VN"),
+        "prompt_language": str(legacy_prompt_language),
+        "video_prompt_language": str(
+            video_prompt_language or legacy_prompt_language
+        ),
+    }
+# END SHARED: project_languages
+
+
 def _normalize_job(root: Path, raw: object) -> dict[str, Any]:
     if not isinstance(raw, Mapping) or set(raw) - ALLOWED_JOB_KEYS:
         raise ValueError("job contains unsupported fields")
@@ -1473,9 +1624,9 @@ def _normalize_job(root: Path, raw: object) -> dict[str, Any]:
     if not isinstance(job_id, str) or JOB_ID_RE.fullmatch(job_id) is None:
         raise ValueError("job_id must be a portable 1-80 character identifier")
     modality = raw.get("modality")
-    if modality not in MEDIA_EXTENSIONS:
-        raise ValueError("modality must be image, video, tts, or music")
-    adapter = raw.get("adapter")
+    if modality not in ("image", "video"):
+        raise ValueError("Flow2API chỉ tạo ảnh hoặc video. Hãy nhập tệp âm thanh ở bước dựng phim.")
+    adapter = raw.get("adapter", "flow2api")
     if not isinstance(adapter, str) or JOB_ID_RE.fullmatch(adapter) is None:
         raise ValueError("adapter must be a portable profile name")
     source_raw = raw.get("source")
@@ -1491,30 +1642,13 @@ def _normalize_job(root: Path, raw: object) -> dict[str, Any]:
     creator_source_modality = _canonical_creator_source_modality(source)
     if creator_source_modality == modality and source_entry is None:
         raise ValueError("creator Markdown source requires source_entry")
-    if creator_source_modality is not None and modality != creator_source_modality and not (
-        creator_source_modality == "video" and modality == "music"
-    ):
+    if creator_source_modality is not None and modality != creator_source_modality:
         raise ValueError("creator Markdown source does not match the job modality")
-    expected_entry_prefix: str | tuple[str, ...] | None
-    if modality == "music":
-        expected_entry_prefix = "MUSIC-"
-    elif (
-        source is not None
-        and PurePosixPath(source).name in CREATOR_SOURCE_ENTRIES
-        and creator_source_modality == modality
-    ):
-        expected_entry_prefix = CREATOR_SOURCE_ENTRIES[PurePosixPath(source).name][0]
-    else:
-        expected_entry_prefix = None
     if source_entry is not None:
-        if modality == "music":
-            if source is None or PurePosixPath(source).suffix.casefold() != ".md":
-                raise ValueError("source_entry requires a Markdown source")
-        elif creator_source_modality != modality:
+        if source is None or creator_source_modality != modality:
             raise ValueError("source_entry requires the canonical creator Markdown path")
-        if expected_entry_prefix is None or not source_entry.startswith(
-            expected_entry_prefix
-        ):
+        expected_entry_prefix = CREATOR_SOURCE_ENTRIES[PurePosixPath(source).name][0]
+        if not source_entry.startswith(expected_entry_prefix):
             raise ValueError("source_entry does not match the job modality")
     extracted_prompt: str | None = None
     extracted_bindings: list[dict[str, Any]] | None = None
@@ -1606,6 +1740,14 @@ def _normalize_job(root: Path, raw: object) -> dict[str, Any]:
     }
     if not isinstance(execution["overwrite"], bool):
         raise ValueError("overwrite must be a boolean")
+    if "prompt_language" not in parameters:
+        manifest = json.loads(_read_project_input_bytes(root, PROJECT_FILE).decode("utf-8-sig"))
+        if not isinstance(manifest, Mapping):
+            raise ValueError("Cấu hình short-drama.json phải là một đối tượng JSON.")
+        languages = project_languages(manifest)
+        field = "video_prompt_language" if modality == "video" else "prompt_language"
+        execution["parameters"]["prompt_language"] = languages[field]
+    execution["parameters"] = _flow_settings(execution)
     execution["fingerprint"] = sha256_bytes(_canonical(execution))
     execution["prepared_at"] = utc_now()
     return execution
@@ -1790,47 +1932,11 @@ def _preview_warnings(root: Path, job: Mapping[str, Any]) -> list[dict[str, str]
                     "code": "overwrite_existing_output",
                     "severity": "warning",
                     "message": (
-                        "target output already exists and overwrite is true: "
-                        + ", ".join(existing)
-                        + "; verify before confirming"
+                        "Các tệp sau sẽ bị ghi đè khi chạy: " + ", ".join(existing)
+                        + ". Kiểm tra trước khi xác nhận."
                     ),
                 }
             )
-    source = job.get("source")
-    if (
-        job.get("modality") == "music"
-        and isinstance(source, str)
-        and _canonical_creator_source_modality(source) == "video"
-        and job.get("source_entry") is None
-    ):
-        warnings.append(
-            {
-                "code": "music_whole_file_hash",
-                "severity": "warning",
-                "message": (
-                    "music job omits source_entry on 视频提示词.md; editing any video "
-                    "shot will invalidate confirmation. Use a ## MUSIC-... source_entry "
-                    "for entry-level hash stability"
-                ),
-            }
-        )
-    params = job.get("parameters")
-    if (
-        job.get("modality") in {"image", "video"}
-        and job.get("reference_bindings")
-        and isinstance(params, Mapping)
-        and "prompt_language" not in params
-    ):
-        warnings.append(
-            {
-                "code": "missing_prompt_language",
-                "severity": "warning",
-                "message": (
-                    "parameters.prompt_language is unset with reference_bindings; "
-                    "built-in adapters default reference contract wording to 'en'"
-                ),
-            }
-        )
     return warnings
 
 
@@ -1900,94 +2006,36 @@ def _inputs_current(root: Path, job: Mapping[str, Any]) -> bool:
         return False
 
 
-def _is_builtin_audio_capable_command(command: Sequence[str]) -> bool:
-    for index, part in enumerate(command):
-        if PurePosixPath(part.replace("\\", "/")).name == "provider_adapters.py":
-            return any(
-                arg in BUILTIN_AUDIO_CAPABLE_PROVIDERS for arg in command[index + 1 :]
-            )
-    return False
-
-
-def _adapter_command_warnings(command: Sequence[str]) -> list[dict[str, str]]:
-    """Advisory soft-gate check for unpinned floating remote package runners."""
-    if not command:
-        return []
-    launcher = PurePosixPath(command[0].replace("\\", "/")).name.casefold()
-    if launcher not in {"uvx", "uvx.exe", "pipx", "pipx.exe", "npx", "npx.exe"}:
-        return []
-    args = list(command[1:])
-    if launcher.startswith(("uvx", "pipx")):
-        pinned = any("==" in arg for arg in args)
-        floating_latest = any(arg.casefold().endswith("@latest") for arg in args)
-    else:
-        pinned = any(re.search(r"@\d+\.\d+", arg) is not None for arg in args)
-        floating_latest = any(arg.casefold().endswith("@latest") for arg in args)
-    if pinned and not floating_latest:
-        return []
-    return [
-        {
-            "code": "unpinned_remote_adapter",
-            "severity": "warning",
-            "message": (
-                f"adapter command uses {command[0]} without an exact pinned version; "
-                "pin an exact version (e.g. drama-providers==X.Y.Z) or use an explicit "
-                "local script path before supplying real paid API keys"
-            ),
-        }
-    ]
+def _flow_settings(job: Mapping[str, Any]) -> dict[str, Any]:
+    if job["adapter"] != "flow2api":
+        raise ValueError("Dự án chỉ gửi tác vụ sản xuất qua Flow2API.")
+    path = Path(__file__).with_name("provider_adapters.py")
+    spec = importlib.util.spec_from_file_location("short_drama_flow2api_adapter", path)
+    if spec is None or spec.loader is None:
+        raise ValueError("Không tải được bộ kết nối Flow2API.")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return dict(module.settings(job))
 
 
 def _load_adapter(
-    config_path: Path, profile: str, root: Path
+    config_path: Path | None, profile: str, root: Path
 ) -> tuple[list[str], int, frozenset[str] | None, bool]:
-    resolved = config_path.expanduser().resolve()
-    if resolved.is_relative_to(root.resolve()):
-        raise ValueError("adapter config must live outside the project")
-    document = json.loads(resolved.read_text(encoding="utf-8"))
-    adapters = document.get("adapters") if isinstance(document, Mapping) else None
-    selected = adapters.get(profile) if isinstance(adapters, Mapping) else None
-    if not isinstance(selected, Mapping) or set(selected) - {
-        "command",
-        "timeout_seconds",
-        "reference_roles",
-        "audio_capable",
-    }:
-        raise ValueError(f"adapter profile is missing or invalid: {profile}")
-    command = _string_list(selected.get("command"), label="adapter command", limit=32)
-    if not command or any(not part for part in command):
-        raise ValueError("adapter command must be a non-empty argv list")
-    timeout = selected.get("timeout_seconds", 300)
-    if not isinstance(timeout, int) or isinstance(timeout, bool) or not 1 <= timeout <= MAX_TIMEOUT_SECONDS:
-        raise ValueError(f"adapter timeout must be 1-{MAX_TIMEOUT_SECONDS} seconds")
-    roles = selected.get("reference_roles")
-    raw_audio_capable = selected.get("audio_capable")
-    if raw_audio_capable is not None and not isinstance(raw_audio_capable, bool):
-        raise ValueError("adapter audio_capable must be a boolean")
-    declared: frozenset[str] | None
-    audio_capable: bool
-    if roles is not None:
-        declared = frozenset(_string_list(roles, label="adapter reference_roles"))
-        if raw_audio_capable is False and AUDIO_REFERENCE_ROLE in declared:
-            raise ValueError(
-                "adapter profile conflict: audio_capable is false but "
-                "reference_roles includes reference_audio"
-            )
-        if raw_audio_capable is True:
-            declared = declared | {AUDIO_REFERENCE_ROLE}
-        audio_capable = AUDIO_REFERENCE_ROLE in declared
-    elif raw_audio_capable is not None:
-        # Explicit capability flag takes precedence over any script-name heuristic.
-        declared = None
-        audio_capable = raw_audio_capable
-    elif _is_builtin_audio_capable_command(command):
-        # v1.x backward-compatibility fallback for built-in provider_adapters.py profiles.
-        declared = BUILTIN_DEFAULT_VIDEO_ROLES
-        audio_capable = True
-    else:
-        declared = None
-        audio_capable = False
-    return command, timeout, declared, audio_capable
+    if profile != "flow2api":
+        raise ValueError("Phiếu này dùng nhà cung cấp cũ. Hãy lập phiếu Flow2API mới.")
+    timeout = MAX_TIMEOUT_SECONDS
+    if config_path is not None:
+        resolved = config_path.expanduser().resolve()
+        if resolved.is_relative_to(root.resolve()):
+            raise ValueError("Tệp cấu hình Flow2API phải đặt bên ngoài dự án.")
+        document = json.loads(resolved.read_text(encoding="utf-8"))
+        if not isinstance(document, dict) or document.keys() - {"timeout_seconds"}:
+            raise ValueError("Tệp cấu hình chỉ nhận timeout_seconds. Khóa đọc từ môi trường Flow2API.")
+        timeout = document.get("timeout_seconds", MAX_TIMEOUT_SECONDS)
+        if type(timeout) is not int or not 1 <= timeout <= MAX_TIMEOUT_SECONDS:
+            raise ValueError("timeout_seconds phải trong khoảng 1–3600.")
+    command = [sys.executable, str(Path(__file__).with_name("provider_adapters.py").resolve()), "flow2api"]
+    return command, timeout, None, False
 
 
 def _require_adapter_roles(
@@ -2017,13 +2065,9 @@ def _require_adapter_roles(
         }
     )
     if unsupported:
-        raise ValueError(
-            f"adapter profile {job['adapter']} does not declare reference_roles "
-            + ", ".join(unsupported)
-            + "; nothing was submitted. Declare reference_roles (or audio_capable: true "
-            "for reference_audio) only if this profile's model accepts them, or remove "
-            "the binding (参考音频) from the source entry"
-        )
+        raise ValueError("Flow2API không hỗ trợ vai trò tham chiếu: " + ", ".join(unsupported)
+                         + ". Dùng bản ghi âm trong khâu dựng phim.")
+
 
 
 def _generic_adapter_error(
@@ -2058,40 +2102,6 @@ def _safe_error_detail(value: object) -> str | None:
     ):
         return None
     return collapsed
-
-
-BUILTIN_PROVIDER_SUBCOMMANDS = frozenset(
-    {
-        "seedance",
-        "openai-image",
-        "gpt-image-2",
-        "minimax-music",
-        "minimax-h3",
-        "minimax-speech",
-    }
-)
-
-
-def _command_provider_tokens(command: Sequence[str]) -> set[str]:
-    tokens: set[str] = set()
-    for index, part in enumerate(command):
-        if part == "--provider" and index + 1 < len(command):
-            candidate = command[index + 1]
-            if PUBLIC_ERROR_TOKEN_RE.fullmatch(candidate) is not None:
-                tokens.add(candidate)
-        elif part.startswith("--provider="):
-            candidate = part.split("=", 1)[1]
-            if PUBLIC_ERROR_TOKEN_RE.fullmatch(candidate) is not None:
-                tokens.add(candidate)
-        elif PurePosixPath(part.replace("\\", "/")).name in {
-            "provider_adapters.py",
-            "drama-providers",
-            "drama-providers.exe",
-        }:
-            for arg in command[index + 1 :]:
-                if arg in BUILTIN_PROVIDER_SUBCOMMANDS:
-                    tokens.add(arg)
-    return tokens
 
 
 def _parse_public_adapter_error(
@@ -2129,7 +2139,7 @@ def _parse_public_adapter_error(
     category = error.get("category")
     code = error.get("code")
     retryable = error.get("retryable")
-    accepted_providers = {profile} | _command_provider_tokens(command)
+    accepted_providers = {profile}
     if (
         not isinstance(provider, str)
         or provider not in accepted_providers
@@ -2473,10 +2483,16 @@ def _read_run_history(root: Path, job_id: str) -> list[dict[str, Any]]:
 
 
 def _active_run(root: Path, job_id: str) -> dict[str, Any] | None:
-    running = [
-        run for run in _read_run_history(root, job_id) if run["status"] == "running"
-    ]
-    return running[-1] if running else None
+    run = _latest_run(root, job_id)
+    if run and run["status"] == "running":
+        return run
+    if (
+        run and run["status"] == "failed" and run.get("adapter") == "flow2api"
+        and not run.get("collected")
+        and (run.get("provider_job_id") or _read_provider_handle(root, job_id, str(run["run_id"])))
+    ):
+        raise RuntimeError("Tác vụ Flow2API cần được lấy lại bằng collect trước khi duyệt hoặc chạy mới.")
+    return None
 
 
 def _read_provider_handle(root: Path, job_id: str, run_id: str) -> str | None:
@@ -2519,7 +2535,7 @@ def _write_run(root: Path, job_id: str, run: Mapping[str, Any]) -> None:
     )
 
 
-def run_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, Any]:
+def run_job(root: Path, *, job_id: str, adapter_config: Path | None = None) -> dict[str, Any]:
     root = find_project(root)
     with tempfile.TemporaryDirectory(prefix="short-drama-inputs-") as directory:
         attempt_root = Path(directory)
@@ -2535,7 +2551,6 @@ def run_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, Any]:
                 adapter_config, str(job["adapter"]), root
             )
             _require_adapter_roles(job, roles, audio_capable=audio_capable)
-            command_warnings = _adapter_command_warnings(command)
             try:
                 receipt = _metadata_read_json(
                     root,
@@ -2609,7 +2624,7 @@ def run_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, Any]:
                     # outputs are already in the project. Leave that record
                     # and its files alone rather than replacing a collected attempt.
                     raise RuntimeError(
-                        "这次尝试已经被 collect 取回并标为成功；本次运行不覆盖它"
+                        "Tác vụ đã được lấy bằng collect. Tệp đã lưu được giữ nguyên."
                     )
                 written = _commit_outputs(
                     root,
@@ -2621,6 +2636,8 @@ def run_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, Any]:
                 run["status"] = "succeeded"
                 run["finished_at"] = utc_now()
                 run["outputs"] = written
+                if isinstance(response.get("media_id"), str) and PUBLIC_ERROR_TOKEN_RE.fullmatch(response["media_id"]):
+                    run["media_id"] = response["media_id"]
                 provider_job_id = raw_provider_job_id or _read_provider_handle(
                     root, job_id, run_id
                 )
@@ -2691,8 +2708,6 @@ def run_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, Any]:
         "state": "succeeded",
         "outputs": run["outputs"],
     }
-    if command_warnings:
-        result["warnings"] = command_warnings
     return result
 
 
@@ -2706,7 +2721,7 @@ def _run_status(root: Path, job_id: str, run_id: str) -> str | None:
     return None
 
 
-def collect_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, Any]:
+def collect_job(root: Path, *, job_id: str, adapter_config: Path | None = None) -> dict[str, Any]:
     """Collect an already-submitted task's result without submitting a new one.
 
     This is deliberately outside the confirmation gate. The gate exists to stop
@@ -2736,9 +2751,7 @@ def collect_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, A
                     run.get("status") == "failed" and run.get("collected") is True
                 ):
                     break
-                handle = run.get("provider_job_id") or _read_provider_handle(
-                    root, job_id, str(run["run_id"])
-                )
+                handle = _read_provider_handle(root, job_id, str(run["run_id"])) or run.get("provider_job_id")
                 if handle:
                     target_run = (run, handle)
                     break
@@ -2757,11 +2770,17 @@ def collect_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, A
             run, provider_job_id = target_run
 
         payload = {key: job[key] for key in ALLOWED_JOB_KEYS if key in job}
+        if str(provider_job_id).startswith("pending."):
+            snapshot = Path(directory) / "inputs"
+            snapshot.mkdir()
+            _snapshot_inputs(root, job, snapshot)
+            payload["project_root"] = str(snapshot)
         payload.update(
             {
                 "run_id": str(run["run_id"]),
                 "output_root": str(output_root),
                 "collect_provider_job_id": provider_job_id,
+                "handle_path": str(_handle_metadata_path(root, job_id, str(run["run_id"]))),
             }
         )
         try:
@@ -2772,6 +2791,7 @@ def collect_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, A
             if (
                 isinstance(exc.public_error, dict)
                 and exc.public_error.get("retryable") is False
+                and (job.get("adapter") != "flow2api" or exc.public_error.get("code") in {"job_failed", "job_canceled", "server_restarted"})
             ):
                 with _project_lock(root):
                     if _run_status(root, job_id, str(run["run_id"])) in {
@@ -2784,7 +2804,7 @@ def collect_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, A
                         failed_run["provider_job_id"] = provider_job_id
                         failed_run["collected"] = True
                         failed_run["error"] = {
-                            "message": str(exc),
+                            "message": vi_message(exc),
                             "adapter_error": exc.public_error,
                         }
                         _write_run(root, job_id, failed_run)
@@ -2806,8 +2826,7 @@ def collect_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, A
             # or two writers race onto the same bytes and one record is lost.
             if _run_status(root, job_id, str(run["run_id"])) == "succeeded":
                 raise RuntimeError(
-                    "这次尝试在取回期间已经自己完成了，产物已经落进项目；"
-                    "没有覆盖它——先看 status，确认无误就不需要再做别的"
+                    "Tác vụ đã hoàn thành trong khi lấy kết quả. Dùng status để xem tệp vừa lưu."
                 )
             written = _commit_outputs(
                 root,
@@ -2820,7 +2839,10 @@ def collect_job(root: Path, *, job_id: str, adapter_config: Path) -> dict[str, A
             collected["status"] = "succeeded"
             collected["finished_at"] = utc_now()
             collected["outputs"] = written
+            provider_job_id = raw_provider_job_id or provider_job_id
             collected["provider_job_id"] = provider_job_id
+            if isinstance(response.get("media_id"), str) and PUBLIC_ERROR_TOKEN_RE.fullmatch(response["media_id"]):
+                collected["media_id"] = response["media_id"]
             collected["collected"] = True
             collected.pop("error", None)
             _write_run(root, job_id, collected)
@@ -3025,7 +3047,7 @@ def audit_project(root: Path) -> dict[str, Any]:
                     "run_id": run["run_id"],
                     "provider_job_id": handle,
                     "action": "collect_before_retry",
-                    "note": "status 为 running 时它可能仍在正常轮询；collect 会先确认再写",
+                    "note": "status là running Lúc đó, nó vẫn có thể đang chạy bình thường; collect Trước tiên xác nhận rồi mới viết",
                 }
             )
         for run in current_running:
@@ -3045,7 +3067,7 @@ def audit_project(root: Path) -> dict[str, Any]:
                     # this finding cannot tell them apart. Collecting is still
                     # the right first move — it is the only one that costs
                     # nothing — and it refuses safely if the attempt finished.
-                    "note": "status 为 running 时它可能仍在正常轮询；collect 会先确认再写",
+                    "note": "status là running Lúc đó, nó vẫn có thể đang chạy bình thường; collect Trước tiên xác nhận rồi mới viết",
                 }
             )
         if running:
@@ -3452,7 +3474,7 @@ def batch_status(root: Path, *, batch_id: str) -> dict[str, Any]:
 def run_batch(
     root: Path,
     *,
-    adapter_config: Path,
+    adapter_config: Path | None = None,
     batch_id: str | None = None,
     job_ids: Sequence[str] | None = None,
     stop_on_error: bool = True,
@@ -3586,7 +3608,7 @@ def run_batch(
                 run_job(root, job_id=job_id, adapter_config=adapter_config)
             )
         except Exception as exc:
-            entry: dict[str, Any] = {"job_id": job_id, "error": str(exc)}
+            entry: dict[str, Any] = {"job_id": job_id, "error": vi_message(exc)}
             if isinstance(exc, AdapterError) and exc.public_error is not None:
                 entry["public_error"] = exc.public_error
             failed.append(entry)
@@ -3611,56 +3633,56 @@ def run_batch(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run confirmed short-drama media jobs.")
+    parser = VietnameseArgumentParser(description="Sản xuất ảnh và video đã xác nhận qua Flow2API.")
     commands = parser.add_subparsers(dest="command", required=True)
-    prepare = commands.add_parser("prepare", help="Validate and preview a media job.")
+    prepare = commands.add_parser("prepare", help="Kiểm tra phiếu và xem trước một tác vụ.")
     prepare.add_argument("project")
     prepare.add_argument("--job", required=True)
     prepare_batch_cmd = commands.add_parser(
-        "prepare-batch", help="Validate and preview a batch of media jobs."
+        "prepare-batch", help="Kiểm tra và xem trước lô tác vụ."
     )
     prepare_batch_cmd.add_argument("project")
     prepare_batch_cmd.add_argument("--jobs", nargs="+", required=True)
     prepare_batch_cmd.add_argument("--batch-id")
     confirm = commands.add_parser(
-        "confirm", help="Confirm an exact prepared job or prepared batch."
+        "confirm", help="Xác nhận đúng tác vụ hoặc lô vừa xem trước."
     )
     confirm.add_argument("project")
     confirm.add_argument("--job-id")
     confirm.add_argument("--batch-id")
     confirm.add_argument("--confirmation", required=True)
     confirm_batch_cmd = commands.add_parser(
-        "confirm-batch", help="Confirm an exact prepared batch."
+        "confirm-batch", help="Xác nhận đúng lô vừa xem trước."
     )
     confirm_batch_cmd.add_argument("project")
     confirm_batch_cmd.add_argument("--batch-id")
     confirm_batch_cmd.add_argument("--confirmation", required=True)
-    run = commands.add_parser("run", help="Execute a confirmed job through an adapter.")
+    run = commands.add_parser("run", help="Gửi tác vụ đã xác nhận sang Flow2API.")
     run.add_argument("project")
     run.add_argument("--job-id", required=True)
-    run.add_argument("--adapter-config", required=True)
+    run.add_argument("--adapter-config", type=Path, help="Cấu hình thời gian chờ tùy chọn, ngoài dự án.")
     run_batch_cmd = commands.add_parser(
-        "run-batch", help="Execute a confirmed batch of jobs sequentially."
+        "run-batch", help="Chạy lần lượt các tác vụ đã xác nhận trong lô."
     )
     run_batch_cmd.add_argument("project")
     run_batch_cmd.add_argument("--batch-id")
     run_batch_cmd.add_argument("--job-ids", nargs="+")
-    run_batch_cmd.add_argument("--adapter-config", required=True)
+    run_batch_cmd.add_argument("--adapter-config", type=Path, help="Cấu hình thời gian chờ tùy chọn, ngoài dự án.")
     run_batch_cmd.add_argument("--continue-on-error", action="store_true")
     collect = commands.add_parser(
         "collect",
-        help="Fetch the result of an already-submitted provider task without paying again.",
+        help="Lấy kết quả của tác vụ đã gửi trước đó.",
     )
     collect.add_argument("project")
     collect.add_argument("--job-id", required=True)
-    collect.add_argument("--adapter-config", required=True)
-    status = commands.add_parser("status", help="Show one media job or batch state.")
+    collect.add_argument("--adapter-config", type=Path, help="Cấu hình thời gian chờ tùy chọn, ngoài dự án.")
+    status = commands.add_parser("status", help="Xem trạng thái của một tác vụ hoặc một lô.")
     status.add_argument("project")
     status_target = status.add_mutually_exclusive_group(required=True)
     status_target.add_argument("--job-id")
     status_target.add_argument("--batch-id")
     audit = commands.add_parser(
-        "audit", help="Reconcile attempt history and current output bytes."
+        "audit", help="Đối chiếu lịch sử các lần chạy với tệp kết quả hiện có."
     )
     audit.add_argument("project")
     return parser
@@ -3704,12 +3726,12 @@ def main(argv: list[str] | None = None) -> int:
             result = run_job(
                 Path(args.project),
                 job_id=args.job_id,
-                adapter_config=Path(args.adapter_config),
+                adapter_config=args.adapter_config,
             )
         elif args.command == "run-batch":
             result = run_batch(
                 Path(args.project),
-                adapter_config=Path(args.adapter_config),
+                adapter_config=args.adapter_config,
                 batch_id=args.batch_id,
                 job_ids=args.job_ids,
                 stop_on_error=not args.continue_on_error,
@@ -3720,7 +3742,7 @@ def main(argv: list[str] | None = None) -> int:
             result = collect_job(
                 Path(args.project),
                 job_id=args.job_id,
-                adapter_config=Path(args.adapter_config),
+                adapter_config=args.adapter_config,
             )
         elif args.command == "status":
             if args.batch_id:
@@ -3732,7 +3754,15 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, ensure_ascii=True, sort_keys=True))
         return 0
     except Exception as exc:
-        print(str(exc), file=sys.stderr)
+        message = vi_message(exc)
+        if isinstance(exc, AdapterError) and exc.public_error:
+            detail = exc.public_error.get("detail")
+            code = exc.public_error.get("code")
+            if isinstance(detail, str) and detail not in message:
+                message += " " + detail
+            if isinstance(code, str):
+                message += f" [{code}]"
+        print(message, file=sys.stderr)
         return 2
 
 

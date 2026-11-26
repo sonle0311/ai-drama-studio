@@ -17,6 +17,33 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 SHARED_TARGETS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "project_languages": (
+        "src/_shared/project_languages.py",
+        ("skills/short-drama/scripts/project_tool.py", "skills/short-drama-produce/scripts/production_tool.py"),
+    ),
+    "vi_cli": (
+        "src/_shared/vi_cli.py",
+        (
+            "skills/short-drama/scripts/creator_markdown_check.py",
+            "skills/short-drama/scripts/dashboard_server.py",
+            "skills/short-drama/scripts/project_tool.py",
+            "skills/short-drama-breakdown/scripts/breakdown_tool.py",
+            "skills/short-drama-develop/scripts/episode_intake.py",
+            "skills/short-drama-edit/scripts/edit_tool.py",
+            "skills/short-drama-edit/scripts/import_audio.py",
+            "skills/short-drama-novel-analyze/scripts/novel_index.py",
+            "skills/short-drama-produce/scripts/production_tool.py",
+            "skills/short-drama-produce/scripts/provider_adapters.py",
+            "skills/short-drama-write/scripts/duration_estimate.py",
+        ),
+    ),
+    "vi_markdown": (
+        "src/_shared/vi_markdown.py",
+        (
+            "skills/short-drama/scripts/creator_markdown_check.py",
+            "skills/short-drama-produce/scripts/production_tool.py",
+        ),
+    ),
     "cn_num": (
         "src/_shared/cn_num.py",
         (

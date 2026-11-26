@@ -1,0 +1,59 @@
+{
+  "episode_id": "EP005",
+  "contract_authority": {
+    "mode": "development_projection",
+    "source_ref": {
+      "owner": "short-drama-develop",
+      "artifact": "Phát triển dự án/Dàn ý từng tập.jsonl",
+      "record_id": "EP005"
+    },
+    "projected_fields": [
+      "/incoming_state",
+      "/objective",
+      "/opposition",
+      "/turn",
+      "/local_dramatic_result",
+      "/outgoing_pressure",
+      "/handoff_state"
+    ]
+  },
+  "execution_plan": {
+    "viewpoint_and_audience_alignment": "Nhìn vào hộp sắt qua cửa ra vào và lật lại các trang cũ với ghi chú nhỏ, Thể hiện sự lưỡng lự của anh, Nhân vật chính đối mặt với lựa chọn giá trị thực sự.",
+    "opening_action_carrier": "Chen You'an giải quyết xung đột trong bếp bằng các động tác cơ bản",
+    "turn_carrier": "Trang giấy cũ trong sổ sách ghi“Người tiếp theo cần”, Mà không phải gia đình Cần.",
+    "payoff_carrier": "Không thể thay thế hành động bằng khẩu hiệu, Ghi chú của cha làm rõ.",
+    "outgoing_pressure_carrier": "Chọn phương án trì hoãn, Nhưng tiêu chí đánh giá chuyển từ \"nhận\" hoặc \"không nhận\" thành \"tiếp tục như thế nào\".",
+    "scene_jobs": [
+      {
+        "scene_id": "EP005-SC001",
+        "agenda_collision": "Từ chối nhận giúp đỡ có thể giữ gìn sự trong sạch, Nhưng nó có thể khiến một khoản tiền có thể giúp đỡ người khác bị đình trệ.",
+        "dramatic_result": "Hiện tại, Trần Dư An chưa nhận tiền, Trước tiên, hãy để Chu Hải Bình giải thích về việc chuyển tiền trong nhiều năm.",
+        "external_pressure": "low: Người đầu bếp tự mình nhào bột, Tranh cãi ở sảnh trước tạm dừng, Tạo không gian để xử lý những chuyện cũ",
+        "emotional_load": "high: Cân bằng giữa việc tuân thủ lời dạy của cha và không để tiền cứu giúp bị lãng phí, Trần Dư An cầm cuốn sổ cũ đến khu bếp",
+        "visible_change": "Chọn phương án trì hoãn, Nhưng tiêu chí đánh giá chuyển từ \"nhận\" hoặc \"không nhận\" thành \"tiếp tục như thế nào\".",
+        "source_contract_fields": [
+          "/objective",
+          "/opposition",
+          "/turn"
+        ]
+      }
+    ],
+    "production_requirements": [
+      "Các từ khóa phải được giữ nguyên để có thể đọc, Hình dạng chữ cuối cùng có thể được hoàn thiện sau."
+    ],
+    "causal_escalation_realization": [
+      {
+        "visible_choice_carrier": "Lật lại trang của Chu Hải Bình và tìm thấy ghi chú nhỏ, Sau đó, cầm cuốn sổ trở lại phòng khách để hỏi thăm, Số tiền này có nên nhận không?.",
+        "visible_countermove_carrier": "Từ chối nhận giúp đỡ có thể giữ gìn sự trong sạch, Nhưng nó có thể khiến một khoản tiền có thể giúp đỡ người khác bị đình trệ.",
+        "visible_state_change_carrier": "Hiện tại, Trần Dư An chưa nhận tiền, Trước tiên, hãy để Chu Hải Bình giải thích về việc chuyển tiền trong nhiều năm."
+      }
+    ]
+  },
+  "speaker_roster": [
+    "Trần Dư An",
+    "Chu Hải Bình"
+  ],
+  "source_refs": [],
+  "open_questions": [],
+  "creator_status": "accepted"
+}

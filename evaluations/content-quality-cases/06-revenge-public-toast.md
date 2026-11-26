@@ -1,10 +1,19 @@
-# 敬酒不认亲
+# Uống rượu và không nhận ra người thân
 
-- 类型：豪门复仇
-- 目标时长：75–100 秒
-- 角色：隐姓归来的沈知微；当年赶走她的姑母沈曼；不知她身份的年轻继承人沈屿
-- 场景：家族庆功宴，夜
-- 已知事实：沈知微已取得能让沈曼失去一个项目的合同附件，也获得沈屿真诚邀请她加入新团队；公开身份会立刻失去潜伏优势。
-- 本集承诺：用公开场合的礼仪与权力动作完成一次有代价的选择和局部反击。
-- 必须保留：两条路径各有真实收益；选择只牺牲互斥部分，不能为显得狠而丢掉无关资源；结尾可以克制，不强制再来一条爆炸消息。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Thể loại: Trả thù gia tộc
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật:
+    - Thẩm Tri Vi, người trở về sau nhiều năm ẩn náu;
+    - Thẩm Mạn, người đã đuổi cô ấy khỏi gia đình;
+    - Thẩm Dữ, người thừa kế trẻ tuổi, không biết thân phận của cô ấy.
+- Bối cảnh: Tiệc mừng thành công của gia đình, ban đêm
+- Thực tế đã biết:
+    - Thẩm Tri Vi đã có được một hợp đồng có thể khiến Thẩm Mạn mất một dự án;
+    - Cô cũng nhận được lời mời chân thành từ Thẩm Dữ để tham gia vào đội mới.
+    - Việc tiết lộ thân phận sẽ khiến cô mất lợi thế.
+- Cam kết của tập phim: Sử dụng các nghi thức và hành động quyền lực trong không gian công khai để thực hiện một lựa chọn và phản công cục bộ có giá trị.
+- Cần lưu ý:
+    - Cả hai con đường đều mang lại lợi ích thực sự;
+    - Việc lựa chọn chỉ hy sinh một phần, không nên bỏ qua các nguồn lực không liên quan chỉ để tạo ấn tượng mạnh mẽ;
+    - Kết thúc có thể giữ lại sự kiềm chế, không bắt buộc phải đưa ra thêm thông tin gây sốc.
+- Đầu ra: Chỉ viết kịch bản đầy đủ theo định dạng Markdown, không giải thích quá trình sáng tạo.

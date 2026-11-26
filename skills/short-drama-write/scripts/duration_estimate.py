@@ -4,7 +4,7 @@
 This reports a number; it never judges one. Without declared rates it still
 counts dialogue characters/words and action paragraphs honestly. Parsing runs
 directly in memory without any derived JSONL index file; speakers come from
-``人物：`` declarations, ``--speaker`` / ``--extra-speaker`` flags, or a
+``Nhân vật：`` declarations, ``--speaker`` / ``--extra-speaker`` flags, or a
 structural-only fallback when neither cast nor ``--speaker`` is supplied.
 """
 
@@ -19,6 +19,89 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
+from functools import lru_cache
+from typing import NoReturn
+
+
+# BEGIN SHARED: vi_cli
+@lru_cache(maxsize=1)
+def _vi_message_catalog() -> dict[str, str]:
+    """Load the consumer skill’s Vietnamese interface messages."""
+    location = Path(__file__).resolve().parents[1] / "assets" / "cli-vi.json"
+    if not location.is_file():
+        return {}
+    value = json.loads(location.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in value.items()}
+
+
+def vi_message(value: object) -> str:
+    """Translate a diagnostic at the display boundary and retain its arguments."""
+    if isinstance(value, OSError) and value.filename is not None:
+        labels = {2: "Không tìm thấy", 13: "Không có quyền truy cập", 17: "Đã tồn tại",
+                  20: "Cần đường dẫn thư mục", 21: "Cần đường dẫn tệp", 28: "Hết dung lượng"}
+        detail = labels.get(value.errno or 0, f"Lỗi hệ thống {value.errno}")
+        return f"{detail}: {value.filename}"
+    if isinstance(value, json.JSONDecodeError):
+        return f"JSON không hợp lệ tại dòng {value.lineno}, cột {value.colno}."
+    message = str(value)
+    catalog = _vi_message_catalog()
+    if message in catalog:
+        return catalog[message]
+    for template, translation in catalog.items():
+        if "{}" in template:
+            pattern = "(.*?)".join(re.escape(part) for part in template.split("{}"))
+            match = re.fullmatch(pattern, message, re.DOTALL)
+            if match:
+                return translation.format(*(catalog.get(group, group) for group in match.groups()))
+    return message
+
+
+def _vi_argparse(text: str) -> str:
+    # argparse's headings and diagnostics differ slightly across Python releases.
+    phrases = {
+        "usage: ": "Cách dùng: ", "positional arguments:": "Tham số vị trí:",
+        "optional arguments:": "Tùy chọn:", "options:": "Tùy chọn:",
+        "show this help message and exit": "hiển thị hướng dẫn rồi thoát",
+        "the following arguments are required: ": "thiếu tham số bắt buộc: ",
+        "unrecognized arguments: ": "tham số không hợp lệ: ",
+        "invalid choice: ": "giá trị không hợp lệ: ", "(choose from ": "(chọn trong ",
+        "invalid int value: ": "cần số nguyên, đã nhận: ",
+        "invalid float value: ": "cần một số, đã nhận: ",
+        "expected one argument": "cần một giá trị",
+        "expected at least one argument": "cần ít nhất một giá trị",
+        "not allowed with argument ": "không dùng chung với ",
+        "one of the arguments ": "cần một trong các tham số ",
+        " is required": " (bắt buộc)", "argument ": "tham số ",
+    }
+    for original, translated in phrases.items():
+        text = text.replace(original, translated)
+    return text
+
+
+def vi_console_text(message: str, encoding: str | None) -> str:
+    """Keep redirected CLI output portable on legacy non-Unicode terminals."""
+    if (encoding or "utf8").lower().replace("-", "").replace("_", "") in {"utf8", "cp65001"}:
+        return message
+    import unicodedata
+    folded = unicodedata.normalize("NFD", message.replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(c for c in folded if not unicodedata.combining(c))
+    return plain.encode("ascii", "backslashreplace").decode("ascii")
+
+
+class VietnameseArgumentParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_help()), sys.stdout.encoding)
+
+    def format_usage(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_usage()), sys.stderr.encoding)
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        notice = f"{self.prog}: lỗi: {_vi_argparse(vi_message(message))}\n"
+        self.exit(2, vi_console_text(notice, sys.stderr.encoding))
+# END SHARED: vi_cli
+
+
 MINIMUM_PYTHON = (3, 9)
 if sys.version_info < MINIMUM_PYTHON:
     raise SystemExit(
@@ -28,7 +111,7 @@ if sys.version_info < MINIMUM_PYTHON:
     )
 
 VOICED_TAGS = {"VO", "OS"}
-SUPPORTED_TAGS = ("VO", "OS", "SFX", "画面文字", "连续性", "转场")
+SUPPORTED_TAGS = ("VO", "OS", "SFX", "Chữ trên hình", "Tính liên tục", "Chuyển cảnh")
 VOICE_TAG_PREFIX = re.compile(r"^\[(?:VO|OS)\]\s*")
 MAX_SPEAKER_LENGTH = 40
 _EPISODE = r"EP(?:[0-9]{3}|[1-9][0-9]{3,})"
@@ -41,17 +124,17 @@ EPISODE_HEADING_RE = re.compile(
 )
 SCENE_HEADING_RE = re.compile(
     rf"^##{_WS}+(?P<scene>(?:[A-Za-z0-9]+-)*?(?P<episode>{_EPISODE})-{_SCENE})"
-    rf"(?:{_WS}+|{_WS}*·{_WS}*)(?P<space>内外|内|外){_WS}*·{_WS}*"
+    rf"(?:{_WS}+|{_WS}*·{_WS}*)(?P<space>Nội/Ngoại|Nội|Ngoại|内外|内|外){_WS}*·{_WS}*"
     rf"(?P<location>[^\s·](?:.*?[^\s·])?){_WS}*·{_WS}*(?P<time>[^\s·](?:.*[^\s·])?)$"
 )
 CAST_LINE_RE = re.compile(
-    rf"^{_WS}*(?:[-*+]{_WS}+)?(?:人物{_WS}*[：:]|"
-    rf"(?P<m>\*\*\*|___|\*\*|__|\*|_)人物(?:{_WS}*(?P=m){_WS}*[：:]|{_WS}*[：:]{_WS}*(?P=m))"
+    rf"^{_WS}*(?:[-*+]{_WS}+)?(?:(?:Nhân vật|人物){_WS}*[：:]|"
+    rf"(?P<m>\*\*\*|___|\*\*|__|\*|_)(?:Nhân vật|人物)(?:{_WS}*(?P=m){_WS}*[：:]|{_WS}*[：:]{_WS}*(?P=m))"
     rf"){_WS}*(?P<body>.*)$"
 )
 CAST_PLACEHOLDERS = frozenset(
     {
-        "无", "暂无", "待定", "待补", "待确认", "待填", "填写", "未定", "略", "空", "未知",
+        "Không", "暂无", "待定", "Cần bổ sung", "Chờ xác nhận", "待填", "填写", "未定", "略", "空", "未知",
         "tbd", "todo", "tba", "none", "null", "n/a", "na", "nil",
     }
 )
@@ -67,7 +150,7 @@ URL_SCHEME_NON_SPEAKER_RE = re.compile(r"^(?:https?|ftp|mailto|file|ws|wss)$", r
 BARE_INTEGER_RE = re.compile(r"^(?:[0０]+|[1-9１-９]\d*)$")
 DISQUALIFYING_SPEAKER_PUNCT_RE = re.compile(r"[，。！？；、,;!?”“’‘\"—…《》<>\[\]【】]")
 _SPEAKER_TOKEN = r"[^\s：:（）()\[\]#，。！？；,!?;—]+"
-_SPEAKER_LABEL = rf"(?=.{{1,{MAX_SPEAKER_LENGTH}}}(?:{_WS}*[（(]|：|:)){_SPEAKER_TOKEN}(?: {_SPEAKER_TOKEN}){{0,3}}"
+_SPEAKER_LABEL = rf"(?=.{{1,{MAX_SPEAKER_LENGTH}}}(?:{_WS}*[（(]|：|:)){_SPEAKER_TOKEN}(?: {_SPEAKER_TOKEN})*"
 _OPTIONAL_CUE = rf"(?:{_WS}*(?:（(?P<cue_fw>[^（）\r\n]+)）|\((?P<cue_hw>[^()\r\n]+)\)))?"
 _OPTIONAL_CUE_UNNAMED = rf"(?:{_WS}*(?:（[^（）\r\n]+）|\([^()\r\n]+\)))?"
 
@@ -83,10 +166,10 @@ DIALOGUE = re.compile(
     rf"^{_NOT_PREFIX}(?P<who>{_SPEAKER_LABEL})"
     rf"(?:{_WS}*(?:（[^（）\r\n]*）|\([^()\r\n]*\)))?(?P<colon>[：:]){_WS}*(?P<line>\S[\s\S]*)$"
 )
-TAG_RE = re.compile(r"^\[(?P<tag>VO|OS|SFX|画面文字|连续性|转场)\]\s*(?P<body>\S[\s\S]*)$")
+TAG_RE = re.compile(r"^\[(?P<tag>VO|OS|SFX|Chữ trên hình|Tính liên tục|Chuyển cảnh|画面文字|连续性|转场)\]\s*(?P<body>\S[\s\S]*)$")
 ANY_TAG_RE = re.compile(r"^\[(?P<tag>[^\]\r\n]+)\]")
 FULLWIDTH_TAG_RE = re.compile(r"^【(?P<tag>[^】\r\n]+)】(?!\s*(?:（[^（）\r\n]*）|\([^()\r\n]*\))?\s*[：:])")
-MALFORMED_TAG_RE = re.compile(r"^\[(?:VO|OS|SFX|画面文字|连续性|转场)(?:\s|：|:)")
+MALFORMED_TAG_RE = re.compile(r"^\[(?:VO|OS|SFX|Chữ trên hình|Tính liên tục|Chuyển cảnh|画面文字|连续性|转场)(?:\s|：|:)")
 
 
 # ---------------------------------------------------------------------------
@@ -144,7 +227,7 @@ def _scan_comment_end(lines: list[str], start_index: int) -> int | None:
 def _is_placeholder_cast_token(token: str) -> bool:
     return (
         not token
-        or token.lower() in CAST_PLACEHOLDERS
+        or token.lower() in {p.casefold() for p in CAST_PLACEHOLDERS}
         or token.startswith(("【", "[", "<", "〈", "《", "{"))
         or token.endswith(("】", "]", ">", "〉", "》", "}"))
         or (token.startswith("__") and token.endswith("__"))
@@ -153,7 +236,7 @@ def _is_placeholder_cast_token(token: str) -> bool:
 
 
 def _parse_cast_speakers(raw_body: str) -> set[str]:
-    """Extract valid speaker names from a ``人物：`` declaration body."""
+    """Extract valid speaker names from a ``Nhân vật：`` declaration body."""
     cleaned = _HTML_COMMENT_RE.sub("", raw_body).strip()
     previous: str | None = None
     while previous != cleaned:
@@ -247,12 +330,12 @@ def _scan_structure(
         if stripped.startswith("<!--"):
             end_index = _scan_comment_end(lines, index)
             if end_index is None:
-                issues.append(_issue(index + 1, len(lines), "malformed_comment", "Markdown 注释缺少闭合的 -->。"))
+                issues.append(_issue(index + 1, len(lines), "malformed_comment", "Markdown Ghi chú thiếu dấu đóng -->."))
                 break
             raw_text = "\n".join(lines[index : end_index + 1])
             if _HTML_COMMENT_RE.sub("", raw_text).strip():
                 at_scene_head = False
-                issues.append(_issue(index + 1, end_index + 1, "mixed_comment_content", "注释与正文混写在同一段落，不能机械分块。"))
+                issues.append(_issue(index + 1, end_index + 1, "mixed_comment_content", "Ghi chú và nội dung trộn lẫn trong cùng một đoạn văn, Không thể chia thành các phần một cách máy móc."))
             else:
                 add_item("comment", index, end_index, {"episode_id": episode_id, "scene_id": scene_id, "production": False})
             index = end_index + 1
@@ -265,7 +348,7 @@ def _scan_structure(
             while end_index < len(lines) and not _fence_close(lines[end_index], fence_char, fence_len):
                 end_index += 1
             if end_index >= len(lines):
-                issues.append(_issue(index + 1, len(lines), "unsupported_markdown", "代码块缺少闭合围栏。"))
+                issues.append(_issue(index + 1, len(lines), "unsupported_markdown", "Khối mã thiếu dấu đóng."))
                 break
             add_item("code_fence", index, end_index, {"episode_id": episode_id, "scene_id": scene_id, "production": False})
             index = end_index + 1
@@ -284,23 +367,23 @@ def _scan_structure(
             if "<!--" in after_closed:
                 close_index = _scan_comment_end(lines, index)
                 if close_index is None:
-                    issues.append(_issue(index + 1, len(lines), "malformed_comment", "Markdown 注释缺少闭合的 -->。"))
+                    issues.append(_issue(index + 1, len(lines), "malformed_comment", "Markdown Ghi chú thiếu dấu đóng -->."))
                     break
                 scene_id = None
                 seen_scene_heading = True
                 at_scene_head = False
-                label = "场景标题" if is_scene else "集标题"
-                issues.append(_issue(index + 1, close_index + 1, "mixed_comment_content", f"{label}中混有多行注释，不能机械分块。"))
+                label = "Không gian cảnhTiêu đề" if is_scene else "tậpTiêu đề"
+                issues.append(_issue(index + 1, close_index + 1, "mixed_comment_content", f"{label} Các ghi chú đa dòng trong phần “Trung Quốc + Hán“, Không thể chia thành các phần một cách máy móc."))
                 index = close_index + 1
                 continue
             if is_scene:
                 match = SCENE_HEADING_RE.fullmatch(clean_stripped)
                 if not match:
                     scene_id, at_scene_head = None, False
-                    issues.append(_issue(index + 1, index + 1, "invalid_scene_heading", "场景标题必须为 ## <EP001-SC001> <内|外|内外> · <地点> · <时间/天气>。"))
+                    issues.append(_issue(index + 1, index + 1, "invalid_scene_heading", "Tiêu đề cảnh phải là ## <EP001-SC001> <Nội|Ngoại|Nội/Ngoại> · <Bối cảnh> · <Thời gian/Thời tiết>."))
                 elif episode_id and episode_id != match.group("episode"):
                     scene_id, at_scene_head = None, False
-                    issues.append(_issue(index + 1, index + 1, "episode_scene_mismatch", "场景 ID 与当前集标题的集 ID 不一致。"))
+                    issues.append(_issue(index + 1, index + 1, "episode_scene_mismatch", "Không gian cảnh ID Liên quan đến tiêu đề tập hiện tại ID Không nhất quán."))
                 else:
                     episode_id, scene_id, at_scene_head = match.group("episode"), match.group("scene"), True
                     add_item(
@@ -321,7 +404,7 @@ def _scan_structure(
                     episode_id, scene_id, seen_scene_heading, at_scene_head = match.group("episode"), None, False, False
                 else:
                     scene_id, seen_scene_heading, at_scene_head = None, True, False
-                    issues.append(_issue(index + 1, index + 1, "invalid_episode_heading", "集标题必须以 # EP001 开头（EP 加三位数字，超过 EP999 后不补零）。"))
+                    issues.append(_issue(index + 1, index + 1, "invalid_episode_heading", "Tiêu đề tập phải bắt đầu bằng # EP001 Phần mở đầu（EP Thêm ba chữ số, Quá EP999 Không thêm số 0 ở cuối）."))
             index += 1
             continue
 
@@ -338,7 +421,7 @@ def _scan_structure(
 
         end_index, unclosed_comment = _scan_paragraph_end(lines, index, seen_scene_heading)
         if unclosed_comment:
-            issues.append(_issue(index + 1, len(lines), "malformed_comment", "Markdown 注释缺少闭合的 -->。"))
+            issues.append(_issue(index + 1, len(lines), "malformed_comment", "Markdown Ghi chú thiếu dấu đóng -->."))
             break
         at_scene_head = False
         add_item("paragraph", index, end_index, {"episode_id": episode_id, "scene_id": scene_id})
@@ -366,7 +449,7 @@ def _classify_items(
             continue
         paragraph = _HTML_COMMENT_RE.sub("", raw_text).strip()
         if meta["scene_id"] is None:
-            issues.append(_issue(line_start, line_end, "content_outside_scene", "动作、对白和生产标签只能位于合法场景标题之后。"))
+            issues.append(_issue(line_start, line_end, "content_outside_scene", "Hành động、Nội dung thoại và nhãn sản xuất chỉ có thể nằm sau tiêu đề cảnh hợp lệ."))
             continue
 
         p_lines = [line.strip() for line in paragraph.splitlines() if line.strip()]
@@ -377,10 +460,10 @@ def _classify_items(
                 ASCII_DIALOGUE_RE.match(line) or TAG_RE.fullmatch(line) or ANY_TAG_RE.match(line) or MALFORMED_TAG_RE.match(line)
                 for line in p_lines[1:]
             ):
-                issues.append(_issue(line_start, line_end, "missing_block_separator", "动作、对白与生产标签之间需要空行，不能把不同语法块合成动作段落。"))
+                issues.append(_issue(line_start, line_end, "missing_block_separator", "Hành động、Cần có một dòng trống giữa nội dung thoại và nhãn sản xuất, Không thể kết hợp các khối ngữ pháp khác nhau thành một đoạn thoại."))
                 continue
             if later_fw:
-                issues.append(_issue(line_start, line_end, "ambiguous_dialogue_or_action", "冒号前缀不在本次说话者清单中；由 write owner 判断是动作、画面文字还是对白。"))
+                issues.append(_issue(line_start, line_end, "ambiguous_dialogue_or_action", "Tiền tố dấu hai chấm không có trong danh sách người nói; do write owner Xác định là hành động、Văn bản trên hình ảnh hay lời thoại."))
                 continue
 
         tag_match = TAG_RE.fullmatch(paragraph)
@@ -390,7 +473,7 @@ def _classify_items(
             if tag in VOICED_TAGS:
                 voice_match = VOICE_TAG_BODY_RE.fullmatch(body)
                 if not voice_match:
-                    issues.append(_issue(line_start, line_end, "invalid_voice_tag_syntax", f"[{tag}] 写成「[{tag}] 角色（可选提示）：台词」：要有说话者与冒号，提示可用全角或半角括号。"))
+                    issues.append(_issue(line_start, line_end, "invalid_voice_tag_syntax", f"[{tag}] Viết thành “[{tag}] Vai diễn（Gợi ý (tùy chọn)）: Lời thoại”: Phải có người nói và dấu hai chấm, Dấu ngoặc đơn có thể sử dụng cả dấu đậm và dấu nhẹ."))
                     continue
                 fields["speaker"] = voice_match.group("speaker")
                 cue = _extract_cue(voice_match)
@@ -401,10 +484,10 @@ def _classify_items(
 
         any_tag = ANY_TAG_RE.match(paragraph)
         if any_tag:
-            issues.append(_issue(line_start, line_end, "unsupported_production_tag", f"不支持生产标签 [{any_tag.group('tag')}]；仅支持 {', '.join(SUPPORTED_TAGS)}。"))
+            issues.append(_issue(line_start, line_end, "unsupported_production_tag", f"Không hỗ trợ nhãn sản xuất [{any_tag.group('tag')}]; Chỉ hỗ trợ {', '.join(SUPPORTED_TAGS)}."))
             continue
         if MALFORMED_TAG_RE.match(paragraph):
-            issues.append(_issue(line_start, line_end, "malformed_production_tag", "生产标签缺少闭合的 ]。"))
+            issues.append(_issue(line_start, line_end, "malformed_production_tag", "Nhãn sản xuất thiếu dấu đóng ]."))
             continue
 
         known_dialogue = KNOWN_SPEAKER_DIALOGUE_RE.fullmatch(paragraph)
@@ -412,18 +495,18 @@ def _classify_items(
             add_block("dialogue", raw_text, meta, speaker=known_dialogue.group("speaker"), performance_cue=_extract_cue(known_dialogue), production=False)
             continue
         if DIALOGUE_RE.fullmatch(paragraph):
-            issues.append(_issue(line_start, line_end, "ambiguous_dialogue_or_action", "冒号前缀不在本次说话者清单中；由 write owner 判断是动作、画面文字还是对白。"))
+            issues.append(_issue(line_start, line_end, "ambiguous_dialogue_or_action", "Tiền tố dấu hai chấm không có trong danh sách người nói; do write owner Xác định là hành động、Văn bản trên hình ảnh hay lời thoại."))
             continue
         if ASCII_DIALOGUE_RE.match(paragraph):
-            issues.append(_issue(line_start, line_end, "invalid_dialogue_syntax", "未知说话者后不能使用半角冒号 :；请改用全角冒号 ： 或声明说话者。"))
+            issues.append(_issue(line_start, line_end, "invalid_dialogue_syntax", "Không được sử dụng dấu cách nửa (:) sau người nói không xác định :; Vui lòng sử dụng dấu cách đầy (:) :  Hoặc khai báo người nói."))
             continue
         if _looks_like_markdown(paragraph):
-            issues.append(_issue(line_start, line_end, "unsupported_markdown", "该 Markdown 结构不属于受支持的剧本块。"))
+            issues.append(_issue(line_start, line_end, "unsupported_markdown", "mục này Markdown Cấu trúc không thuộc về khối kịch bản được hỗ trợ."))
             continue
 
         fullwidth_tag = FULLWIDTH_TAG_RE.match(paragraph)
         if fullwidth_tag:
-            issues.append(_issue(line_start, line_end, "unsupported_production_tag", f"【{fullwidth_tag.group('tag')}】 是生产方言写法，不是本套件的生产标签；受支持的标签是半角 [ ] 加 {', '.join(SUPPORTED_TAGS)}。"))
+            issues.append(_issue(line_start, line_end, "unsupported_production_tag", f"【{fullwidth_tag.group('tag')}】 Là cách viết địa phương của nhà sản xuất, Không phải là nhãn sản xuất của bộ này; Nhãn được hỗ trợ là dấu cách [ ] thêm {', '.join(SUPPORTED_TAGS)}."))
         add_block("action", raw_text, meta, production=False)
 
     return blocks, issues
@@ -434,7 +517,7 @@ def parse_screenplay(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Parse UTF-8 screenplay bytes into classified blocks and structural issues."""
     explicit = _clean_names(speaker_names)
-    cast_as_speaker = "人物" in explicit
+    cast_as_speaker = "Nhân vật" in explicit
     items, issues, cast_speakers = _scan_structure(_decode_lines(data), cast_as_speaker=cast_as_speaker)
     active = explicit if cast_as_speaker else (explicit | frozenset(cast_speakers))
     return _classify_items(items, issues, active)
@@ -442,7 +525,7 @@ def parse_screenplay(
 
 def _is_latin_speaker_phrase(name: str) -> bool:
     tokens = name.split()
-    if not (1 <= len(tokens) <= 4 and len(name) <= MAX_SPEAKER_LENGTH):
+    if not (tokens and len(name) <= MAX_SPEAKER_LENGTH):
         return False
     has_latin = False
     for ch in name:
@@ -456,7 +539,7 @@ def _is_latin_speaker_phrase(name: str) -> bool:
 
 
 def _is_plausible_auto_speaker(candidate: str, occurrences: int) -> bool:
-    """Structural-only speaker filter when neither ``人物：`` nor ``--speaker`` is set."""
+    """Structural-only speaker filter when neither ``Nhân vật：`` nor ``--speaker`` is set."""
     name = " ".join(candidate.split())
     if (
         not name
@@ -520,7 +603,7 @@ def parse_script_blocks(
     """Parse ``screenplay`` directly in memory and return blocks plus review info."""
     explicit, extra = _clean_names(speakers), _clean_names(extra_speakers)
     items, structural_issues, cast_speakers = _scan_structure(
-        _decode_lines(screenplay), cast_as_speaker="人物" in (explicit | extra)
+        _decode_lines(screenplay), cast_as_speaker="Nhân vật" in (explicit | extra)
     )
     base = frozenset(cast_speakers | explicit) if (speakers is not None or cast_speakers) else _discover_script_speakers(items)
     blocks, issues = _classify_items(items, structural_issues, base | extra)
@@ -537,8 +620,8 @@ def parse_script_blocks(
 # Speech counting and duration estimation
 # ---------------------------------------------------------------------------
 
-ON_SCREEN_TEXT_TAG = "画面文字"
-UNTIMED_TAGS = (ON_SCREEN_TEXT_TAG, "SFX", "转场")
+ON_SCREEN_TEXT_TAG = "Chữ trên hình"
+UNTIMED_TAGS = (ON_SCREEN_TEXT_TAG, "SFX", "Chuyển cảnh")
 TAG_PREFIX = re.compile(r"^\[[^\]]+\]\s*")
 MIN_RATE = 1e-3
 _CJK_PUNCT_RE = re.compile(r"[，。！？、；：「」『』《》【】￥…]")
@@ -848,13 +931,13 @@ def estimate(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Estimate screenplay duration from the project's declared rates.")
-    parser.add_argument("screenplay", nargs="?", type=Path, default=None, help="screenplay Markdown path (alternative to --script)")
-    parser.add_argument("--script", type=Path, default=None, help="screenplay Markdown path to parse and estimate directly in memory")
-    parser.add_argument("--speaker", action="append", default=None, help="explicit speaker whitelist override (repeatable)")
-    parser.add_argument("--extra-speaker", action="append", default=None, help="additional speaker label unioned onto declared or discovered speakers (repeatable)")
-    parser.add_argument("--project", type=Path, default=None, help="short-drama.json carrying format.pacing, target_seconds_per_episode and, when accepted, creator_authority.rhythm_profile.vo_share_max")
-    parser.add_argument("--target-seconds", type=float, default=None, help="this episode's own target length from the episode map; overrides format.target_seconds_per_episode")
+    parser = VietnameseArgumentParser(description="Ước tính thời lượng kịch bản từ các tốc độ khai báo trong dự án.")
+    parser.add_argument("screenplay", nargs="?", type=Path, default=None, help="Đường dẫn tới kịch bản Markdown, có thể dùng thay cho --script.")
+    parser.add_argument("--script", type=Path, default=None, help="Đường dẫn tới kịch bản Markdown cần đọc để ước tính trực tiếp.")
+    parser.add_argument("--speaker", action="append", default=None, help="Chỉ dùng tên người nói được chỉ định (có thể lặp lại).")
+    parser.add_argument("--extra-speaker", action="append", default=None, help="Thêm tên vào danh sách người nói đã khai báo hoặc tìm được (có thể lặp lại).")
+    parser.add_argument("--project", type=Path, default=None, help="Tệp short-drama.json chứa format.pacing, target_seconds_per_episode và giới hạn lời dẫn creator_authority.rhythm_profile.vo_share_max nếu đã duyệt.")
+    parser.add_argument("--target-seconds", type=float, default=None, help="Thời lượng riêng của tập trong bảng chia tập, được ưu tiên trước format.target_seconds_per_episode.")
     args = parser.parse_args(argv)
     if args.target_seconds is not None and _rate(args.target_seconds) is None:
         raise SystemExit("--target-seconds must be a finite number >= 0.001")
@@ -862,27 +945,27 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("pass either --script or positional screenplay, not both")
     source_path = args.script if args.script is not None else args.screenplay
     if source_path is None:
-        parser.error("pass --script <剧本.md> or a positional screenplay path")
+        parser.error("pass --script <Kịch bản.md> or a positional screenplay path")
     if not source_path.is_file():
-        raise SystemExit(f"screenplay not found: {source_path}")
+        raise SystemExit(vi_message(f"screenplay not found: {source_path}"))
 
     project: dict[str, Any] | None = None
     if args.project is not None:
         if not args.project.is_file():
-            raise SystemExit(f"project file not found: {args.project}")
+            raise SystemExit(vi_message(f"project file not found: {args.project}"))
         try:
             loaded_project = json.loads(args.project.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, ValueError) as error:
-            raise SystemExit(f"{args.project}: {error}") from error
+            raise SystemExit(f"{args.project}: {vi_message(error)}") from error
         if not isinstance(loaded_project, dict):
-            raise SystemExit(f"{args.project}: project file must be a JSON object")
+            raise SystemExit(vi_message(f"{args.project}: project file must be a JSON object"))
         project = loaded_project
 
     try:
         screenplay = source_path.read_bytes()
         blocks, review = parse_script_blocks(screenplay, speakers=args.speaker, extra_speakers=args.extra_speaker)
     except (OSError, UnicodeDecodeError) as error:
-        raise SystemExit(f"{source_path}: {error}") from error
+        raise SystemExit(f"{source_path}: {vi_message(error)}") from error
 
     report = estimate(screenplay, blocks, project, review, args.target_seconds)
     print(json.dumps(report, ensure_ascii=True, indent=2, sort_keys=True, allow_nan=False))

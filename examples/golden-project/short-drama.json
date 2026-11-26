@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0-draft",
   "project_id": "GOLDEN-FORWARD-KINDNESS",
-  "title": "善意不结账",
-  "language": "zh-CN",
+  "title": "Lòng tốt không ghi nợ",
+  "language": "vi-VN",
   "format": {
     "aspect_ratio": "9:16",
     "prompt_language": "en",
@@ -10,32 +10,32 @@
     "target_seconds_per_episode": null
   },
   "creator_authority": {
-    "decisions_artifact": "创作者决策/",
+    "decisions_artifact": "Quyết định sáng tác/",
     "constraints": [
-      "公开样例只保留文本与结构化产物",
-      "核心冲突保持现实尺度，不使用超自然解释",
-      "主场景复用优先，跨集道具状态必须可对账"
+      "Ví dụ mẫu chỉ giữ lại văn bản và sản phẩm có cấu trúc",
+      "Vấn đề cốt lõi phải phù hợp với thực tế, Không sử dụng giải thích siêu nhiên",
+      "Ưu tiên tái sử dụng cảnh chính, Trạng thái đồ vật giữa các tập phải có thể đối chiếu"
     ],
     "visual_direction": {
       "status": "accepted",
       "choices": {
         "look_development": null,
-        "direction": "克制的现实主义竖屏短剧，暖黄面馆内部与冷蓝雨夜形成对比"
+        "direction": "Phim ngắn thực tế, có khung hình dọc, Sự tương phản giữa nhà hàng ấm màu vàng và đêm mưa xanh lạnh"
       }
     },
     "production_profile": {
       "status": "accepted",
       "choices": {
         "form": "live_action",
-        "camera": "以稳定构图和少量动机明确的推进为主"
+        "camera": "Tập trung vào bố cục ổn định và tiến trình rõ ràng với số lượng động tác ít"
       }
     },
     "delivery_surface": {
       "status": "accepted",
       "aspect": "9:16",
       "overlay_regions": [
-        "顶部保留标题安全区",
-        "底部保留字幕安全区"
+        "Giữ lại khu vực tiêu đề ở trên cùng",
+        "Giữ lại khu vực phụ đề ở dưới cùng"
       ],
       "source_ref": null
     }

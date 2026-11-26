@@ -52,7 +52,7 @@ TOLERANCE_SECONDS = 1e-6
 # creators type these on Chinese input methods and the distinction carries no
 # meaning here.
 INTERVAL_RE = re.compile(
-    r"^\s*(?P<start>\d+(?:\.\d+)?)\s*[-–—~～]\s*(?P<end>\d+(?:\.\d+)?)\s*(?:s|秒)?\s*$"
+    r"^\s*(?P<start>\d+(?:\.\d+)?)\s*[-–—~～]\s*(?P<end>\d+(?:\.\d+)?)\s*(?:s|giây)?\s*$"
 )
 
 

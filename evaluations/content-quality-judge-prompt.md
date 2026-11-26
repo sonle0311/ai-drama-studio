@@ -1,21 +1,21 @@
-你是隔离的新会话盲评审。当前空工作区只接收本次调用的 prompt，不物化任何评测文件；不得读取、搜索或推断文件系统、仓库、语料库、manifest、版本身份、A/B 映射、其他案例或历史报告。先独立评分 A、B，再比较；不要因为更长、机关更多、验证更复杂而加分。严格使用下列量表。
+Bạn là người đánh giá độc lập cho cuộc thảo luận mới về nội dung bị cô lập. Khu vực làm việc hiện tại chỉ nhận các prompt liên quan đến lần gọi này, không xử lý bất kỳ tài liệu đánh giá nào; không được đọc, tìm kiếm hoặc suy luận từ hệ thống tệp, kho lưu trữ, cơ sở dữ liệu, manifest, thông tin phiên bản, bản đồ A/B, các trường hợp hoặc báo cáo trước. Hãy đánh giá A và B độc lập trước, sau đó so sánh; không được cộng điểm vì nội dung dài hơn, phức tạp hơn hoặc cần nhiều bước xác minh hơn. Vui lòng sử dụng bảng đánh giá sau một cách nghiêm ngặt.
 
 {{RUBRIC}}
 
-# 固定题面
+# Câu hỏi cố định
 
 {{CASE_SPEC}}
 
-# 作品 A
+# Sản phẩm A
 
 {{ARTIFACT_A}}
 
-# 作品 B
+# Sản phẩm B
 
 {{ARTIFACT_B}}
 
-# 输出要求
+# Yêu cầu đầu ra
 
-只输出一个 JSON 对象，不要代码围栏或解释。所有分数为整数。每个维度对 A/B 各给具体文本证据。`overfit_evidence` 的键必须与 `overfit_flags` 完全一致；没有标签时两者分别为 `[]` 和 `{}`。`preference` 必须与总分一致，同分写 `TIE`。下面模板的身份字段和 SHA 必须原样保留，只替换分数、证据、诊断和 `preference`：
+Chỉ cần xuất một đối tượng JSON, không cần dấu ngoặc hoặc giải thích. Tất cả các điểm phải là số nguyên. Cung cấp bằng chứng cụ thể cho A/B trên mỗi khía cạnh. Các khóa `overfit_evidence` phải hoàn toàn giống với `overfit_flags`; khi không có nhãn, chúng sẽ là `[]` và `{}` tương ứng. `preference` phải khớp với tổng điểm, nếu bằng nhau thì ghi `TIE`. Vui lòng giữ nguyên các trường "identity" và SHA trong mẫu sau, chỉ thay thế điểm, bằng chứng, chẩn đoán và `preference`:
 
 {{REPORT_TEMPLATE}}

@@ -17,11 +17,11 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 EPISODE = ROOT / "examples/creator-first/EP001"
 EXPECTED = {
-    "剧本.md",
-    "视觉设定.md",
-    "分镜.md",
-    "图片提示词.md",
-    "视频提示词.md",
+    "Kịch bản.md",
+    "Thiết kế hình ảnh.md",
+    "Phân cảnh.md",
+    "Prompt ảnh.md",
+    "Prompt video.md",
 }
 CREATOR_SKILLS = (
     "short-drama",
@@ -32,76 +32,73 @@ CREATOR_SKILLS = (
     "short-drama-video-prompts",
 )
 ACTIVE_CREATOR_SKILLS = (*CREATOR_SKILLS, "short-drama-review")
-CREATOR_DOCUMENTS = ROOT / "skills/short-drama/references/creator-documents.md"
-EXPLICIT_TEXT_TO_VIDEO = "无（文生视频）。"
+CREATOR_DOCUMENTS = ROOT / "skills/short-drama/references/tai-lieu-sang-tac.md"
+EXPLICIT_TEXT_TO_VIDEO = "Không (Văn bản thành video)."
 # The shipped example's one continuity lock, and the shots it is scoped to.
 LOCK_SCOPE = (
-    "（镜头：SHOT-EP001-002、SHOT-EP001-003、SHOT-EP001-007、SHOT-EP001-010、"
-    "SHOT-EP001-012、SHOT-EP001-015、SHOT-EP001-017、SHOT-EP001-018、"
-    "SHOT-EP001-019、SHOT-EP001-020、SHOT-EP001-021；"
+    " (Cú máy: SHOT-EP001-002, SHOT-EP001-003, SHOT-EP001-007, SHOT-EP001-010, "
+    "SHOT-EP001-012, SHOT-EP001-015, SHOT-EP001-017, SHOT-EP001-018, "
+    "SHOT-EP001-019, SHOT-EP001-020, SHOT-EP001-021; "
 )
 LOCK_DECLARATION = (
-    "- 连戏锁：LOCK-JIANGCHEN-DRESS《江晨松枝绿常服》"
+    "- Khóa liên tục: LOCK-JIANGCHEN-DRESS«Quân phục xanh lá thông của Giang Thần»"
     + LOCK_SCOPE
-    + "图片提示词项：IMG-JIANGCHEN-SHEET）· 锁定词：pine-green lapel service jacket"
+    + "Mục prompt ảnh: IMG-JIANGCHEN-SHEET)· Cụm từ cố định: pine-green lapel service jacket"
 )
 EXPECTED_KNOWHOW = {
     "short-drama": {
-        "audience-reveal.md",
-        "creator-documents.md",
-        "knowhow-index.md",
-        "pickup-and-alternate.md",
-        "production-form-profiles.md",
-        "reference-roles.md",
+        "tiet-lo-thong-tin.md",
+        "tai-lieu-sang-tac.md",
+        "tra-cuu-kinh-nghiem.md",
+        "quay-bo-sung-va-phuong-an-thay.md",
+        "hinh-thuc-the-hien.md",
+        "vai-tro-anh-tham-chieu.md",
     },
     "short-drama-write": {
-        "dialogue-craft.md",
-        "production-format-dialect.md",
-        "screenplay-format.md",
-        "script-craft.md",
-        "stage-contract.md",
+        "viet-loi-thoai.md",
+        "quy-uoc-doan-quay.md",
+        "dinh-dang-kich-ban.md",
+        "viet-canh.md",
+        "trach-nhiem-va-quy-tac.md",
     },
     "short-drama-assets": {
-        "asset-design-guide.md",
-        "continuity-and-locks.md",
-        "stage-contract.md",
-        "voice-direction.md",
+        "huong-dan-thiet-ke-hinh-anh.md",
+        "quy-uoc-lien-tuc.md",
+        "trach-nhiem-va-quy-tac.md",
+        "chi-dao-giong-noi.md",
     },
     "short-drama-image-prompts": {
-        "format-spec.md",
-        "sheet-prompt-guide.md",
-        "stage-contract.md",
-        "variants-and-edits.md",
+        "quy-cach-tai-lieu.md",
+        "viet-prompt-anh-thiet-ke.md",
+        "trach-nhiem-va-quy-tac.md",
+        "bien-the-va-chinh-sua.md",
     },
     "short-drama-storyboard": {
-        "blocking-playbooks.md",
-        "fight-craft.md",
-        "format-spec.md",
-        "keyframe-craft.md",
-        "screenplay-to-keyframe-example.md",
-        "shot-craft.md",
-        "stage-contract.md",
+        "bo-tri-khong-gian.md",
+        "phan-canh-hanh-dong.md",
+        "quy-cach-tai-lieu.md",
+        "thiet-ke-khung-dau-cuoi.md",
+        "vi-du-tu-kich-ban-den-khung-hinh.md",
+        "thiet-ke-cu-may.md",
+        "trach-nhiem-va-quy-tac.md",
     },
     "short-drama-video-prompts": {
-        "camera-audio-continuity.md",
-        "format-spec.md",
-        "minimax-h3.md",
-        "model-and-delivery-profiles.md",
-        "performance-action-timing.md",
-        "seedance-2.0.md",
-        "seedance-2.5.md",
-        "stage-contract.md",
-        "video-prompt-guide.md",
-        "wan-3.0.md",
+        "may-quay-am-thanh-va-tinh-lien-tuc.md",
+        "quy-cach-tai-lieu.md",
+        "flow2api.md",
+        "chon-mo-hinh-va-cach-ban-giao.md",
+        "nhip-dien-xuat-va-hanh-dong.md",
+        "trach-nhiem-va-quy-tac.md",
+        "viet-prompt-video.md",
     },
     "short-drama-review": {
-        "anti-template-repair.md",
-        "generated-media.md",
-        "rubric-assets-prompts.md",
-        "rubric-source-analysis.md",
-        "rubric-story-script.md",
-        "rubric-visual-motion.md",
-        "stage-contract.md",
+        "sua-loi-rap-khuon.md",
+        "tham-dinh-anh-va-clip.md",
+        "tham-dinh-thiet-ke-va-prompt.md",
+        "tham-dinh-phan-tich-nguon.md",
+        "tham-dinh-truyen-va-kich-ban.md",
+        "tham-dinh-hinh-anh-va-chuyen-dong.md",
+        "trach-nhiem-va-quy-tac.md",
     },
 }
 DURATION_SPEC = importlib.util.spec_from_file_location(
@@ -135,7 +132,7 @@ def headings(document: str, level: int) -> list[str]:
 
 def frozen_prompt(document: str, shot_id: str) -> str:
     section = document.split(f"## {shot_id}", 1)[1].split("\n## ", 1)[0]
-    return section.split("### 首帧提示词", 1)[1]
+    return section.split("### Prompt khung đầu", 1)[1]
 
 
 def sections(document: str, prefix: str) -> dict[str, str]:
@@ -151,21 +148,21 @@ def sections(document: str, prefix: str) -> dict[str, str]:
 
 
 def bullet_fields(document: str) -> dict[str, str]:
-    return dict(re.findall(r"^- ([^：\n]+)：(.+)$", document, re.MULTILINE))
+    return dict(re.findall(r"^- ([^:：\n]+)[:：]\s*(.+)$", document, re.MULTILINE))
 
 
 def image_prompt_references(value: str) -> list[tuple[str, str, str]]:
     return re.findall(
-        r"\b(IMG-[A-Z0-9-]+)《([^》]+)》（控制：([^）]+)）",
+        r"\b(IMG-[A-Z0-9-]+)[«《\[]([^»》\]]+)[»》\]]\s*[(（]Chi phối[:：]\s*([^)）]+)[)）]",
         value,
     )
 
 
 def input_image_references(value: str) -> list[tuple[str, str, str, str, str, str, str]]:
     return re.findall(
-        r"(REF-[A-Z0-9-]+)（顺序：([1-9]\d*)）· "
+        r"(REF-[A-Z0-9-]+)（Thứ tự：([1-9]\d*)）· "
         r"([^；]+?\.(?:png|jpe?g|webp))《([^》]+)》"
-        r"（用途：([^；）]+)；控制：([^；）]+)；不得控制：([^）]+)）",
+        r"（Vai trò：([^；）]+)；Chi phối：([^；）]+)；Không được chi phối：([^）]+)）",
         value,
         re.IGNORECASE,
     )
@@ -213,57 +210,57 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                 self.assertEqual(len(headings(document, 1)), 1)
                 self.assertGreater(len(headings(document, 2)), 0)
 
-        screenplay = text("剧本.md")
+        screenplay = text("Kịch bản.md")
         scene_ids = re.findall(
-            r"^## (EP001-SC\d+) (?:内|外|内外) · \S.* · \S.*$",
+            r"^## (EP001-SC\d+) (?:Nội|Ngoại|Nội/Ngoại) · \S.* · \S.*$",
             screenplay,
             re.MULTILINE,
         )
         self.assertGreaterEqual(len(scene_ids), 2)
         self.assertEqual(len(scene_ids), len(set(scene_ids)))
 
-        visual = text("视觉设定.md")
+        visual = text("Thiết kế hình ảnh.md")
         visual_entries = [heading.split(" · ", 1) for heading in headings(visual, 2)]
         self.assertTrue(all(len(entry) == 2 and all(entry) for entry in visual_entries))
         self.assertEqual(
-            {entry[0] for entry in visual_entries}, {"人物", "地点", "道具"}
+            {entry[0] for entry in visual_entries}, {"Nhân vật", "Bối cảnh", "Đạo cụ"}
         )
         self.assertEqual(
-            len(re.findall(r"^- 外观特征：\S.+$", visual, re.MULTILINE)),
+            len(re.findall(r"^- Đặc điểm ngoại hình[:：]\s*\S.+$", visual, re.MULTILINE)),
             len(visual_entries),
         )
 
     def test_storyboard_and_motion_cover_the_same_unique_shots(self) -> None:
-        storyboard = text("分镜.md")
-        video = text("视频提示词.md")
+        storyboard = text("Phân cảnh.md")
+        video = text("Prompt video.md")
         shot_ids = heading_ids(storyboard, "SHOT-")
         motion_ids = heading_ids(video, "MOTION-")
-        motion_shots = re.findall(r"^- 分镜：(SHOT-[A-Z0-9-]+)$", video, re.MULTILINE)
+        motion_shots = re.findall(r"^- Phân cảnh[:：]\s*(SHOT-[A-Z0-9-]+)$", video, re.MULTILINE)
 
         self.assertGreater(len(shot_ids), 0)
         self.assertEqual(len(shot_ids), len(set(shot_ids)))
         self.assertEqual(len(motion_ids), len(set(motion_ids)))
         self.assertEqual(motion_shots, shot_ids)
-        self.assertEqual(headings(storyboard, 3), ["首帧提示词"] * len(shot_ids))
-        self.assertEqual(headings(video, 3), ["可复制提示词"] * len(shot_ids))
+        self.assertEqual(headings(storyboard, 3), ["Prompt khung đầu"] * len(shot_ids))
+        self.assertEqual(headings(video, 3), ["Prompt có thể sao chép"] * len(shot_ids))
 
         storyboard_durations = {
-            shot_id: int(re.search(r"^- 时长：(\d+)s$", body, re.MULTILINE).group(1))
+            shot_id: int(re.search(r"^- Thời lượng[:：]\s*(\d+)s$", body, re.MULTILINE).group(1))
             for shot_id, body in sections(storyboard, "SHOT-").items()
         }
         motion_durations = {
-            re.search(r"^- 分镜：(SHOT-[A-Z0-9-]+)$", body, re.MULTILINE).group(1): int(
-                re.search(r"^- 时长：(\d+)s$", body, re.MULTILINE).group(1)
+            re.search(r"^- Phân cảnh[:：]\s*(SHOT-[A-Z0-9-]+)$", body, re.MULTILINE).group(1): int(
+                re.search(r"^- Thời lượng[:：]\s*(\d+)s$", body, re.MULTILINE).group(1)
             )
             for body in sections(video, "MOTION-").values()
         }
         self.assertEqual(motion_durations, storyboard_durations)
 
-        screenplay_scenes = set(heading_ids(text("剧本.md"), "EP001-SC"))
+        screenplay_scenes = set(heading_ids(text("Kịch bản.md"), "EP001-SC"))
         storyboard_scenes = {
             match.group(1)
             for body in sections(storyboard, "SHOT-").values()
-            if (match := re.search(r"^- 来源：(EP001-SC\d+)$", body, re.MULTILINE))
+            if (match := re.search(r"^- Nguồn[:：]\s*(EP001-SC\d+)$", body, re.MULTILINE))
         }
         self.assertEqual(storyboard_scenes, screenplay_scenes)
 
@@ -271,14 +268,14 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         image_headings = dict(
             re.findall(
                 r"^## (IMG-[A-Z0-9-]+) · (.+)$",
-                text("图片提示词.md"),
+                text("Prompt ảnh.md"),
                 re.MULTILINE,
             )
         )
-        for shot_id, body in sections(text("分镜.md"), "SHOT-").items():
+        for shot_id, body in sections(text("Phân cảnh.md"), "SHOT-").items():
             with self.subTest(shot=shot_id):
                 fields = bullet_fields(body)
-                references = image_prompt_references(fields["图片提示词项"])
+                references = image_prompt_references(fields["Mục prompt ảnh"])
                 referenced = {item[0] for item in references}
                 self.assertTrue(referenced)
                 self.assertLessEqual(referenced, image_headings.keys())
@@ -286,18 +283,18 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                     self.assertEqual(label, image_headings[image_id])
 
     def test_storyboard_image_prompt_references_explain_labels_and_scope(self) -> None:
-        for shot_id, body in sections(text("分镜.md"), "SHOT-").items():
+        for shot_id, body in sections(text("Phân cảnh.md"), "SHOT-").items():
             with self.subTest(shot=shot_id):
                 fields = bullet_fields(body)
-                value = fields["图片提示词项"]
+                value = fields["Mục prompt ảnh"]
                 references = image_prompt_references(value)
                 self.assertEqual(
                     len(references),
                     len(re.findall(r"\bIMG-[A-Z0-9-]+\b", value)),
                 )
                 for _, label, scope in references:
-                    self.assertRegex(label, r"[\u4e00-\u9fff]")
-                    self.assertRegex(scope, r"[\u4e00-\u9fff]")
+                    self.assertRegex(label, r"[^\W\d_]")
+                    self.assertRegex(scope, r"[^\W\d_]")
 
     def test_storyboard_reference_contract_supports_independent_state_axes(
         self,
@@ -308,51 +305,51 @@ class CreatorFirstGoldenTests(unittest.TestCase):
             fields
             for example in markdown_examples
             if {
-                "图片提示词项",
-                "输入参考图",
-            }.issubset(fields := bullet_fields(example))
+                "Mục prompt ảnh",
+                "Ảnh tham chiếu đầu vào",
+            }.issubset(fields := creator_markdown_check._fields(example, owner="example", errors=[]))
         ]
 
         prompt_without_image = [
             state
             for state in reference_states
-            if image_prompt_references(state["图片提示词项"])
-            and re.fullmatch(r"无(?:（[^）]+）)?。?", state["输入参考图"])
+            if image_prompt_references(state["Mục prompt ảnh"])
+            and re.fullmatch(r"Không(?:（[^）]+）)?。?", state["Ảnh tham chiếu đầu vào"])
         ]
         self.assertEqual(len(prompt_without_image), 1)
 
         fallback_states = [
             state
             for state in reference_states
-            if state["图片提示词项"] == "无"
-            and re.fullmatch(r"无(?:（[^）]+）)?。?", state["输入参考图"])
-            and "出场设定" in state
+            if state["Mục prompt ảnh"] == "Không"
+            and re.fullmatch(r"Không(?:（[^）]+）)?。?", state["Ảnh tham chiếu đầu vào"])
+            and "Thiết kế xuất hiện" in state
         ]
         self.assertEqual(len(fallback_states), 1)
         fallback = fallback_states[0]
-        self.assertRegex(fallback["输入参考图"], r"^无(?:（[^）]+）)?$")
-        self.assertNotRegex(fallback["输入参考图"], r"\bIMG-[A-Z0-9-]+\b")
-        self.assertRegex(fallback["出场设定"], r"《视觉设定\.md》")
-        self.assertRegex(fallback["出场设定"], r"（控制：[^）]+）")
+        self.assertRegex(fallback["Ảnh tham chiếu đầu vào"], r"^Không(?:（[^）]+）)?$")
+        self.assertNotRegex(fallback["Ảnh tham chiếu đầu vào"], r"\bIMG-[A-Z0-9-]+\b")
+        self.assertRegex(fallback["Thiết kế xuất hiện"], r"《Thiết kế hình ảnh\.md》")
+        self.assertRegex(fallback["Thiết kế xuất hiện"], r"（Chi phối：[^）]+）")
 
         image_without_prompt = [
             state
             for state in reference_states
-            if state["图片提示词项"] == "无"
-            and input_image_references(state["输入参考图"])
+            if state["Mục prompt ảnh"] == "Không"
+            and input_image_references(state["Ảnh tham chiếu đầu vào"])
         ]
         self.assertEqual(len(image_without_prompt), 1)
 
         prompt_with_image = [
             state
             for state in reference_states
-            if image_prompt_references(state["图片提示词项"])
-            and input_image_references(state["输入参考图"])
+            if image_prompt_references(state["Mục prompt ảnh"])
+            and input_image_references(state["Ảnh tham chiếu đầu vào"])
         ]
         self.assertEqual(len(prompt_with_image), 1)
 
         for state in (*image_without_prompt, *prompt_with_image):
-            input_field = state["输入参考图"]
+            input_field = state["Ảnh tham chiếu đầu vào"]
             self.assertNotRegex(input_field, r"\bIMG-[A-Z0-9-]+\b")
             references = input_image_references(input_field)
             slots = [reference[0] for reference in references]
@@ -361,10 +358,10 @@ class CreatorFirstGoldenTests(unittest.TestCase):
             self.assertEqual(len(orders), len(set(orders)))
             for _, _, raw_path, label, purpose, scope, excluded_scope in references:
                 self.assertTrue(is_portable_project_relative_path(raw_path))
-                self.assertRegex(label, r"[\u4e00-\u9fff]")
+                self.assertRegex(label, r"[^\W\d_]")
                 self.assertIn(purpose, creator_markdown_check.REF_PURPOSES)
-                self.assertRegex(scope, r"[\u4e00-\u9fff]")
-                self.assertRegex(excluded_scope, r"[\u4e00-\u9fff]")
+                self.assertRegex(scope, r"[^\W\d_]")
+                self.assertRegex(excluded_scope, r"[^\W\d_]")
 
         for unsafe_path in (
             "",
@@ -380,10 +377,10 @@ class CreatorFirstGoldenTests(unittest.TestCase):
             with self.subTest(unsafe_path=unsafe_path):
                 self.assertFalse(is_portable_project_relative_path(unsafe_path))
 
-        for shot_id, body in sections(text("分镜.md"), "SHOT-").items():
+        for shot_id, body in sections(text("Phân cảnh.md"), "SHOT-").items():
             with self.subTest(shot=shot_id):
                 fields = bullet_fields(body)
-                self.assertEqual(fields["输入参考图"], EXPLICIT_TEXT_TO_VIDEO)
+                self.assertEqual(fields["Ảnh tham chiếu đầu vào"], EXPLICIT_TEXT_TO_VIDEO)
 
     def test_reference_discovery_contract_prevents_silent_text_fallback(self) -> None:
         for skill_name in ("short-drama-storyboard", "short-drama-video-prompts"):
@@ -405,20 +402,20 @@ class CreatorFirstGoldenTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            real_image = project / "剧集/EP001/制作成果/role.png"
+            real_image = project / "Tập phim/EP001/Kết quả sản xuất/role.png"
             real_image.parent.mkdir(parents=True, exist_ok=True)
             real_image.write_bytes(b"\x89PNG\r\n\x1a\n")
 
             prose_errors: list[str] = []
             creator_markdown_check._references(
-                "暂未指定参考图，先按文字生成", "SHOT-EP001-001", project, prose_errors
+                "暂未指定Ảnh tham chiếu，先按文字生成", "SHOT-EP001-001", project, prose_errors
             )
-            self.assertTrue(prose_errors, "prose fallback in 输入参考图 must be rejected")
+            self.assertTrue(prose_errors, "prose fallback in Ảnh tham chiếu đầu vào must be rejected")
 
             slash_errors: list[str] = []
             creator_markdown_check._references(
-                "REF-1（顺序：1）· 剧集/EP001/制作成果/role.png《江晨》"
-                "（用途：外貌 / 控制：五官 / 不得控制：构图）",
+                "REF-1（Thứ tự：1）· Tập phim/EP001/Kết quả sản xuất/role.png《Giang Thần》"
+                "（Vai trò：Ngoại hình / Chi phối：五官 / Không được chi phối：Bố cục）",
                 "SHOT-EP001-001",
                 project,
                 slash_errors,
@@ -427,8 +424,8 @@ class CreatorFirstGoldenTests(unittest.TestCase):
 
             missing_file_errors: list[str] = []
             creator_markdown_check._references(
-                "REF-1（顺序：1）· 剧集/EP001/制作成果/missing.png《江晨》"
-                "（用途：外貌；控制：五官；不得控制：构图）",
+                "REF-1（Thứ tự：1）· Tập phim/EP001/Kết quả sản xuất/missing.png《Giang Thần》"
+                "（Vai trò：Ngoại hình；Chi phối：五官；Không được chi phối：Bố cục）",
                 "SHOT-EP001-001",
                 project,
                 missing_file_errors,
@@ -437,8 +434,8 @@ class CreatorFirstGoldenTests(unittest.TestCase):
 
             valid_errors: list[str] = []
             kinds = creator_markdown_check._references(
-                "PLAN-1（顺序：1）· IMG-JIANGCHEN-SHEET《江晨角色设定图》"
-                "（用途：外貌；控制：五官与发型；不得控制：机位与构图）；待补参考图：江晨角色图。",
+                "PLAN-1（Thứ tự：1）· IMG-JIANGCHEN-SHEET《Giang ThầnVai diễnThiết kế图》"
+                "（Vai trò：Ngoại hình；Chi phối：五官与发型；Không được chi phối：Vị trí máy与Bố cục）；Ảnh tham chiếu cần bổ sung：Giang ThầnVai diễn图。",
                 "SHOT-EP001-001",
                 project,
                 valid_errors,
@@ -448,7 +445,9 @@ class CreatorFirstGoldenTests(unittest.TestCase):
 
             t2v_errors: list[str] = []
             t2v_kinds = creator_markdown_check._references(
-                EXPLICIT_TEXT_TO_VIDEO, "SHOT-EP001-001", project, t2v_errors
+                creator_markdown_check._fields(
+                    f"- Ảnh tham chiếu đầu vào: {EXPLICIT_TEXT_TO_VIDEO}", owner="example", errors=[]
+                )["Ảnh tham chiếu đầu vào"], "SHOT-EP001-001", project, t2v_errors
             )
             self.assertEqual(t2v_errors, [])
             self.assertEqual(t2v_kinds, frozenset())
@@ -456,11 +455,11 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     def test_source_quotes_do_not_force_offscreen_tags(
         self,
     ) -> None:
-        """`来源` quotes locate screenplay beats without forcing `；画外：`."""
+        """`Nguồn` quotes locate screenplay beats without forcing `；Ngoài hình：`."""
 
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
             self.assertEqual(
                 creator_markdown_check.validate_episode(episode, project),
@@ -468,15 +467,15 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                 "现有样例不该报错",
             )
 
-            path = episode / "分镜.md"
+            path = episode / "Phân cảnh.md"
             document = path.read_text(encoding="utf-8")
-            visual = (episode / "视觉设定.md").read_text(encoding="utf-8")
-            people = re.findall(r"^## 人物 · (.+?)\s*$", visual, re.M)
+            visual = (episode / "Thiết kế hình ảnh.md").read_text(encoding="utf-8")
+            people = re.findall(r"^## Nhân vật · (.+?)\s*$", visual, re.M)
             self.assertTrue(len(people) >= 2, people)
 
-            first = re.search(r"^- 来源：(.+)$", document, re.M)
+            first = re.search(r"^- Nguồn: (.+)$", document, re.M)
             self.assertIsNotNone(first)
-            basis = re.search(r"^- 出场设定：(.+)$", document, re.M)
+            basis = re.search(r"^- Thiết kế xuất hiện: (.+)$", document, re.M)
             self.assertIsNotNone(basis)
             outsider = next(p for p in people if p not in basis.group(1))
             path.write_text(
@@ -494,24 +493,24 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     def test_loop_shot_allows_same_image_for_start_and_end_frames_only(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            loop_img = project / "输入/参考图/loop.png"
+            loop_img = project / "Đầu vào/Ảnh tham chiếu/loop.png"
             loop_img.parent.mkdir(parents=True)
             loop_img.write_bytes(b"png")
 
             loop_ref = (
-                "REF-LOOP-START（顺序：1）· 输入/参考图/loop.png《循环锚点首帧》"
-                "（用途：起始帧；控制：起始构图、人物外貌；不得控制：中段动作）；"
-                "REF-LOOP-END（顺序：2）· 输入/参考图/loop.png《循环锚点尾帧》"
-                "（用途：结束帧；控制：收尾构图、人物外貌；不得控制：中段动作）"
+                "REF-LOOP-START（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/loop.png《循环锚点Khung đầu》"
+                "（Vai trò：Khung hình đầu；Chi phối：Khởi đầuBố cục、Nhân vậtNgoại hình；Không được chi phối：中段Hành động）；"
+                "REF-LOOP-END（Thứ tự：2）· Đầu vào/Ảnh tham chiếu/loop.png《循环锚点Khung cuối》"
+                "（Vai trò：Khung hình cuối；Chi phối：收尾Bố cục、Nhân vậtNgoại hình；Không được chi phối：中段Hành động）"
             )
-            video_path = episode / "视频提示词.md"
+            video_path = episode / "Prompt video.md"
             original_video = video_path.read_text(encoding="utf-8")
             m1 = sections(original_video, "MOTION-")["MOTION-EP001-001"]
             patched_m1 = m1.replace(
-                "- 生成方式：文生视频\n- 输入参考图：无（文生视频）。",
-                f"- 生成方式：图生视频\n- 输入参考图：{loop_ref}",
+                "- Cách tạo: Văn bản thành video\n- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).",
+                f"- Cách tạo: Ảnh thành video\n- Ảnh tham chiếu đầu vào: {loop_ref}",
             )
             video_path.write_text(original_video.replace(m1, patched_m1, 1), encoding="utf-8")
             self.assertEqual(
@@ -519,17 +518,17 @@ class CreatorFirstGoldenTests(unittest.TestCase):
             )
 
             loop_plan = (
-                "PLAN-LOOP-START（顺序：1）· SHOT-EP001-001《攥紧的茶杯首帧》"
-                "（用途：起始帧；控制：起始构图；不得控制：中段动作）；"
-                "PLAN-LOOP-END（顺序：2）· SHOT-EP001-001《攥紧的茶杯尾帧》"
-                "（用途：结束帧；控制：收尾构图；不得控制：中段动作）"
+                "PLAN-LOOP-START（Thứ tự：1）· SHOT-EP001-001《Ly trà bị siết chặtKhung đầu》"
+                "（Vai trò：Khung hình đầu；Chi phối：Khởi đầuBố cục；Không được chi phối：中段Hành động）；"
+                "PLAN-LOOP-END（Thứ tự：2）· SHOT-EP001-001《Ly trà bị siết chặtKhung cuối》"
+                "（Vai trò：Khung hình cuối；Chi phối：收尾Bố cục；Không được chi phối：中段Hành động）"
             )
             video_path.write_text(
                 original_video.replace(
                     m1,
                     m1.replace(
-                        "- 生成方式：文生视频\n- 输入参考图：无（文生视频）。",
-                        f"- 生成方式：图生视频\n- 输入参考图：{loop_plan}",
+                        "- Cách tạo: Văn bản thành video\n- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).",
+                        f"- Cách tạo: Ảnh thành video\n- Ảnh tham chiếu đầu vào: {loop_plan}",
                     ),
                     1,
                 ),
@@ -539,13 +538,13 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                 creator_markdown_check.validate_episode(episode, project), []
             )
 
-            bad_ref = loop_ref.replace("用途：结束帧", "用途：造型状态")
+            bad_ref = loop_ref.replace("Vai trò：Khung hình cuối", "Vai trò：Trạng thái tạo hình")
             video_path.write_text(
                 original_video.replace(
                     m1,
                     m1.replace(
-                        "- 生成方式：文生视频\n- 输入参考图：无（文生视频）。",
-                        f"- 生成方式：图生视频\n- 输入参考图：{bad_ref}",
+                        "- Cách tạo: Văn bản thành video\n- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).",
+                        f"- Cách tạo: Ảnh thành video\n- Ảnh tham chiếu đầu vào: {bad_ref}",
                     ),
                     1,
                 ),
@@ -553,7 +552,7 @@ class CreatorFirstGoldenTests(unittest.TestCase):
             )
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("REF 同一张图只能占一个槽位: 输入/参考图/loop.png" in err for err in errors),
+                any("REF chỉ được khai báo một lần cho mỗi ảnh: Đầu vào/Ảnh tham chiếu/loop.png" in err for err in errors),
                 errors,
             )
 
@@ -562,7 +561,7 @@ class CreatorFirstGoldenTests(unittest.TestCase):
 
         A separator, an HTML comment or a note between the heading and the
         quote is invisible as a defect: the prompt is sitting there in full, so
-        "缺少唯一且非空的可复制提示词" reads as the checker being wrong and the
+        "Cần đúng một mục Prompt có thể sao chép" reads as the checker being wrong and the
         author goes looking anywhere but at that line. Three separate runs lost
         time to exactly this, so the error has to quote the line.
         """
@@ -570,124 +569,124 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         for intruder in ("---", "<!-- 待确认 -->"):
             with self.subTest(intruder=intruder), tempfile.TemporaryDirectory() as directory:
                 project = Path(directory)
-                episode = project / "剧集/EP001"
+                episode = project / "Tập phim/EP001"
                 shutil.copytree(EPISODE, episode)
-                path = episode / "图片提示词.md"
+                path = episode / "Prompt ảnh.md"
                 document = path.read_text(encoding="utf-8")
-                marker = "### 可复制提示词\n"
+                marker = "### Prompt có thể sao chép\n"
                 self.assertIn(marker, document)
                 path.write_text(
-                    document.replace(marker, f"### 可复制提示词\n\n{intruder}\n", 1),
+                    document.replace(marker, f"### Prompt có thể sao chép\n\n{intruder}\n", 1),
                     encoding="utf-8",
                 )
                 errors = creator_markdown_check.validate_episode(episode, project)
                 reported = [
                     error
                     for error in errors
-                    if "缺少唯一且非空的可复制提示词" in error
+                    if "Cần đúng một mục Prompt có thể sao chép" in error
                 ]
                 self.assertEqual(len(reported), 1, errors)
                 self.assertIn(intruder, reported[0])
-                self.assertIn("不以 `>` 开头", reported[0])
+                self.assertIn("không bắt đầu bằng `>`", reported[0])
 
     def test_a_bold_field_name_is_the_same_field(self) -> None:
-        """`- **参考**：…` is ordinary Markdown, not a different field.
+        """`- **Tham chiếu**：…` is ordinary Markdown, not a different field.
 
-        Reading the emphasis as part of the key produced 缺少参考字段 while the
-        author was looking straight at a 参考 line, which is the least
+        Reading the emphasis as part of the key produced 缺少Tham chiếu字段 while the
+        author was looking straight at a Tham chiếu line, which is the least
         actionable form the message could take.
         """
 
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            path = episode / "图片提示词.md"
+            path = episode / "Prompt ảnh.md"
             document = path.read_text(encoding="utf-8")
-            self.assertIn("\n- 参考：", document)
+            self.assertIn("\n- Tham chiếu: ", document)
             path.write_text(
-                document.replace("\n- 参考：", "\n- **参考**："), encoding="utf-8"
+                document.replace("\n- Tham chiếu: ", "\n- **Tham chiếu**："), encoding="utf-8"
             )
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertEqual(
-                [error for error in errors if "缺少参考字段" in error], [], errors
+                [error for error in errors if "thiếu trường Tham chiếu" in error], [], errors
             )
 
     def test_a_bare_category_heading_groups_entries_instead_of_failing(self) -> None:
-        """`## 人物` is a section divider, not an entry someone wrote wrong.
+        """`## Nhân vật` is a section divider, not an entry someone wrote wrong.
 
         A malformed entry always tries to name something. Rejecting the bare
-        category word left 视觉设定.md with no way to group its entries at all.
+        category word left Thiết kế hình ảnh.md with no way to group its entries at all.
         """
 
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            path = episode / "视觉设定.md"
+            path = episode / "Thiết kế hình ảnh.md"
             document = path.read_text(encoding="utf-8")
-            first = document.index("\n## 人物 · ")
+            first = document.index("\n## Nhân vật · ")
             path.write_text(
-                document[:first] + "\n## 人物\n" + document[first:], encoding="utf-8"
+                document[:first] + "\n## Nhân vật\n" + document[first:], encoding="utf-8"
             )
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertEqual(
-                [error for error in errors if "条目标题必须写成" in error], [], errors
+                [error for error in errors if "Tiêu đề phải được viết như thế này" in error], [], errors
             )
             # A heading that does try to name something is still rejected.
             path.write_text(
-                document[:first] + "\n## 人物·江晨\n" + document[first:],
+                document[:first] + "\n## Nhân vật·Giang Thần\n" + document[first:],
                 encoding="utf-8",
             )
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                [error for error in errors if "条目标题必须写成" in error], errors
+                [error for error in errors if "Tiêu đề phải được viết như thế này" in error], errors
             )
 
     def test_validator_catches_a_motion_duration_that_drifts_from_its_shot(self) -> None:
-        """时长 is what reaches the generator; a stale copy must not pass silently.
+        """Thời lượng is what reaches the generator; a stale copy must not pass silently.
 
         Every other cross-document check compares text. Duration is a number the
         execution end acts on and VID-04/VID-13 arithmetic is built from, so a
-        视频提示词 that still carries a superseded shot length is a real defect
+        Prompt video that still carries a superseded shot length is a real defect
         even though the document parses and every string still matches.
         """
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
             self.assertEqual(
                 creator_markdown_check.validate_episode(episode, project),
                 [],
                 "fixture must start clean",
             )
-            video = episode / "视频提示词.md"
+            video = episode / "Prompt video.md"
             document = video.read_text(encoding="utf-8")
-            original = re.search(r"- 时长：(\S+)", document)
-            self.assertIsNotNone(original, "视频提示词 must declare a duration")
+            original = re.search(r"- Thời lượng: (\S+)", document)
+            self.assertIsNotNone(original, "Prompt video must declare a duration")
             video.write_text(
-                document.replace(original.group(0), "- 时长：99 秒", 1),
+                document.replace(original.group(0), "- Thời lượng: 99 giây", 1),
                 encoding="utf-8",
             )
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("与视频提示词" in error and "不一致" in error for error in errors),
+                any("thời lượng trong prompt video" in error and "phải bằng phân cảnh" in error for error in errors),
                 errors,
             )
 
     def test_validator_blocks_pending_or_implicit_text_fallback(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            for name in ("分镜.md", "视频提示词.md"):
+            for name in ("Phân cảnh.md", "Prompt video.md"):
                 path = episode / name
                 document = path.read_text(encoding="utf-8")
                 path.write_text(
                     document.replace(
-                        f"- 输入参考图：{EXPLICIT_TEXT_TO_VIDEO}",
-                        "- 输入参考图：无。",
+                        f"- Ảnh tham chiếu đầu vào: {EXPLICIT_TEXT_TO_VIDEO}",
+                        "- Ảnh tham chiếu đầu vào: Không。",
                         1,
                     ),
                     encoding="utf-8",
@@ -698,26 +697,26 @@ class CreatorFirstGoldenTests(unittest.TestCase):
 
         for label, (replacement, expected) in {
             "pending references": (
-                "无（待补参考图：江晨身份、办公室地理）。",
-                "仍有待补参考图",
+                "Không（Ảnh tham chiếu cần bổ sung：Giang ThầnNhận diện、办公室地理）。",
+                "Còn ảnh tham chiếu cần bổ sung",
             ),
             "implicit fallback": (
-                "无（暂时不挂图）。",
-                "不能擅自改成文生视频",
+                "Không（暂时不挂图）。",
+                "không được tự chuyển sang Văn bản thành video",
             ),
         }.items():
             with self.subTest(case=label), tempfile.TemporaryDirectory() as directory:
                 project = Path(directory)
-                episode = project / "剧集/EP001"
+                episode = project / "Tập phim/EP001"
                 shutil.copytree(EPISODE, episode)
-                for name in ("分镜.md", "视频提示词.md"):
+                for name in ("Phân cảnh.md", "Prompt video.md"):
                     path = episode / name
                     document = path.read_text(encoding="utf-8")
-                    self.assertIn(f"- 输入参考图：{EXPLICIT_TEXT_TO_VIDEO}", document)
+                    self.assertIn(f"- Ảnh tham chiếu đầu vào: {EXPLICIT_TEXT_TO_VIDEO}", document)
                     path.write_text(
                         document.replace(
-                            f"- 输入参考图：{EXPLICIT_TEXT_TO_VIDEO}",
-                            f"- 输入参考图：{replacement}",
+                            f"- Ảnh tham chiếu đầu vào: {EXPLICIT_TEXT_TO_VIDEO}",
+                            f"- Ảnh tham chiếu đầu vào: {replacement}",
                             1,
                         ),
                         encoding="utf-8",
@@ -734,72 +733,72 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            reference = project / "输入/参考图/江晨定妆.png"
+            reference = project / "Đầu vào/Ảnh tham chiếu/Giang Thần定妆.png"
             reference.parent.mkdir(parents=True)
             reference.write_bytes(b"structural fixture")
             declaration = (
-                "REF-JIANGCHEN-LOOK（顺序：1）· 输入/参考图/江晨定妆.png"
-                "《江晨定妆照》（用途：外貌；控制：脸型、体态；不得控制：场景地理、构图、动作）"
-                "；待补参考图：办公室地理、本镜起始构图。"
+                "REF-JIANGCHEN-LOOK（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/Giang Thần定妆.png"
+                "《Giang Thần定妆照》（Vai trò：Ngoại hình；Chi phối：脸型、体态；Không được chi phối：Không gian cảnh地理、Bố cục、Hành động）"
+                "；Ảnh tham chiếu cần bổ sung：办公室地理、本镜Khởi đầuBố cục。"
             )
-            for name in ("分镜.md", "视频提示词.md"):
+            for name in ("Phân cảnh.md", "Prompt video.md"):
                 path = episode / name
                 document = path.read_text(encoding="utf-8")
                 path.write_text(
                     document.replace(
-                        f"- 输入参考图：{EXPLICIT_TEXT_TO_VIDEO}",
-                        f"- 输入参考图：{declaration}",
+                        f"- Ảnh tham chiếu đầu vào: {EXPLICIT_TEXT_TO_VIDEO}",
+                        f"- Ảnh tham chiếu đầu vào: {declaration}",
                         1,
                     ),
                     encoding="utf-8",
                 )
-            video = episode / "视频提示词.md"
+            video = episode / "Prompt video.md"
             video.write_text(
                 video.read_text(encoding="utf-8").replace(
-                    "- 生成方式：文生视频", "- 生成方式：图生视频", 1
+                    "- Cách tạo: Văn bản thành video", "- Cách tạo: Ảnh thành video", 1
                 ),
                 encoding="utf-8",
             )
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("仍有待补参考图，不能生成最终视频提示词" in error for error in errors),
+                any("Còn ảnh tham chiếu cần bổ sung. Chưa thể chốt prompt." in error for error in errors),
                 errors,
             )
             self.assertFalse(
-                any("输入参考图必须使用完整 REF 语法" in error for error in errors),
+                any("Ảnh tham chiếu đầu vào phải khai báo đầy đủ REF theo đúng cú pháp" in error for error in errors),
                 errors,
             )
 
     def test_visual_basis_resolves_against_the_visual_setting_document(self) -> None:
-        entry = "人物「江晨」（控制：外貌、手部无针孔无淤青）"
+        entry = "Nhân vật“Giang Thần” (Chi phối: ngoại hình, tay không có dấu kim hoặc vết bầm)"
         for label, original, replacement, expected in (
             (
                 "unknown entry",
                 entry,
-                "人物「不存在的人」（控制：身份）",
-                "出场设定指向不存在的《视觉设定.md》条目: 人物「不存在的人」",
+                "Nhân vật「不存在的人」（Chi phối：Nhận diện）",
+                "Thiết kế xuất hiện tham chiếu tới mục không tồn tại trong Thiết kế hình ảnh.md: Nhân vật “不存在的人”",
             ),
             (
                 "wrong category",
                 entry,
-                "道具「江晨」（控制：身份）",
-                "出场设定指向不存在的《视觉设定.md》条目: 道具「江晨」",
+                "Đạo cụ「Giang Thần」（Chi phối：Nhận diện）",
+                "Thiết kế xuất hiện tham chiếu tới mục không tồn tại trong Thiết kế hình ảnh.md: Đạo cụ “Giang Thần”",
             ),
             (
                 "free prose",
-                f"《视觉设定.md》·{entry}",
-                "江晨",
-                "出场设定必须使用完整语法",
+                f"«Thiết kế hình ảnh.md»·{entry}",
+                "Giang Thần",
+                "Thiết kế xuất hiện cần đúng cú pháp",
             ),
         ):
             with self.subTest(case=label), tempfile.TemporaryDirectory() as directory:
                 project = Path(directory)
-                episode = project / "剧集/EP001"
+                episode = project / "Tập phim/EP001"
                 shutil.copytree(EPISODE, episode)
-                storyboard = episode / "分镜.md"
+                storyboard = episode / "Phân cảnh.md"
                 document = storyboard.read_text(encoding="utf-8")
                 self.assertIn(original, document)
                 storyboard.write_text(
@@ -812,31 +811,31 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                 )
 
     def test_every_shot_declares_a_visual_basis_and_a_frozen_keyframe(self) -> None:
-        storyboard = text("分镜.md")
+        storyboard = text("Phân cảnh.md")
         shots = sections(storyboard, "SHOT-")
         self.assertTrue(shots)
         for shot_id, body in shots.items():
             with self.subTest(shot=shot_id):
-                basis = bullet_fields(body)["出场设定"]
-                self.assertRegex(basis, r"^《视觉设定\.md》·")
+                basis = bullet_fields(body)["Thiết kế xuất hiện"]
+                self.assertRegex(basis, r"^[«《]Thiết kế hình ảnh\.md[»》]·")
                 self.assertRegex(
-                    basis, r"(?:人物|造型|地点|道具)「[^」]+」（控制：[^）]+）"
+                    basis, r'(?:Nhân vật|Tạo hình|Bối cảnh|Đạo cụ)\s*[“「"][^”」"]+[”」"]\s*[(（]Chi phối[:：]\s*[^)）]+[)）]'
                 )
-                self.assertIn("### 首帧提示词", body)
+                self.assertIn("### Prompt khung đầu", body)
 
         # Deleting the keyframe must not become the cheap way to satisfy the
         # coverage check.
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            path = episode / "分镜.md"
+            path = episode / "Phân cảnh.md"
             document = path.read_text(encoding="utf-8")
-            marker = "### 首帧提示词\n> 9:16 vertical extreme close-up of a heavy"
+            marker = "### Prompt khung đầu\n> 9:16 vertical extreme close-up of a heavy"
             self.assertIn(marker, document)
             path.write_text(
                 document.replace(
-                    marker, "### 首帧提示词\n\n### 备注\n> 9:16 vertical extreme close-up of a heavy", 1
+                    marker, "### Prompt khung đầu\n\n### Ghi chú thêm\n> 9:16 vertical extreme close-up of a heavy", 1
                 ),
                 encoding="utf-8",
             )
@@ -846,11 +845,11 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                 error
                 for error in errors
                 if error.startswith(
-                    "SHOT-EP001-001: 缺少唯一且非空的首帧提示词"
+                    "SHOT-EP001-001: Cần đúng một mục Prompt khung đầu"
                 )
             ]
             self.assertEqual(len(reported), 1, errors)
-            self.assertIn("首帧提示词", reported[0])
+            self.assertIn("Prompt khung đầu", reported[0])
 
     def test_a_closing_keyframe_is_optional_but_never_half_written(self) -> None:
         """Most shots end where they began, so absence is not a defect.
@@ -861,56 +860,56 @@ class CreatorFirstGoldenTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            path = episode / "分镜.md"
+            path = episode / "Phân cảnh.md"
             baseline = path.read_text(encoding="utf-8")
 
             # Absence is silent.
-            self.assertNotIn("### 尾帧提示词", baseline)
+            self.assertNotIn("### Prompt khung cuối", baseline)
             self.assertFalse(
                 [
                     error
                     for error in creator_markdown_check.validate_episode(episode, project)
-                    if "尾帧提示词" in error
+                    if "Prompt khung cuối" in error
                 ]
             )
 
             # An empty one is not.
-            marker = "### 首帧提示词"
+            marker = "### Prompt khung đầu"
             self.assertIn(marker, baseline)
             path.write_text(
                 baseline.replace(
-                    marker, "### 尾帧提示词\n\n" + marker, 1
+                    marker, "### Prompt khung cuối\n\n" + marker, 1
                 ),
                 encoding="utf-8",
             )
             reported = [
                 error
                 for error in creator_markdown_check.validate_episode(episode, project)
-                if "尾帧提示词不是唯一且非空" in error
+                if "Cần đúng một mục Prompt khung cuối" in error
             ]
             self.assertEqual(len(reported), 1, reported)
 
     def test_screen_name_makes_a_foreign_language_keyframe_checkable(self) -> None:
-        """The prompt body is English while 视觉设定.md is Chinese.
+        """The prompt body is English while Thiết kế hình ảnh.md is Chinese.
 
-        `画面代称` is the only declared bridge between them, so an English-prompt
+        `Hình ảnh代称` is the only declared bridge between them, so an English-prompt
         project must reach a stated conclusion for every character rather than
         letting an omission quietly switch the coverage check off.
         """
-        visual = text("视觉设定.md")
-        self.assertIn("- 提示词名称：Jiangchen", visual)
-        self.assertIn("- 提示词名称：Zhoubosen", visual)
+        visual = text("Thiết kế hình ảnh.md")
+        self.assertIn("- Tên dùng trong prompt: Jiangchen", visual)
+        self.assertIn("- Tên dùng trong prompt: Zhoubosen", visual)
 
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            document = episode / "视觉设定.md"
+            document = episode / "Thiết kế hình ảnh.md"
             document.write_text(
                 document.read_text(encoding="utf-8").replace(
-                    "- 提示词名称：Zhoubosen\n", "", 1
+                    "- Tên dùng trong prompt: Zhoubosen\n", "", 1
                 ),
                 encoding="utf-8",
             )
@@ -920,27 +919,25 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                 episode, project
             )
             self.assertEqual(result.errors, [])
-            self.assertIn(
-                "视觉设定.md: 人物「周薄森」缺少提示词名称；"
-                "提示词正文不是中文时，写「提示词名称：<正文里的拼写>」，"
-                "正文从不点名时写「提示词名称：无」",
-                result.warnings,
-            )
+            self.assertTrue(any(
+                "Chu Bạc Sâm" in warning and "Tên dùng trong prompt" in warning
+                for warning in result.warnings
+            ), result.warnings)
 
-            # Declaring 无 is the honest opt-out for a body that never names the
+            # Declaring Không is the honest opt-out for a body that never names the
             # entry, and it silences name matching for that entry only.
             document.write_text(
                 document.read_text(encoding="utf-8").replace(
-                    "- 外观特征：方脸、重下颌、灰白板寸、三道额纹、宽肩厚腰；说话和气，压力只从皱眉、停顿和端冷茶显出来。",
-                    "- 外观特征：方脸、重下颌、灰白板寸、三道额纹、宽肩厚腰；说话和气，压力只从皱眉、停顿和端冷茶显出来。\n- 提示词名称：无",
+                    "- Đặc điểm ngoại hình: Mặt vuông, hàm nặng, tóc đinh bạc, ba nếp nhăn ngang trán, vai rộng, người đậm; Giọng ôn hòa. Sức ép chỉ bộc lộ qua cái cau mày, khoảng ngừng và động tác nâng ly trà nguội.",
+                    "- Đặc điểm ngoại hình: Mặt vuông, hàm nặng, tóc đinh bạc, ba nếp nhăn ngang trán, vai rộng, người đậm；Giọng ôn hòa. Sức ép chỉ bộc lộ qua cái cau mày, khoảng ngừng và động tác nâng ly trà nguội。\n- Tên dùng trong prompt: Không",
                     1,
                 ),
                 encoding="utf-8",
             )
-            storyboard = episode / "分镜.md"
+            storyboard = episode / "Phân cảnh.md"
             storyboard.write_text(
                 storyboard.read_text(encoding="utf-8").replace(
-                    "；人物「周薄森」（控制：外貌、体态、本集造型）", "", 1
+                    "; Nhân vật“Chu Bạc Sâm” (Chi phối: ngoại hình, dáng người, tạo hình của tập)", "", 1
                 ),
                 encoding="utf-8",
             )
@@ -951,51 +948,51 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     def test_reference_slots_declare_one_purpose_from_the_closed_set(self) -> None:
         cases = {
             "missing purpose": (
-                "REF-A（顺序：1）· 输入/a.png《人物参考》（控制：脸型；不得控制：动作）",
-                "REF 缺少用途: REF-A",
+                "REF-A（Thứ tự：1）· Đầu vào/a.png《Nhân vậtTham chiếu》（Chi phối：脸型；Không được chi phối：Hành động）",
+                "REF thiếu Vai trò: REF-A",
             ),
             "unknown purpose": (
-                "REF-A（顺序：1）· 输入/a.png《人物参考》"
-                "（用途：全参考；控制：脸型；不得控制：动作）",
-                "REF 用途不在允许集合内: REF-A（全参考）",
+                "REF-A（Thứ tự：1）· Đầu vào/a.png《Nhân vậtTham chiếu》"
+                "（Vai trò：全Tham chiếu；Chi phối：脸型；Không được chi phối：Hành động）",
+                "REF có Vai trò ngoài danh sách cho phép: REF-A",
             ),
             "two start frames": (
-                "REF-A（顺序：1）· 输入/a.png《起始帧》"
-                "（用途：起始帧；控制：起始构图；不得控制：动作）；"
-                "REF-B（顺序：2）· 输入/b.png《另一张起始帧》"
-                "（用途：起始帧；控制：姿态；不得控制：动作）",
-                "同一条目只能有一张起始帧参考图",
+                "REF-A（Thứ tự：1）· Đầu vào/a.png《Khung hình đầu》"
+                "（Vai trò：Khung hình đầu；Chi phối：Khởi đầuBố cục；Không được chi phối：Hành động）；"
+                "REF-B（Thứ tự：2）· Đầu vào/b.png《另一张Khung hình đầu》"
+                "（Vai trò：Khung hình đầu；Chi phối：姿态；Không được chi phối：Hành động）",
+                "Mỗi mục chỉ có thể có một ảnh tham chiếu cho Khung hình đầu",
             ),
             "end frame without a start frame": (
-                "REF-A（顺序：1）· 输入/a.png《结束帧》"
-                "（用途：结束帧；控制：终点构图；不得控制：新结果）",
-                "绑定结束帧参考图时必须同时绑定起始帧",
+                "REF-A（Thứ tự：1）· Đầu vào/a.png《Khung hình cuối》"
+                "（Vai trò：Khung hình cuối；Chi phối：Điểm cuốiBố cục；Không được chi phối：新Kết quả）",
+                "Khi dùng ảnh Khung hình cuối, hãy khai báo cả ảnh Khung hình đầu",
             ),
         }
         for label, (declaration, expected) in cases.items():
             with self.subTest(case=label), tempfile.TemporaryDirectory() as directory:
                 project = Path(directory)
-                episode = project / "剧集/EP001"
+                episode = project / "Tập phim/EP001"
                 shutil.copytree(EPISODE, episode)
                 for name in ("a.png", "b.png"):
-                    reference = project / "输入" / name
+                    reference = project / "Đầu vào" / name
                     reference.parent.mkdir(parents=True, exist_ok=True)
                     reference.write_bytes(b"structural fixture")
-                for name in ("分镜.md", "视频提示词.md"):
+                for name in ("Phân cảnh.md", "Prompt video.md"):
                     path = episode / name
                     document = path.read_text(encoding="utf-8")
                     path.write_text(
                         document.replace(
-                            f"- 输入参考图：{EXPLICIT_TEXT_TO_VIDEO}",
-                            f"- 输入参考图：{declaration}",
+                            f"- Ảnh tham chiếu đầu vào: {EXPLICIT_TEXT_TO_VIDEO}",
+                            f"- Ảnh tham chiếu đầu vào: {declaration}",
                             1,
                         ),
                         encoding="utf-8",
                     )
-                video = episode / "视频提示词.md"
+                video = episode / "Prompt video.md"
                 video.write_text(
                     video.read_text(encoding="utf-8").replace(
-                        "- 生成方式：文生视频", "- 生成方式：图生视频", 1
+                        "- Cách tạo: Văn bản thành video", "- Cách tạo: Ảnh thành video", 1
                     ),
                     encoding="utf-8",
                 )
@@ -1013,21 +1010,21 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            reference = project / "输入/参考图/江晨定妆.png"
+            reference = project / "Đầu vào/Ảnh tham chiếu/Giang Thần定妆.png"
             reference.parent.mkdir(parents=True)
             reference.write_bytes(b"structural fixture")
             declaration = (
-                "REF-JIANGCHEN-LOOK（顺序：1）· 输入/参考图/江晨定妆.png"
-                "《江晨定妆照》（用途：外貌；控制：脸型、体态；不得控制：构图、动作）"
-                "；待补参考图：办公室地理；本镜起始帧"
+                "REF-JIANGCHEN-LOOK（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/Giang Thần定妆.png"
+                "《Giang Thần定妆照》（Vai trò：Ngoại hình；Chi phối：脸型、体态；Không được chi phối：Bố cục、Hành động）"
+                "；Ảnh tham chiếu cần bổ sung：办公室地理；本镜Khung hình đầu"
             )
-            path = episode / "分镜.md"
+            path = episode / "Phân cảnh.md"
             path.write_text(
                 path.read_text(encoding="utf-8").replace(
-                    f"- 输入参考图：{EXPLICIT_TEXT_TO_VIDEO}",
-                    f"- 输入参考图：{declaration}",
+                    f"- Ảnh tham chiếu đầu vào: {EXPLICIT_TEXT_TO_VIDEO}",
+                    f"- Ảnh tham chiếu đầu vào: {declaration}",
                     1,
                 ),
                 encoding="utf-8",
@@ -1035,7 +1032,7 @@ class CreatorFirstGoldenTests(unittest.TestCase):
 
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertTrue(
-                any("缺口之间只用、分隔" in error for error in errors), errors
+                any("Dùng dấu phẩy để tách các ảnh còn thiếu." in error for error in errors), errors
             )
 
     def test_repeating_the_document_name_before_each_entry_is_accepted(self) -> None:
@@ -1046,17 +1043,17 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         """
         entries = [
             creator_markdown_check.VisualEntry(category, name, [name])
-            for category, name in (("人物", "小宇"), ("地点", "家庭书房"), ("人物", "妈妈"))
+            for category, name in (("Nhân vật", "小宇"), ("Bối cảnh", "家庭书房"), ("Nhân vật", "妈妈"))
         ]
         prefix = creator_markdown_check.VISUAL_BASIS_PREFIX
         for label, value in {
-            "prefix once": f"{prefix}人物「小宇」（控制：外貌）；地点「家庭书房」（控制：灯位）。",
+            "prefix once": f"{prefix}Nhân vật「小宇」（Chi phối：Ngoại hình）；Bối cảnh「家庭书房」（Chi phối：灯位）。",
             "prefix repeated": (
-                f"{prefix}人物「小宇」（控制：外貌）；{prefix}地点「家庭书房」（控制：灯位）。"
+                f"{prefix}Nhân vật「小宇」（Chi phối：Ngoại hình）；{prefix}Bối cảnh「家庭书房」（Chi phối：灯位）。"
             ),
             "repeated plus offscreen": (
-                f"{prefix}人物「小宇」（控制：外貌）；{prefix}地点「家庭书房」（控制：灯位）"
-                f"；画外：{prefix}人物「妈妈」。"
+                f"{prefix}Nhân vật「小宇」（Chi phối：Ngoại hình）；{prefix}Bối cảnh「家庭书房」（Chi phối：灯位）"
+                f"；Ngoài hình：{prefix}Nhân vật「妈妈」。"
             ),
         }.items():
             with self.subTest(case=label):
@@ -1076,21 +1073,21 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            storyboard = episode / "分镜.md"
+            storyboard = episode / "Phân cảnh.md"
             document = storyboard.read_text(encoding="utf-8")
             document = document.replace(
-                "；人物「周薄森」（控制：外貌、体态、本集造型）", "", 1
+                "; Nhân vật“Chu Bạc Sâm” (Chi phối: ngoại hình, dáng người, tạo hình của tập)", "", 1
             )
             self.assertIn(
-                "；道具「玻璃泡茶杯」（控制：双层玻璃杯身、沉底茶叶）。", document
+                "; Đạo cụ“Ly trà thủy tinh” (Chi phối: thành ly thủy tinh hai lớp và lá trà lắng đáy).", document
             )
             storyboard.write_text(
                 document.replace(
-                    "；道具「玻璃泡茶杯」（控制：双层玻璃杯身、沉底茶叶）。",
-                    "；道具「玻璃泡茶杯」（控制：双层玻璃杯身、沉底茶叶）"
-                    "；画外：人物「周薄森」。",
+                    "; Đạo cụ“Ly trà thủy tinh” (Chi phối: thành ly thủy tinh hai lớp và lá trà lắng đáy).",
+                    "; Đạo cụ“Ly trà thủy tinh” (Chi phối: thành ly thủy tinh hai lớp và lá trà lắng đáy)"
+                    "；Ngoài hình：Nhân vật「Chu Bạc Sâm」。",
                     1,
                 ),
                 encoding="utf-8",
@@ -1102,19 +1099,19 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     def test_a_character_used_by_a_shot_is_nameable_in_the_prompt_language(
         self,
     ) -> None:
-        """Omitting 画面代称 must not be a silent opt-out of the coverage check.
+        """Omitting Hình ảnh代称 must not be a silent opt-out of the coverage check.
 
-        The keyframe body defaults to `en` while `视觉设定.md` is Chinese, which is
+        The keyframe body defaults to `en` while `Thiết kế hình ảnh.md` is Chinese, which is
         exactly the shape issue #94 reported.
         """
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            visual = episode / "视觉设定.md"
+            visual = episode / "Thiết kế hình ảnh.md"
             visual.write_text(
                 visual.read_text(encoding="utf-8").replace(
-                    "- 提示词名称：Zhoubosen\n", "", 1
+                    "- Tên dùng trong prompt: Zhoubosen\n", "", 1
                 ),
                 encoding="utf-8",
             )
@@ -1122,24 +1119,22 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                 episode, project
             )
             self.assertEqual(result.errors, [])
-            self.assertIn(
-                "视觉设定.md: 人物「周薄森」缺少提示词名称；"
-                "提示词正文不是中文时，写「提示词名称：<正文里的拼写>」，"
-                "正文从不点名时写「提示词名称：无」",
-                result.warnings,
-            )
+            self.assertTrue(any(
+                "Chu Bạc Sâm" in warning and "Tên dùng trong prompt" in warning
+                for warning in result.warnings
+            ), result.warnings)
 
             (project / "short-drama.json").write_text(
-                '{"format": {"prompt_language": "zh-CN"}}', encoding="utf-8"
+                '{"format": {"prompt_language": "vi-VN"}}', encoding="utf-8"
             )
-            zh_result = creator_markdown_check.validate_episode_with_warnings(
+            vi_result = creator_markdown_check.validate_episode_with_warnings(
                 episode, project
             )
             self.assertEqual(
                 [
                     item
-                    for item in (*zh_result.errors, *zh_result.warnings)
-                    if "提示词名称" in item
+                    for item in (*vi_result.errors, *vi_result.warnings)
+                    if "Tên dùng trong prompt" in item
                 ],
                 [],
             )
@@ -1148,13 +1143,13 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         """A parse failure must not also report every entry as uncovered."""
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            storyboard = episode / "分镜.md"
+            storyboard = episode / "Phân cảnh.md"
             document = storyboard.read_text(encoding="utf-8")
             original = (
-                "《视觉设定.md》·人物「江晨」（控制：外貌、体态、本集造型）"
-                "；人物「周薄森」（控制：外貌、体态、本集造型）"
+                "«Thiết kế hình ảnh.md»·Nhân vật“Giang Thần” (Chi phối: ngoại hình, dáng người, tạo hình của tập)"
+                "; Nhân vật“Chu Bạc Sâm” (Chi phối: ngoại hình, dáng người, tạo hình của tập)"
             )
             self.assertIn(original, document)
             storyboard.write_text(
@@ -1163,14 +1158,14 @@ class CreatorFirstGoldenTests(unittest.TestCase):
             errors = creator_markdown_check.validate_episode(episode, project)
             self.assertEqual(
                 [error for error in errors if "SHOT-EP001-002" in error],
-                ["SHOT-EP001-002: 出场设定必须使用完整语法："
-                 "《视觉设定.md》·<人物|造型|地点|道具>「<名称>」（控制：<范围>），多项用；连接"],
+                ["SHOT-EP001-002: Thiết kế xuất hiện cần đúng cú pháp: "
+                 "[Thiết kế hình ảnh.md] · <Nhân vật|Tạo hình|Bối cảnh|Đạo cụ> “<Tên>” (Chi phối: <Phạm vi>). Tách các mục bằng dấu chấm phẩy."],
             )
 
     def test_prose_mentioning_the_field_is_not_a_malformed_declaration(self) -> None:
         errors: list[str] = []
         creator_markdown_check._visual_entries(
-            "## 人物 · 甲\n\n- 外观特征：长脸。\n\n本集条目的提示词名称都按英文正文填写。\n",
+            "## Nhân vật · 甲\n\n- Đặc điểm ngoại hình: 长脸。\n\nTập nàymụcMục đíchTên dùng trong prompt都按tiếng Anh正文填写。\n",
             errors,
         )
         self.assertEqual(errors, [])
@@ -1178,18 +1173,18 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     def test_a_misspelled_screen_name_line_is_not_silently_dropped(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            visual = episode / "视觉设定.md"
+            visual = episode / "Thiết kế hình ảnh.md"
             visual.write_text(
                 visual.read_text(encoding="utf-8").replace(
-                    "- 提示词名称：Zhoubosen", "  提示词名称：Zhoubosen", 1
+                    "- Tên dùng trong prompt: Zhoubosen", " Tên dùng trong prompt: Zhoubosen", 1
                 ),
                 encoding="utf-8",
             )
             self.assertTrue(
                 any(
-                    "提示词名称必须写成" in error
+                    "Tên prompt phải ghi rõ" in error
                     for error in creator_markdown_check.validate_episode(
                         episode, project
                     )
@@ -1199,12 +1194,12 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     def test_every_shipped_ref_slot_grammar_declares_a_purpose(self) -> None:
         """No shipped document may teach a REF slot the validator will reject.
 
-        `用途` was added to the grammar in one file and mandated "逐字" in
+        `Vai trò` was added to the grammar in one file and mandated "逐字" in
         another; a string-containment test on the file that was updated proves
         nothing about the file that was not.
         """
         slot = re.compile(
-            r"REF-[^（\n]{1,80}（顺序：[^）\n]{1,24}）· [^\n]{1,240}?"
+            r"REF-[^（\n]{1,80}（Thứ tự：[^）\n]{1,24}）· [^\n]{1,240}?"
             r"（(?P<scope>[^）\n]{1,240})）"
         )
         offenders = []
@@ -1213,7 +1208,7 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                 continue
             for match in slot.finditer(path.read_text(encoding="utf-8")):
                 scope = match.group("scope")
-                if "控制：" in scope and not scope.startswith("用途："):
+                if "Chi phối: " in scope and not scope.startswith("Vai trò: "):
                     offenders.append(
                         f"{path.relative_to(ROOT)}: {match.group(0)[:90]}"
                     )
@@ -1226,16 +1221,16 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         entries = [
             creator_markdown_check.VisualEntry(category, name, [name])
             for category, name in (
-                ("人物", "许棠"),
-                ("造型", "许棠—深灰旧西装"),
-                ("地点", "旧走廊"),
-                ("地点", "教室"),
-                ("道具", "旧书包"),
-                ("人物", "小明"),
+                ("Nhân vật", "An"),
+                ("Tạo hình", "许棠—深灰旧西装"),
+                ("Bối cảnh", "Bến phà"),
+                ("Bối cảnh", "教室"),
+                ("Đạo cụ", "旧书包"),
+                ("Nhân vật", "小明"),
             )
         ]
         shown = re.findall(
-            r"^- 出场设定：(.+)$",
+            r"^- Thiết kế xuất hiện: (.+)$",
             CREATOR_DOCUMENTS.read_text(encoding="utf-8"),
             re.MULTILINE,
         )
@@ -1244,7 +1239,9 @@ class CreatorFirstGoldenTests(unittest.TestCase):
             with self.subTest(value=value):
                 errors: list[str] = []
                 creator_markdown_check._visual_basis(
-                    value, "SPEC", entries, {}, errors
+                    creator_markdown_check._fields(
+                        f"- Thiết kế xuất hiện: {value}", owner="SPEC", errors=errors
+                    )["Thiết kế xuất hiện"], "SPEC", entries, {}, errors
                 )
                 self.assertEqual(errors, [])
 
@@ -1255,33 +1252,33 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         examples = re.findall(r"```markdown\n(.*?)```", contract, re.DOTALL)
         shot = next(e for e in examples if e.startswith("## SHOT-EP001-001"))
         motion = next(e for e in examples if e.startswith("## MOTION-EP001-001"))
-        shot_input = bullet_fields(shot)["输入参考图"]
+        shot_input = bullet_fields(shot)["Ảnh tham chiếu đầu vào"]
         motion_fields = bullet_fields(motion)
         self.assertEqual(
             creator_markdown_check._plain(shot_input),
-            creator_markdown_check._plain(motion_fields["输入参考图"]),
+            creator_markdown_check._plain(motion_fields["Ảnh tham chiếu đầu vào"]),
         )
         self.assertFalse(creator_markdown_check._has_pending_references(shot_input))
         if creator_markdown_check._is_explicit_text_to_video(shot_input):
-            self.assertEqual(motion_fields["生成方式"], "文生视频")
-            self.assertNotIn("SHOT-", motion_fields["起始帧"])
+            self.assertEqual(motion_fields["Cách tạo"], "Văn bản thành video")
+            self.assertNotIn("SHOT-", motion_fields["Khung hình đầu"])
 
     def test_creator_markdown_validator_accepts_the_golden_episode(self) -> None:
         self.assertEqual(creator_markdown_check.validate_episode(EPISODE, ROOT), [])
 
     def test_validator_cli_survives_a_non_utf8_stdout_encoding(self) -> None:
-        """回归：CLI 用 print(f"...") 直接写 stdout，而诊断与剧集路径都是中文。
+        """回归：CLI 用 print(f"...") 直接写 stdout，而诊断与Tập phim路径都是tiếng Trung。
 
-        stdout 重定向到文件或管道时 Windows 用 ANSI 代码页，默认的 strict 处理器
-        在打印那一步抛 UnicodeEncodeError：一份完全合格的剧集退出码从 0 变成 1，
-        不合格的剧集则只剩一段 traceback，创作者看不到到底哪里不对。stderr 早已
-        是 backslashreplace，所以只有 stdout 会这样。POSIX 上用 PYTHONIOENCODING
+        stdout 重定向到文件或管道时 Windows 用 ANSI 代码页，默认的 strict Xử lý器
+        在打印那一步抛 UnicodeEncodeError：一份完全合格的Tập phim退出码从 0 变成 1，
+        不合格的Tập phim则只剩一段 traceback，创作者看不到到底哪里不对。stderr 早已
+        Có backslashreplace，所以只有 stdout 会như ví dụ trên。POSIX 上用 PYTHONIOENCODING
         能走到同一个 TextIOWrapper，这条在开发机上就会红。
         """
 
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             episode.parent.mkdir(parents=True)
             shutil.copytree(EPISODE, episode)
             result = subprocess.run(
@@ -1304,45 +1301,45 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     def test_creator_markdown_validator_accepts_a_real_ref_contract(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            reference = project / "输入/参考图/江晨定妆.png"
+            reference = project / "Đầu vào/Ảnh tham chiếu/Giang Thần定妆.png"
             reference.parent.mkdir(parents=True)
             reference.write_bytes(b"not decoded by the structural validator")
-            scene_reference = project / "剧集/EP001/制作成果/images/办公室.png"
+            scene_reference = project / "Tập phim/EP001/Kết quả sản xuất/images/办公室.png"
             scene_reference.parent.mkdir(parents=True)
             scene_reference.write_bytes(b"not decoded by the structural validator")
-            unrelated_reference = project / "剧集/EP001/制作成果/images/海边.png"
+            unrelated_reference = project / "Tập phim/EP001/Kết quả sản xuất/images/海边.png"
             unrelated_reference.parent.mkdir(parents=True, exist_ok=True)
             unrelated_reference.write_bytes(b"must not be bound merely because it exists")
             declaration = (
-                "REF-JIANGCHEN-LOOK（顺序：1）· 输入/参考图/江晨定妆.png"
-                "《江晨定妆照》（用途：外貌；控制：脸型、体态；不得控制：构图、动作、表情）"
-                "；REF-OFFICE-GEOGRAPHY（顺序：2）· 剧集/EP001/制作成果/images/办公室.png"
-                "《办公室场景图》（用途：空间布局；控制：空间地理、光向；不得控制：人物身份、动作、表情）"
+                "REF-JIANGCHEN-LOOK（Thứ tự：1）· Đầu vào/Ảnh tham chiếu/Giang Thần定妆.png"
+                "《Giang Thần定妆照》（Vai trò：Ngoại hình；Chi phối：脸型、体态；Không được chi phối：Bố cục、Hành động、表情）"
+                "；REF-OFFICE-GEOGRAPHY（Thứ tự：2）· Tập phim/EP001/Kết quả sản xuất/images/办公室.png"
+                "《办公室Không gian cảnh图》（Vai trò：Bố trí không gian；Chi phối：Không gian地理、光向；Không được chi phối：Nhân vậtNhận diện、Hành động、表情）"
             )
             self.assertNotIn("海边.png", declaration)
-            for name in ("分镜.md", "视频提示词.md"):
+            for name in ("Phân cảnh.md", "Prompt video.md"):
                 path = episode / name
                 document = path.read_text(encoding="utf-8")
                 path.write_text(
                     document.replace(
-                        "- 输入参考图：无（文生视频）。", f"- 输入参考图：{declaration}", 1
+                        "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).", f"- Ảnh tham chiếu đầu vào: {declaration}", 1
                     ),
                     encoding="utf-8",
                 )
-            video = episode / "视频提示词.md"
+            video = episode / "Prompt video.md"
             video.write_text(
                 video.read_text(encoding="utf-8").replace(
-                    "- 生成方式：文生视频", "- 生成方式：图生视频", 1
+                    "- Cách tạo: Văn bản thành video", "- Cách tạo: Ảnh thành video", 1
                 ),
                 encoding="utf-8",
             )
-            image_prompts = episode / "图片提示词.md"
+            image_prompts = episode / "Prompt ảnh.md"
             image_prompts.write_text(
                 image_prompts.read_text(encoding="utf-8").replace(
-                    "- 参考：无外部参考；三视图必须保持同一脸型、身高比例和服装细节。",
-                    f"- 参考：{declaration}",
+                    "- Tham chiếu: Không có tham chiếu ngoài; Ba góc nhìn phải thống nhất khuôn mặt, tỷ lệ chiều cao và chi tiết trang phục.",
+                    f"- Tham chiếu: {declaration}",
                     1,
                 ),
                 encoding="utf-8",
@@ -1356,119 +1353,119 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     ) -> None:
         mutations = {
             "missing IMG": (
-                "分镜.md",
-                "IMG-JIANGCHEN-SHEET《江晨角色板》",
-                "IMG-NOT-DEFINED《江晨角色板》",
-                "IMG 标题不存在",
+                "Phân cảnh.md",
+                "IMG-JIANGCHEN-SHEET«Bảng nhân vật Giang Thần»",
+                "IMG-NOT-DEFINED《Bảng nhân vật Giang Thần》",
+                "IMG Tiêu đề không tồn tại: IMG-NOT-DEFINED",
             ),
             "missing motion": (
-                "视频提示词.md",
-                "- 分镜：SHOT-EP001-001",
-                "- 分镜：SHOT-EP001-999",
-                "SHOT 与 MOTION 未一一对应",
+                "Prompt video.md",
+                "- Phân cảnh: SHOT-EP001-001",
+                "- Phân cảnh: SHOT-EP001-999",
+                "SHOT và MOTION không tương ứng một-một",
             ),
             "reference mode mismatch": (
-                "视频提示词.md",
-                "- 输入参考图：无（文生视频）。",
-                "- 输入参考图：REF-X（顺序：1）· 输入/x.png《参考图》（用途：外貌；控制：脸型；不得控制：动作）",
-                "生成方式应为图生视频",
+                "Prompt video.md",
+                "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).",
+                "- Ảnh tham chiếu đầu vào: REF-X（Thứ tự：1）· Đầu vào/x.png《Ảnh tham chiếu》（Vai trò：Ngoại hình；Chi phối：脸型；Không được chi phối：Hành động）",
+                "Cách tạo phải là Ảnh thành video",
             ),
             "missing static anchor": (
-                "视频提示词.md",
-                "- 开场画面：A clean young East Asian man's right hand rests palm-down",
-                "- 开场画面：无\n- 删除字段：A clean young East Asian man's right hand rests palm-down",
-                "文生视频缺少开场画面",
+                "Prompt video.md",
+                "- Hình ảnh mở đầu: A clean young East Asian man's right hand rests palm-down",
+                "- Hình ảnh mở đầu: Không\n- 删除字段：A clean young East Asian man's right hand rests palm-down",
+                "Prompt Văn bản thành video thiếu Hình ảnh mở đầu",
             ),
             "duplicate reference field": (
-                "视频提示词.md",
-                "- 输入参考图：无（文生视频）。",
-                "- 输入参考图：无（文生视频）。\n- 输入参考图：无（文生视频）。",
-                "字段重复: 输入参考图",
+                "Prompt video.md",
+                "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).",
+                "- Ảnh tham chiếu đầu vào: Không（Văn bản thành video）。\n- Ảnh tham chiếu đầu vào: Không（Văn bản thành video）。",
+                "trường bị lặp: Ảnh tham chiếu đầu vào",
             ),
             "hidden REF in no-input marker": (
-                "视频提示词.md",
-                "- 输入参考图：无（文生视频）。",
-                "- 输入参考图：无（ref-HERO）",
-                "完整 REF 语法",
+                "Prompt video.md",
+                "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).",
+                "- Ảnh tham chiếu đầu vào: Không（ref-HERO）",
+                "đầy đủ REF theo đúng cú pháp",
             ),
             "malformed image prompt item": (
-                "分镜.md",
-                "IMG-JIANGCHEN-SHEET《江晨角色板》（控制：外貌、体态、本集常服）",
+                "Phân cảnh.md",
+                "IMG-JIANGCHEN-SHEET«Bảng nhân vật Giang Thần» (Chi phối: ngoại hình, dáng người, quân phục của tập)",
                 "IMG-JIANGCHEN-SHEET",
-                "图片提示词项语法不完整",
+                "cú pháp Mục prompt ảnh chưa đầy đủ",
             ),
             "missing IMG copyable prompt": (
-                "图片提示词.md",
-                "### 可复制提示词",
-                "### 普通说明",
-                "缺少唯一且非空的可复制提示词",
+                "Prompt ảnh.md",
+                "### Prompt có thể sao chép",
+                "### 普通Ghi chú",
+                "Cần đúng một mục Prompt có thể sao chép",
             ),
             "unquoted IMG prompt content": (
-                "图片提示词.md",
-                "### 可复制提示词",
-                "### 可复制提示词\nTHIS CRITICAL LINE IS NOT QUOTED",
-                "缺少唯一且非空的可复制提示词",
+                "Prompt ảnh.md",
+                "### Prompt có thể sao chép",
+                "### Prompt có thể sao chép\nTHIS CRITICAL LINE IS NOT QUOTED",
+                "Cần đúng một mục Prompt có thể sao chép",
             ),
             "invalid image reference declaration": (
-                "图片提示词.md",
-                "- 参考：无外部参考；三视图必须保持同一脸型、身高比例和服装细节。",
-                "- 参考：随便写，不是无，也不是完整 REF",
-                "参考必须声明无外部参考或使用完整 REF 语法",
+                "Prompt ảnh.md",
+                "- Tham chiếu: Không có tham chiếu ngoài; Ba góc nhìn phải thống nhất khuôn mặt, tỷ lệ chiều cao và chi tiết trang phục.",
+                "- Tham chiếu: 随便写，不是无，也不是完整 REF",
+                "trường Tham chiếu phải ghi Không có tham chiếu ngoài hoặc khai báo đầy đủ REF",
             ),
             "hidden REF after no-reference prefix": (
-                "图片提示词.md",
-                "- 参考：无外部参考；三视图必须保持同一脸型、身高比例和服装细节。",
-                "- 参考：无外部参考；REF-X（顺序：1）· 输入/x.png"
-                "《人物参考》（控制：身份；不得控制：动作）",
-                "完整 REF 语法",
+                "Prompt ảnh.md",
+                "- Tham chiếu: Không có tham chiếu ngoài; Ba góc nhìn phải thống nhất khuôn mặt, tỷ lệ chiều cao và chi tiết trang phục.",
+                "- Tham chiếu: Không có tham chiếu ngoài；REF-X（Thứ tự：1）· Đầu vào/x.png"
+                "《Nhân vậtTham chiếu》（Chi phối：Nhận diện；Không được chi phối：Hành động）",
+                "đầy đủ REF theo đúng cú pháp",
             ),
             "a star-bulleted continuity lock is not silently dropped": (
-                "视觉设定.md",
+                "Thiết kế hình ảnh.md",
                 LOCK_DECLARATION,
-                "* 连戏锁：把常服固定住",
-                "连戏锁必须使用完整语法",
+                "* Khóa liên tục：把常服Cố định住",
+                "Khóa liên tục cần đúng cú pháp",
             ),
             "malformed continuity lock names the offending line": (
-                "视觉设定.md",
+                "Thiết kế hình ảnh.md",
                 LOCK_DECLARATION,
-                "- 连戏锁：把常服的立领固定住，别再变了",
-                "连戏锁必须使用完整语法: - 连戏锁：把常服的立领固定住，别再变了",
+                "- Khóa liên tục: 把常服的立领Cố định住，别再变了",
+                "Khóa liên tục cần đúng cú pháp: - Khóa liên tục: 把常服的立领Cố định住，别再变了",
             ),
             "continuity lock without a surface": (
-                "视觉设定.md",
-                "）· 锁定词：pine-green lapel service jacket",
-                "）· 锁定词：",
-                "连戏锁必须使用完整语法",
+                "Thiết kế hình ảnh.md",
+                ")· Cụm từ cố định: pine-green lapel service jacket",
+                ")· Cụm từ cố định: ",
+                "Khóa liên tục cần đúng cú pháp",
             ),
             "continuity lock naming an unknown shot": (
-                "视觉设定.md",
+                "Thiết kế hình ảnh.md",
                 LOCK_SCOPE,
-                "（镜头：SHOT-EP001-099；",
-                "LOCK-JIANGCHEN-DRESS: 连戏锁指向不存在的镜头: SHOT-EP001-099",
+                "（Cú máy：SHOT-EP001-099；",
+                "LOCK-JIANGCHEN-DRESS: Khóa liên tục trỏ đến cú máy không tồn tại: SHOT-EP001-099",
             ),
             "continuity lock naming an unknown image entry": (
-                "视觉设定.md",
-                "图片提示词项：IMG-JIANGCHEN-SHEET",
-                "图片提示词项：IMG-NOT-DEFINED",
-                "连戏锁指向不存在的 IMG 条目: IMG-NOT-DEFINED",
+                "Thiết kế hình ảnh.md",
+                "Mục prompt ảnh: IMG-JIANGCHEN-SHEET",
+                "Mục prompt ảnh：IMG-NOT-DEFINED",
+                "Khóa liên tục trỏ đến mục IMG không tồn tại: IMG-NOT-DEFINED",
             ),
             "duplicate continuity lock id": (
-                "视觉设定.md",
+                "Thiết kế hình ảnh.md",
                 LOCK_DECLARATION,
                 LOCK_DECLARATION + "\n" + LOCK_DECLARATION,
-                "LOCK-JIANGCHEN-DRESS: 连戏锁 ID 重复",
+                "LOCK-JIANGCHEN-DRESS: Mã khóa liên tục bị trùng",
             ),
-            "continuity lock mixing 全集 with named shots": (
-                "视觉设定.md",
+            "continuity lock mixing Toàn tập with named shots": (
+                "Thiết kế hình ảnh.md",
                 LOCK_SCOPE,
-                "（镜头：全集、SHOT-EP001-002；",
-                "不能把全集与具体镜头混写",
+                "（Cú máy：Toàn tập、SHOT-EP001-002；",
+                "không thể vừa ghi Toàn tập vừa liệt kê cú máy",
             ),
         }
         for label, (name, old, new, expected) in mutations.items():
             with self.subTest(case=label), tempfile.TemporaryDirectory() as directory:
                 project = Path(directory)
-                episode = project / "剧集/EP001"
+                episode = project / "Tập phim/EP001"
                 shutil.copytree(EPISODE, episode)
                 path = episode / name
                 document = path.read_text(encoding="utf-8")
@@ -1482,34 +1479,34 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     ) -> None:
         bad_declarations = {
             "missing file": (
-                "REF-A（顺序：1）· 输入/不存在.png《人物参考》（用途：外貌；控制：脸型；不得控制：动作）",
-                "REF 文件不存在",
+                "REF-A（Thứ tự：1）· Đầu vào/不存在.png《Nhân vậtTham chiếu》（Vai trò：Ngoại hình；Chi phối：脸型；Không được chi phối：Hành động）",
+                "REF tệp không tồn tại: Đầu vào/不存在.png",
             ),
             "duplicate order": (
-                "REF-A（顺序：1）· 输入/a.png《人物参考》（用途：外貌；控制：脸型；不得控制：动作）；"
-                "REF-B（顺序：1）· 输入/b.png《场景参考》（用途：空间布局；控制：空间地理；不得控制：人物身份）",
-                "REF 顺序必须唯一",
+                "REF-A（Thứ tự：1）· Đầu vào/a.png《Nhân vậtTham chiếu》（Vai trò：Ngoại hình；Chi phối：脸型；Không được chi phối：Hành động）；"
+                "REF-B（Thứ tự：1）· Đầu vào/b.png《Không gian cảnhTham chiếu》（Vai trò：Bố trí không gian；Chi phối：Không gian地理；Không được chi phối：Nhân vậtNhận diện）",
+                "phải được đánh số liên tiếp từ 1, không trùng số",
             ),
             "missing separator": (
-                "REF-A（顺序：1）· 输入/a.png《人物参考》（用途：外貌；控制：脸型；不得控制：动作）"
-                "REF-B（顺序：2）· 输入/b.png《场景参考》（用途：空间布局；控制：空间地理；不得控制：人物身份）",
-                "完整 REF 语法",
+                "REF-A（Thứ tự：1）· Đầu vào/a.png《Nhân vậtTham chiếu》（Vai trò：Ngoại hình；Chi phối：脸型；Không được chi phối：Hành động）"
+                "REF-B（Thứ tự：2）· Đầu vào/b.png《Không gian cảnhTham chiếu》（Vai trò：Bố trí không gian；Chi phối：Không gian地理；Không được chi phối：Nhân vậtNhận diện）",
+                "đầy đủ REF theo đúng cú pháp",
             ),
             "duplicate path": (
-                "REF-A（顺序：1）· 输入/a.png《人物参考》（用途：外貌；控制：脸型；不得控制：动作）；"
-                "REF-B（顺序：2）· 输入/a.png《同一张图的第二个身份槽位》（用途：外貌；控制：体态；不得控制：构图）",
-                "REF 同一张图只能占一个槽位: 输入/a.png",
+                "REF-A（Thứ tự：1）· Đầu vào/a.png《Nhân vậtTham chiếu》（Vai trò：Ngoại hình；Chi phối：脸型；Không được chi phối：Hành động）；"
+                "REF-B（Thứ tự：2）· Đầu vào/a.png《同一张图的第二个Nhận diện槽位》（Vai trò：Ngoại hình；Chi phối：体态；Không được chi phối：Bố cục）",
+                "REF chỉ được khai báo một lần cho mỗi ảnh: Đầu vào/a.png",
             ),
-            # Production binds each file once, so a second 用途 on the same file
+            # Production binds each file once, so a second Vai trò on the same file
             # is a declaration no job can match.
             "same path with a second purpose": (
-                "REF-A（顺序：1）· 输入/a.png《本镜起始画面》（用途：起始帧；控制：起始构图；不得控制：终态）；"
-                "REF-B（顺序：2）· 输入/a.png《同一张图的造型槽位》（用途：造型状态；控制：本集造型；不得控制：构图）",
-                "REF 同一张图只能占一个槽位: 输入/a.png",
+                "REF-A（Thứ tự：1）· Đầu vào/a.png《本镜Khởi đầuHình ảnh》（Vai trò：Khung hình đầu；Chi phối：Khởi đầuBố cục；Không được chi phối：终态）；"
+                "REF-B（Thứ tự：2）· Đầu vào/a.png《同一张图的Tạo hình槽位》（Vai trò：Trạng thái tạo hình；Chi phối：Tạo hình trong tập；Không được chi phối：Bố cục）",
+                "REF chỉ được khai báo một lần cho mỗi ảnh: Đầu vào/a.png",
             ),
             "conflicting scope": (
-                "REF-A（顺序：1）· 输入/a.png《人物参考》（用途：外貌；控制：身份；不得控制：身份）",
-                "控制与不得控制范围冲突",
+                "REF-A（Thứ tự：1）· Đầu vào/a.png《Nhân vậtTham chiếu》（Vai trò：Ngoại hình；Chi phối：Nhận diện；Không được chi phối：Nhận diện）",
+                "Phạm vi được phép chi phối chồng lấn phạm vi loại trừ",
             ),
         }
         for label, (declaration, expected) in bad_declarations.items():
@@ -1520,8 +1517,8 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     def test_one_picture_doing_two_jobs_passes_as_one_slot(self) -> None:
         """The repair the duplicate-path error asks for is itself accepted."""
         declaration = (
-            "REF-A（顺序：1）· 输入/a.png《本镜起始画面》"
-            "（用途：起始帧；控制：起始构图、本集造型；不得控制：终态）"
+            "REF-A（Thứ tự：1）· Đầu vào/a.png《本镜Khởi đầuHình ảnh》"
+            "（Vai trò：Khung hình đầu；Chi phối：Khởi đầuBố cục、Tạo hình trong tập；Không được chi phối：终态）"
         )
         with tempfile.TemporaryDirectory() as directory:
             errors = self._errors_with_reference_declaration(Path(directory), declaration)
@@ -1529,24 +1526,24 @@ class CreatorFirstGoldenTests(unittest.TestCase):
 
     @staticmethod
     def _errors_with_reference_declaration(project: Path, declaration: str) -> list[str]:
-        episode = project / "剧集/EP001"
+        episode = project / "Tập phim/EP001"
         shutil.copytree(EPISODE, episode)
-        (project / "输入").mkdir()
-        (project / "输入/a.png").write_bytes(b"a")
-        (project / "输入/b.png").write_bytes(b"b")
-        for name in ("分镜.md", "视频提示词.md"):
+        (project / "Đầu vào").mkdir()
+        (project / "Đầu vào/a.png").write_bytes(b"a")
+        (project / "Đầu vào/b.png").write_bytes(b"b")
+        for name in ("Phân cảnh.md", "Prompt video.md"):
             path = episode / name
             document = path.read_text(encoding="utf-8")
             path.write_text(
                 document.replace(
-                    "- 输入参考图：无（文生视频）。", f"- 输入参考图：{declaration}", 1
+                    "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).", f"- Ảnh tham chiếu đầu vào: {declaration}", 1
                 ),
                 encoding="utf-8",
             )
-        video = episode / "视频提示词.md"
+        video = episode / "Prompt video.md"
         video.write_text(
             video.read_text(encoding="utf-8").replace(
-                "- 生成方式：文生视频", "- 生成方式：图生视频", 1
+                "- Cách tạo: Văn bản thành video", "- Cách tạo: Ảnh thành video", 1
             ),
             encoding="utf-8",
         )
@@ -1557,15 +1554,15 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         declaration = LOCK_DECLARATION
         for label, written in {
             "indented": "  " + declaration,
-            "full-width space": declaration.replace("- 连戏锁", "-\u3000连戏锁", 1),
+            "full-width space": declaration.replace("- Khóa liên tục", "-\u3000Khóa liên tục", 1),
             "star marker": declaration.replace("- ", "* ", 1),
             "plus marker": declaration.replace("- ", "+ ", 1),
         }.items():
             with self.subTest(marker=label), tempfile.TemporaryDirectory() as directory:
                 project = Path(directory)
-                episode = project / "剧集/EP001"
+                episode = project / "Tập phim/EP001"
                 shutil.copytree(EPISODE, episode)
-                visual = episode / "视觉设定.md"
+                visual = episode / "Thiết kế hình ảnh.md"
                 document = visual.read_text(encoding="utf-8")
                 self.assertIn(declaration, document)
                 visual.write_text(
@@ -1579,14 +1576,14 @@ class CreatorFirstGoldenTests(unittest.TestCase):
                 visual.write_text(
                     document.replace(
                         declaration,
-                        written.replace(LOCK_SCOPE, "（镜头：SHOT-EP001-099；", 1),
+                        written.replace(LOCK_SCOPE, "（Cú máy：SHOT-EP001-099；", 1),
                         1,
                     ),
                     encoding="utf-8",
                 )
                 self.assertTrue(
                     any(
-                        "LOCK-JIANGCHEN-DRESS: 连戏锁指向不存在的镜头: SHOT-EP001-099" in err
+                        "LOCK-JIANGCHEN-DRESS: Khóa liên tục trỏ đến cú máy không tồn tại: SHOT-EP001-099" in err
                         for err in creator_markdown_check.validate_episode(episode, project)
                     )
                 )
@@ -1596,9 +1593,9 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         are not part of the text the creator wrote."""
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            images = episode / "图片提示词.md"
+            images = episode / "Prompt ảnh.md"
             document = images.read_text(encoding="utf-8")
             self.assertIn("pine-green lapel service jacket buttoned", document)
             images.write_text(
@@ -1616,14 +1613,14 @@ class CreatorFirstGoldenTests(unittest.TestCase):
     def test_continuity_locks_are_optional(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            episode = project / "剧集/EP001"
+            episode = project / "Tập phim/EP001"
             shutil.copytree(EPISODE, episode)
-            visual = episode / "视觉设定.md"
+            visual = episode / "Thiết kế hình ảnh.md"
             visual.write_text(
                 "\n".join(
                     line
                     for line in visual.read_text(encoding="utf-8").splitlines()
-                    if "连戏锁" not in line
+                    if "Khóa liên tục" not in line
                 )
                 + "\n",
                 encoding="utf-8",
@@ -1633,30 +1630,30 @@ class CreatorFirstGoldenTests(unittest.TestCase):
             )
 
     def test_frozen_keyframes_are_copyable_markdown_blocks(self) -> None:
-        storyboard = text("分镜.md")
+        storyboard = text("Phân cảnh.md")
         for shot_id in heading_ids(storyboard, "SHOT-"):
             with self.subTest(shot=shot_id):
                 self.assertRegex(frozen_prompt(storyboard, shot_id), r"^\s*>\s*\S")
 
     def test_screenplay_is_accepted_by_the_duration_estimator(self) -> None:
         blocks, summary = duration_estimate.parse_script_blocks(
-            (EPISODE / "剧本.md").read_bytes(),
-            speakers={"江晨", "周薄森", "上级", "其他军团的人"},
+            (EPISODE / "Kịch bản.md").read_bytes(),
+            speakers={"Giang Thần", "Chu Bạc Sâm", "Cấp trên", "Người của đơn vị khác"},
         )
         self.assertEqual(summary["review_status"], "clean")
         self.assertEqual(summary["source_issue_count"], 0)
         self.assertGreater(len(blocks), 0)
 
     def test_image_prompts_are_copyable_and_bounded(self) -> None:
-        prompts = text("图片提示词.md")
+        prompts = text("Prompt ảnh.md")
         ids = heading_ids(prompts, "IMG-")
         self.assertGreater(len(ids), 0)
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(headings(prompts, 3), ["可复制提示词"] * len(ids))
+        self.assertEqual(headings(prompts, 3), ["Prompt có thể sao chép"] * len(ids))
         for image_id, body in sections(prompts, "IMG-").items():
             with self.subTest(prompt=image_id):
                 prompt_headings = headings(body, 3)
-                self.assertEqual(prompt_headings, ["可复制提示词"])
+                self.assertEqual(prompt_headings, ["Prompt có thể sao chép"])
                 self.assertRegex(body.split("### ", 1)[1], r"\n>\s*\S")
 
     def test_every_creator_knowledge_reference_is_reachable(self) -> None:
@@ -1715,7 +1712,7 @@ class CreatorFirstGoldenTests(unittest.TestCase):
         )
         for skill_name, rule_ids in expected.items():
             contract = (
-                ROOT / "skills" / skill_name / "references/stage-contract.md"
+                ROOT / "skills" / skill_name / "references/trach-nhiem-va-quy-tac.md"
             ).read_text(encoding="utf-8")
             rows = row_re.findall(contract)
             actual = {rule_id for rule_id, _ in rows}

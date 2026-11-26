@@ -194,7 +194,7 @@ class LoadedFile(NamedTuple):
 
 
 def emit(line: str, *, stream: TextIO | None = None) -> None:
-    """Print a line that may name a path like ``剧集/EP001/…``.
+    """Print a line that may name a path like ``Tập phim/EP001/…``.
 
     A Windows console defaults to a legacy codepage that cannot encode those
     names, and the findings worth reporting are exactly the ones carrying a

@@ -64,7 +64,7 @@ export const Frame: React.FC<{
   );
 };
 
-/** 【系统提示】-style header: a diamond, the label, and a rule fading out to the right. */
+/** Thông báo hệ thống-style header: a diamond, the label, and a rule fading out to the right. */
 export const Header: React.FC<{ text: string; colour: string }> = ({ text, colour }) => {
   const u = useU();
   return (

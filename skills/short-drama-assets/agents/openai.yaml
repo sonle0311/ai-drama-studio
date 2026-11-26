@@ -1,4 +1,4 @@
 interface:
-  display_name: "短剧视觉设定拆解"
-  short_description: "从剧本拆出人物、造型、地点、道具、角色声线与连戏锁，写入视觉设定"
-  default_prompt: "使用 $short-drama-assets 从定稿剧本拆解人物、造型、地点、道具、角色声线与连戏锁，写入视觉设定.md。"
+  display_name: "Thiết kế hình ảnh"
+  short_description: "Thiết kế nhân vật, trang phục, bối cảnh, đạo cụ và tính liên tục."
+  default_prompt: "Dùng $short-drama-assets lập hồ sơ hình ảnh cho nhân vật, bối cảnh và đạo cụ của tập này."

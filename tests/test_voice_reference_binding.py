@@ -6,14 +6,12 @@ import importlib.util
 import json
 import re
 import shutil
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 SUITE = Path(__file__).resolve().parents[1]
 EXAMPLE = SUITE / "examples/creator-first/EP001"
-FIXTURE_ADAPTER = SUITE / "tests/fixtures/fixture_adapter.py"
 
 
 def load_module(name: str, relative: str):
@@ -29,26 +27,24 @@ project_tool = load_module("voice_project_tool", "skills/short-drama/scripts/pro
 production_tool = load_module(
     "voice_production_tool", "skills/short-drama-produce/scripts/production_tool.py"
 )
-provider_adapters = load_module(
-    "voice_provider_adapters", "skills/short-drama-produce/scripts/provider_adapters.py"
-)
 
-VOICE_PATH = "输入/声音/江晨音色.wav"
-PICTURE_PATH = "输入/参考图/江晨定妆.png"
+
+VOICE_PATH = "Đầu vào/Âm thanh/Giang ThầnÂm sắc.wav"
+PICTURE_PATH = "Đầu vào/Ảnh tham chiếu/Giang Thần定妆.png"
 VOICE_RECORD = (
-    f"- 声音参考：{VOICE_PATH}（用途：音色；控制：音色、音区；"
-    "不得控制：情绪、录音空间；状态：creator_described）"
+    f"- Giọng tham chiếu: {VOICE_PATH}（Vai trò：Âm sắc；Chi phối：Âm sắc、音区；"
+    "Không được chi phối：Cảm xúc、录音Không gian；状态：creator_described）"
 )
 PICTURE_SLOT = (
-    f"REF-JIANGCHEN-LOOK（顺序：1）· {PICTURE_PATH}《江晨定妆照》"
-    "（用途：外貌；控制：脸型、体态；不得控制：构图、动作）"
+    f"REF-JIANGCHEN-LOOK（Thứ tự：1）· {PICTURE_PATH}《Giang Thần定妆照》"
+    "（Vai trò：Ngoại hình；Chi phối：脸型、体态；Không được chi phối：Bố cục、Hành động）"
 )
 AUDIO_LINE = (
-    f"- 参考音频：REF-VOICE-JIANGCHEN（顺序：1）· {VOICE_PATH}《江晨音色参考》"
-    "（用途：音色；角色：江晨；控制：音色、音区；不得控制：台词、语气、情绪）"
+    f"- Âm thanh tham chiếu: REF-VOICE-JIANGCHEN（Thứ tự：1）· {VOICE_PATH}《Giang ThầnMẫu giọng》"
+    "（Vai trò：Âm sắc；Vai diễn：Giang Thần；Chi phối：Âm sắc、音区；Không được chi phối：Lời thoại、语气、Cảm xúc）"
 )
-TEXT_TO_VIDEO = "- 输入参考图：无（文生视频）。"
-# MOTION-EP001-012 delivers 江晨's 「下周榜首，是我们团。」; 周薄森 is silent in it.
+TEXT_TO_VIDEO = "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video)."
+# MOTION-EP001-012 delivers Giang Thần's 「Tuần sau, đoàn ta đứng đầu bảng。」; Chu Bạc Sâm is silent in it.
 MOTION = "MOTION-EP001-012"
 SHOT = "SHOT-EP001-012"
 
@@ -66,9 +62,9 @@ def _edit_section(path: Path, entry: str, old: str, new: str) -> None:
 def bound_episode(
     root: Path, *, audio_line: str = AUDIO_LINE, voice_path: str = VOICE_PATH
 ) -> Path:
-    """The shipped episode with one picture and 江晨's voice bound on one MOTION."""
+    """The shipped episode with one picture and Giang Thần's voice bound on one MOTION."""
     audio_line = audio_line.replace(VOICE_PATH, voice_path)
-    episode = root / "剧集/EP001"
+    episode = root / "Tập phim/EP001"
     if episode.exists():
         shutil.rmtree(episode)
     shutil.copytree(EXAMPLE, episode)
@@ -76,15 +72,15 @@ def bound_episode(
         (root / relative).parent.mkdir(parents=True, exist_ok=True)
         (root / relative).write_bytes(content)
     _edit_section(
-        episode / "视觉设定.md",
-        "人物 · 江晨",
-        "- 提示词名称：Jiangchen\n",
-        f"- 提示词名称：Jiangchen\n{VOICE_RECORD.replace(VOICE_PATH, voice_path)}\n",
+        episode / "Thiết kế hình ảnh.md",
+        "Nhân vật · Giang Thần",
+        "- Tên dùng trong prompt: Jiangchen\n",
+        f"- Tên dùng trong prompt: Jiangchen\n{VOICE_RECORD.replace(VOICE_PATH, voice_path)}\n",
     )
-    _edit_section(episode / "分镜.md", SHOT, TEXT_TO_VIDEO, f"- 输入参考图：{PICTURE_SLOT}")
-    video = episode / "视频提示词.md"
-    _edit_section(video, MOTION, "- 生成方式：文生视频", "- 生成方式：图生视频")
-    _edit_section(video, MOTION, TEXT_TO_VIDEO, f"- 输入参考图：{PICTURE_SLOT}\n{audio_line}")
+    _edit_section(episode / "Phân cảnh.md", SHOT, TEXT_TO_VIDEO, f"- Ảnh tham chiếu đầu vào: {PICTURE_SLOT}")
+    video = episode / "Prompt video.md"
+    _edit_section(video, MOTION, "- Cách tạo: Văn bản thành video", "- Cách tạo: Ảnh thành video")
+    _edit_section(video, MOTION, TEXT_TO_VIDEO, f"- Ảnh tham chiếu đầu vào: {PICTURE_SLOT}\n{audio_line}")
     return episode
 
 
@@ -98,8 +94,8 @@ class CheckerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             flexible_audio = AUDIO_LINE.replace(
-                "控制：音色、音区；不得控制：台词、语气、情绪",
-                "控制：音色、语气；不得控制：台词、环境音",
+                "Chi phối：Âm sắc、音区；Không được chi phối：Lời thoại、语气、Cảm xúc",
+                "Chi phối：Âm sắc、语气；Không được chi phối：Lời thoại、环境音",
             )
             self.assertEqual(
                 checker.validate_episode(
@@ -110,44 +106,44 @@ class CheckerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             conflicting_audio = AUDIO_LINE.replace(
-                "控制：音色、音区；不得控制：台词、语气、情绪",
-                "控制：音色、语气；不得控制：语气、台词",
+                "Chi phối：Âm sắc、音区；Không được chi phối：Lời thoại、语气、Cảm xúc",
+                "Chi phối：Âm sắc、语气；Không được chi phối：语气、Lời thoại",
             )
             episode = bound_episode(root, audio_line=conflicting_audio)
             errors = checker.validate_episode(episode, root)
-            self.assertTrue(any("控制与不得控制范围冲突" in error for error in errors), errors)
+            self.assertTrue(any("Phạm vi được phép chi phối chồng lấn" in error for error in errors), errors)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             episode = bound_episode(root)
-            visual = episode / "视觉设定.md"
+            visual = episode / "Thiết kế hình ảnh.md"
             visual.write_text(visual.read_text(encoding="utf-8").replace(
-                VOICE_RECORD, VOICE_RECORD + "\n- 声音参考：输入/声音/另一个.wav"), encoding="utf-8")
+                VOICE_RECORD, VOICE_RECORD + "\n- Giọng tham chiếu: Đầu vào/Âm thanh/另一个.wav"), encoding="utf-8")
             errors = checker.validate_episode(episode, root)
-            self.assertTrue(any("声音参考重复" in error for error in errors), errors)
+            self.assertTrue(any("có nhiều mục Giọng tham chiếu" in error for error in errors), errors)
 
     def test_a_recorded_path_with_a_space_is_still_the_characters_voice(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            episode = bound_episode(root, voice_path="输入/声音/voice sample.wav")
+            episode = bound_episode(root, voice_path="Đầu vào/Âm thanh/voice sample.wav")
             self.assertEqual(checker.validate_episode(episode, root), [])
 
     def test_a_voice_binding_that_breaks_the_contract_is_named(self) -> None:
         cases = {
-            "character is not a 人物 entry": (
-                AUDIO_LINE.replace("角色：江晨", "角色：路人甲"),
-                "不是《视觉设定.md》里的人物条目",
+            "character is not a Nhân vật entry": (
+                AUDIO_LINE.replace("Vai diễn：Giang Thần", "Vai diễn：路人甲"),
+                "Không tìm thấy nhân vật",
             ),
             "file is not in the project": (
-                AUDIO_LINE.replace(VOICE_PATH, "输入/声音/不存在.wav"),
-                "REF 文件不存在",
+                AUDIO_LINE.replace(VOICE_PATH, "Đầu vào/Âm thanh/不存在.wav"),
+                "tệp không tồn tại",
             ),
-            "purpose is not 音色": (
-                AUDIO_LINE.replace("用途：音色", "用途：外貌"),
-                "参考音频用途只能是音色",
+            "purpose is not Âm sắc": (
+                AUDIO_LINE.replace("Vai trò：Âm sắc", "Vai trò：Ngoại hình"),
+                "cần vai trò Âm sắc",
             ),
             "audio numbering continues the pictures": (
-                AUDIO_LINE.replace("顺序：1", "顺序：2"),
-                "参考音频顺序必须唯一且从 1 连续编号",
+                AUDIO_LINE.replace("Thứ tự：1", "Thứ tự：2"),
+                "Đánh số tham chiếu âm thanh liên tiếp từ 1",
             ),
         }
         for name, (line, expected) in cases.items():
@@ -157,38 +153,38 @@ class CheckerTests(unittest.TestCase):
                 self.assertTrue(any(expected in error for error in errors), errors)
 
     def test_dialogue_is_read_the_way_the_screenplay_index_reads_it(self) -> None:
-        # 江晨's line as written in 剧本.md, and whether _screenplay_dialogue
+        # Giang Thần's line as written in Kịch bản.md, and whether _screenplay_dialogue
         # emits it as his dialogue block.
-        line = "江晨：下周榜首，是我们团。"
+        line = "Giang Thần: Tuần sau, đoàn ta đứng đầu bảng."
         cases = {
-            "wrapped onto a second line": ("江晨：下周榜首，\n是我们团。", True),
-            "tagged VO, wrapped": ("[VO] 江晨：下周榜首，\n是我们团。", True),
-            "tagged OS with a cue": ("[OS] 江晨（隔着门喊）：下周榜首，是我们团。", True),
-            "right after a multiline comment": (f"<!-- 备注\n还没定 -->\n{line}", True),
+            "wrapped onto a second line": ("Giang Thần：Tuần sau đứng đầu bảng，\n是我们团。", True),
+            "tagged VO, wrapped": ("[VO] Giang Thần：Tuần sau đứng đầu bảng，\n是我们团。", True),
+            "tagged OS with a cue": ("[OS] Giang Thần（隔着门喊）：Tuần sau, đoàn ta đứng đầu bảng。", True),
+            "right after a multiline comment": (f"<!-- Ghi chú thêm\n还没定 -->\n{line}", True),
             "inside a comment, between blank lines": (f"<!--\n\n{line}\n\n-->", False),
-            "after a comment that never closes": (f"<!-- 备注\n\n{line}", False),
+            "after a comment that never closes": (f"<!-- Ghi chú thêm\n\n{line}", False),
             "missing the separator before a tag": (f"{line}\n[SFX] 茶杯轻响", False),
             "missing the separator before ASCII dialogue": (f"{line}\nNote: 旁注", False),
         }
         for name, (written, speaks) in cases.items():
             with self.subTest(name):
-                screenplay = f"# EP001\n\n## EP001-SC001 内 · 办公室 · 夜\n\n{written}\n"
+                screenplay = f"# EP001\n\n## EP001-SC001 Nội · 办公室 · Đêm\n\n{written}\n"
                 speakers = checker._screenplay_dialogue(screenplay)
-                self.assertEqual("江晨" in speakers, speaks, speakers)
+                self.assertEqual("Giang Thần" in speakers, speaks, speakers)
 
     def test_the_binding_must_match_the_characters_recorded_voice(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             episode = bound_episode(root)
-            other = "输入/声音/另一条.wav"
+            other = "Đầu vào/Âm thanh/另一条.wav"
             (root / other).write_bytes(b"RIFF other")
-            visual = episode / "视觉设定.md"
+            visual = episode / "Thiết kế hình ảnh.md"
             visual.write_text(
                 visual.read_text(encoding="utf-8").replace(VOICE_PATH, other),
                 encoding="utf-8",
             )
             errors = checker.validate_episode(episode, root)
-            self.assertTrue(any("登记的声音参考" in error for error in errors), errors)
+            self.assertTrue(any("không khớp với giọng đã đăng ký" in error for error in errors), errors)
 
             visual.write_text(
                 visual.read_text(encoding="utf-8").replace(
@@ -197,17 +193,17 @@ class CheckerTests(unittest.TestCase):
                 encoding="utf-8",
             )
             errors = checker.validate_episode(episode, root)
-            self.assertTrue(any("没有声音参考行" in error for error in errors), errors)
+            self.assertTrue(any("Chưa khai báo Giọng tham chiếu" in error for error in errors), errors)
 
     def test_audio_in_the_picture_field_points_at_the_audio_line(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            episode = bound_episode(root, audio_line="- 参考音频：无")
-            audio_slot = AUDIO_LINE.removeprefix("- 参考音频：").replace("顺序：1", "顺序：2")
-            for name, entry in (("分镜.md", SHOT), ("视频提示词.md", MOTION)):
+            episode = bound_episode(root, audio_line="- Âm thanh tham chiếu: Không")
+            audio_slot = AUDIO_LINE.removeprefix("- Âm thanh tham chiếu: ").replace("Thứ tự：1", "Thứ tự：2")
+            for name, entry in (("Phân cảnh.md", SHOT), ("Prompt video.md", MOTION)):
                 _edit_section(episode / name, entry, PICTURE_SLOT, f"{PICTURE_SLOT}；{audio_slot}")
             errors = checker.validate_episode(episode, root)
-            self.assertTrue(any("输入参考图只收图片" in error for error in errors), errors)
+            self.assertTrue(any("Trường Ảnh tham chiếu đầu vào chỉ nhận ảnh" in error for error in errors), errors)
 
 
 class ProductionTests(unittest.TestCase):
@@ -215,7 +211,7 @@ class ProductionTests(unittest.TestCase):
         root = Path(directory) / "project"
         project_tool.initialize_project(
             root,
-            title="音色绑定",
+            title="Âm sắc绑定",
             language="zh-CN",
             aspect_ratio="9:16",
             suite_root=SUITE / "skills/short-drama",
@@ -226,7 +222,7 @@ class ProductionTests(unittest.TestCase):
     def job(self, root: Path, *, include_audio: bool = True) -> Path:
         section = re.search(
             rf"^## {MOTION}\b.*?(?=^## |\Z)",
-            (root / "剧集/EP001/视频提示词.md").read_text(encoding="utf-8"),
+            (root / "Tập phim/EP001/Prompt video.md").read_text(encoding="utf-8"),
             re.MULTILINE | re.DOTALL,
         )
         assert section is not None
@@ -238,10 +234,10 @@ class ProductionTests(unittest.TestCase):
                 "slot_id": "REF-JIANGCHEN-LOOK",
                 "order": 1,
                 "path": PICTURE_PATH,
-                "label": "江晨定妆照",
+                "label": "Giang Thần定妆照",
                 "role": "reference_image",
                 "may_control": ["脸型", "体态"],
-                "must_not_control": ["构图", "动作"],
+                "must_not_control": ["Bố cục", "Hành động"],
             }
         ]
         if include_audio:
@@ -250,11 +246,11 @@ class ProductionTests(unittest.TestCase):
                     "slot_id": "REF-VOICE-JIANGCHEN",
                     "order": 2,
                     "path": VOICE_PATH,
-                    "label": "江晨音色参考",
+                    "label": "Giang ThầnMẫu giọng",
                     "role": "reference_audio",
-                    "character": "江晨",
-                    "may_control": ["音色", "音区"],
-                    "must_not_control": ["台词", "语气", "情绪"],
+                    "character": "Giang Thần",
+                    "may_control": ["Âm sắc", "音区"],
+                    "must_not_control": ["Lời thoại", "语气", "Cảm xúc"],
                 }
             )
         path = root / "voice-job.json"
@@ -264,12 +260,12 @@ class ProductionTests(unittest.TestCase):
                     "schema_version": "1.0",
                     "job_id": "EP001-MOTION012",
                     "modality": "video",
-                    "adapter": "studio-video",
+                    "adapter": "flow2api",
                     "prompt": prompt,
-                    "source": "剧集/EP001/视频提示词.md",
+                    "source": "Tập phim/EP001/Prompt video.md",
                     "source_entry": MOTION,
                     "reference_bindings": bindings,
-                    "outputs": ["剧集/EP001/制作成果/video/SHOT-EP001-012.mp4"],
+                    "outputs": ["Tập phim/EP001/Kết quả sản xuất/video/SHOT-EP001-012.mp4"],
                     "parameters": {"prompt_language": "zh-CN"},
                     "overwrite": False,
                 },
@@ -279,53 +275,24 @@ class ProductionTests(unittest.TestCase):
         )
         return path
 
-    def adapter_config(self, directory: str, roles: list[str] | None) -> Path:
-        profile: dict = {"command": [sys.executable, str(FIXTURE_ADAPTER)], "timeout_seconds": 30}
-        if roles is not None:
-            profile["reference_roles"] = roles
-        path = Path(directory) / "adapters.json"
-        path.write_text(json.dumps({"adapters": {"studio-video": profile}}), encoding="utf-8")
-        return path
-
-    def test_the_voice_compiles_to_reference_audio_after_the_pictures(self) -> None:
+    def test_flow_rejects_standalone_voice_attachment_before_confirmation(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.project(directory)
-            # The preview is the confirmed job the adapter receives.
-            preview = production_tool.prepare_job(root, self.job(root))
-            body = provider_adapters.compile_seedance_payload(
-                preview,
-                model="configured-model",
-                reference_urls=["https://example.test/look.png", "https://example.test/voice.wav"],
-                reference_roles=[binding["role"] for binding in preview["reference_bindings"]],
-            )
-
-            media = body["content"][1:]
-            self.assertEqual(
-                [(item["type"], item["role"]) for item in media],
-                [("image_url", "reference_image"), ("audio_url", "reference_audio")],
-            )
-            # Audio is numbered on its own: the first voice is @音频1, not @音频2.
-            self.assertIn("参考 @音频1（江晨音色参考）", body["content"][0]["text"])
-            self.assertIn("参考 @图片1（江晨定妆照）", body["content"][0]["text"])
+            with self.assertRaisesRegex(ValueError, "Flow2API"):
+                production_tool.prepare_job(root, self.job(root))
 
     def test_character_binding_survives_a_misleading_label(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            root = self.project(directory, audio_line=AUDIO_LINE.replace("江晨音色参考", "周薄森音色参考"))
+            root = self.project(directory, audio_line=AUDIO_LINE.replace("Giang ThầnMẫu giọng", "Chu Bạc SâmMẫu giọng"))
             path = self.job(root)
             job = json.loads(path.read_text(encoding="utf-8"))
-            job["reference_bindings"][1]["label"] = "周薄森音色参考"
+            job["reference_bindings"][1]["label"] = "Chu Bạc SâmMẫu giọng"
             path.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
-            preview = production_tool.prepare_job(root, path)
-            self.assertEqual(preview["reference_bindings"][1]["character"], "江晨")
-            body = provider_adapters.compile_seedance_payload(
-                preview, model="configured-model",
-                reference_urls=["https://example.test/look.png", "https://example.test/voice.wav"],
-                reference_roles=["reference_image", "reference_audio"],
+            _, bindings = production_tool._extract_markdown_source_defaults(
+                root, source=job["source"], source_entry=job["source_entry"]
             )
-            compiled = body["content"][0]["text"]
-            self.assertIn("@音频1（江晨音色参考）", compiled)
-            self.assertNotIn("周薄森音色参考", compiled)
-            for wrong in (None, "周薄森"):
+            self.assertEqual(bindings[1]["character"], job["reference_bindings"][1]["character"])
+            for wrong in (None, "Chu Bạc Sâm"):
                 with self.subTest(character=wrong):
                     if wrong is None:
                         job["reference_bindings"][1].pop("character", None)
@@ -336,10 +303,10 @@ class ProductionTests(unittest.TestCase):
                         production_tool.prepare_job(root, path)
 
     def test_a_declared_voice_cannot_be_dropped_from_the_job(self) -> None:
-        # `- **参考音频**：` and `- **参考音频：** ` are the same field to a human,
+        # `- **Âm thanh tham chiếu**：` and `- **Âm thanh tham chiếu：** ` are the same field to a human,
         # so production must read both, or it would accept a job that drops the voice.
-        bold = AUDIO_LINE.replace("- 参考音频：", "- **参考音频**：", 1)
-        bold_colon_inside = AUDIO_LINE.replace("- 参考音频：", "- **参考音频：** ", 1)
+        bold = AUDIO_LINE.replace("- Âm thanh tham chiếu: ", "- **Âm thanh tham chiếu**：", 1)
+        bold_colon_inside = AUDIO_LINE.replace("- Âm thanh tham chiếu: ", "- **Âm thanh tham chiếu：** ", 1)
         for name, line in (
             ("plain", AUDIO_LINE),
             ("bold field name", bold),
@@ -348,45 +315,14 @@ class ProductionTests(unittest.TestCase):
             with self.subTest(name), tempfile.TemporaryDirectory() as directory:
                 root = self.project(directory, audio_line=line)
                 self.assertEqual(
-                    checker.validate_episode(root / "剧集/EP001", root), []
+                    checker.validate_episode(root / "Tập phim/EP001", root), []
                 )
                 with self.assertRaisesRegex(
                     ValueError, "do not match the selected source entry"
                 ):
                     production_tool.prepare_job(root, self.job(root, include_audio=False))
-                preview = production_tool.prepare_job(root, self.job(root))
-                self.assertEqual(
-                    [binding["role"] for binding in preview["reference_bindings"]],
-                    ["reference_image", "reference_audio"],
-                )
-
-    def test_a_model_without_reference_audio_fails_before_submission(self) -> None:
-        for roles in (None, ["reference_image"]):
-            with self.subTest(roles=roles), tempfile.TemporaryDirectory() as directory:
-                root = self.project(directory)
-                preview = production_tool.prepare_job(root, self.job(root))
-                production_tool.confirm_job(
-                    root, job_id=preview["job_id"], confirmation=preview["confirmation"]
-                )
-                with self.assertRaisesRegex(ValueError, "reference_audio; nothing was submitted"):
-                    production_tool.run_job(
-                        root,
-                        job_id=preview["job_id"],
-                        adapter_config=self.adapter_config(directory, roles),
-                    )
-                # No attempt started and the confirmation is still unspent.
-                self.assertEqual(
-                    production_tool.job_status(root, job_id=preview["job_id"])["state"],
-                    "confirmed",
-                )
-                result = production_tool.run_job(
-                    root,
-                    job_id=preview["job_id"],
-                    adapter_config=self.adapter_config(
-                        directory, ["reference_image", "reference_audio"]
-                    ),
-                )
-                self.assertEqual(result["state"], "succeeded")
+                with self.assertRaisesRegex(ValueError, "Flow2API"):
+                    production_tool.prepare_job(root, self.job(root))
 
 
 if __name__ == "__main__":

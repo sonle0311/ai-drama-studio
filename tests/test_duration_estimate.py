@@ -38,7 +38,7 @@ class LoanwordPartialSpeechTests(unittest.TestCase):
         project: dict[str, Any] | None = None,
         speakers: list[str] | None = None,
     ) -> dict[str, Any]:
-        raw = ("# EP001\n\n## EP001-SC001 内 · 办公区 · 日\n\n" + body).encode("utf-8")
+        raw = ("# EP001\n\n## EP001-SC001 Nội · 办公区 · Ngày\n\n" + body).encode("utf-8")
         blocks, review = duration_estimate.parse_script_blocks(
             raw, speakers=speakers or ["许棠", "齐曼"]
         )
@@ -100,10 +100,10 @@ class LoanwordPartialSpeechTests(unittest.TestCase):
     def test_cli_reports_partial_speech_for_zh_script_with_loanwords(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            script = root / "剧本.md"
+            script = root / "Kịch bản.md"
             project = root / "short-drama.json"
             script.write_text(
-                "# EP001\n\n## EP001-SC001 内 · 办公区 · 日\n\n"
+                "# EP001\n\n## EP001-SC001 Nội · 办公区 · Ngày\n\n"
                 "许棠：这份offer我接了。\n\n"
                 "许棠：明天先把CEO签字拿回来。\n",
                 encoding="utf-8",
@@ -147,8 +147,8 @@ class UntimedTagConsistencyTests(unittest.TestCase):
             }
         }
         raw = (
-            "# EP001\n\n## EP001-SC001 内 · 售票室 · 夜\n\n"
-            "[画面文字] 停航通知：今晚十点\n\n"
+            "# EP001\n\n## EP001-SC001 Nội · 售票室 · Đêm\n\n"
+            "[Chữ trên hình] 停航通知：今晚十点\n\n"
             "[SFX] 江面传来短促汽笛。\n"
         ).encode("utf-8")
         blocks, review = duration_estimate.parse_script_blocks(raw)
@@ -169,8 +169,8 @@ class UntimedTagConsistencyTests(unittest.TestCase):
             }
         }
         raw = (
-            "# EP001\n\n## EP001-SC001 内 · 售票室 · 夜\n\n"
-            "[画面文字] 停航通知：今晚十点\n"
+            "# EP001\n\n## EP001-SC001 Nội · 售票室 · Đêm\n\n"
+            "[Chữ trên hình] 停航通知：今晚十点\n"
         ).encode("utf-8")
         blocks, review = duration_estimate.parse_script_blocks(raw)
         report = duration_estimate.estimate(raw, blocks, project, review)
@@ -187,14 +187,14 @@ class UntimedTagConsistencyTests(unittest.TestCase):
             }
         }
         raw = (
-            "# EP001\n\n## EP001-SC001 内 · 售票室 · 夜\n\n"
-            "[画面文字] 停航通知：今晚十点\n"
+            "# EP001\n\n## EP001-SC001 Nội · 售票室 · Đêm\n\n"
+            "[Chữ trên hình] 停航通知：今晚十点\n"
         ).encode("utf-8")
         blocks, review = duration_estimate.parse_script_blocks(raw)
         report = duration_estimate.estimate(raw, blocks, project, review)
         self.assertIsNone(report["seconds"])
-        self.assertEqual(report["untimed"]["tag_lines"], {"画面文字": 1})
-        self.assertEqual(report["counts"]["untimed_tag_lines"], {"画面文字": 1})
+        self.assertEqual(report["untimed"]["tag_lines"], {"Chữ trên hình": 1})
+        self.assertEqual(report["counts"]["untimed_tag_lines"], {"Chữ trên hình": 1})
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ import unittest
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import quote
 
 SUITE = Path(__file__).resolve().parents[1]
 SKILL = SUITE / "skills/short-drama"
@@ -71,7 +72,7 @@ def redirect_directory(link: Path, target: Path) -> bool:
     return completed.returncode == 0 and link.exists()
 
 
-def make_project(root: Path, title: str = "测试短剧") -> None:
+def make_project(root: Path, title: str = "测试Phim ngắn") -> None:
     root.mkdir(parents=True, exist_ok=True)
     (root / "short-drama.json").write_text(
         json.dumps(
@@ -148,7 +149,7 @@ class ProjectStoreTests(unittest.TestCase):
 
             projects, warnings = self.store(Path(directory)).discover()
 
-            self.assertEqual(projects[0]["title"], "未命名短剧")
+            self.assertEqual(projects[0]["title"], "Phim ngắn chưa có tên")
             self.assertEqual(warnings, [])
 
     def test_concurrent_root_project_requests_have_independent_cursors(self) -> None:
@@ -195,10 +196,10 @@ class ProjectStoreTests(unittest.TestCase):
             large = next(item for item in files if item.get("path") == "large.md")
             self.assertTrue(large["oversize"])
             self.assertTrue(
-                any("深度上限" in warning for warning in result["warnings"])
+                any("giới hạn độ sâu" in warning for warning in result["warnings"])
             )
             self.assertTrue(
-                any("大小上限" in warning for warning in result["warnings"])
+                any("giới hạn kích thước" in warning for warning in result["warnings"])
             )
             with self.assertRaises(DashboardError) as caught:
                 store.read_text(project_id, "large.md")
@@ -239,47 +240,47 @@ class ProjectStoreTests(unittest.TestCase):
     def test_reads_and_saves_unicode_project_paths(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             workspace = Path(directory)
-            project = workspace / "中文工程"
+            project = workspace / "tiếng Trung工程"
             make_project(project)
-            target = project / "设定集/角色.jsonl"
+            target = project / "Hồ sơ thiết kế/Vai diễn.jsonl"
             target.parent.mkdir(parents=True)
             target.write_text('{"姓名":"顾霖"}\n', encoding="utf-8")
             store = self.store(workspace)
             project_id = store.discover()[0][0]["id"]
 
-            opened = store.read_text(project_id, "设定集/角色.jsonl")
+            opened = store.read_text(project_id, "Hồ sơ thiết kế/Vai diễn.jsonl")
             result = store.write_text(
                 project_id,
-                "设定集/角色.jsonl",
-                '{"姓名":"顾霖","身份":"佛子"}\n',
+                "Hồ sơ thiết kế/Vai diễn.jsonl",
+                '{"姓名":"顾霖","Nhận diện":"佛子"}\n',
                 opened["version"],
             )
 
             self.assertTrue(result["saved"])
             self.assertEqual(
                 target.read_text(encoding="utf-8"),
-                '{"姓名":"顾霖","身份":"佛子"}\n',
+                '{"姓名":"顾霖","Nhận diện":"佛子"}\n',
             )
 
     def test_subtitle_sources_are_editable_project_text(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             workspace = Path(directory)
-            project = workspace / "字幕工程"
+            project = workspace / "Phụ đề工程"
             make_project(project)
-            target = project / "剧集/EP001/storyboard/预演.srt"
+            target = project / "Tập phim/EP001/storyboard/预演.srt"
             target.parent.mkdir(parents=True)
             target.write_text(
-                "1\n00:00:00,000 --> 00:00:01,000\n第一句\n",
+                "1\n00:00:00,000 --> 00:00:01,000\nSốmột câu\n",
                 encoding="utf-8",
             )
             store = self.store(workspace)
             project_id = store.discover()[0][0]["id"]
 
-            opened = store.read_text(project_id, "剧集/EP001/storyboard/预演.srt")
+            opened = store.read_text(project_id, "Tập phim/EP001/storyboard/预演.srt")
             result = store.write_text(
                 project_id,
-                "剧集/EP001/storyboard/预演.srt",
-                "1\n00:00:00,000 --> 00:00:01,200\n第一句\n",
+                "Tập phim/EP001/storyboard/预演.srt",
+                "1\n00:00:00,000 --> 00:00:01,200\nSốmột câu\n",
                 opened["version"],
             )
 
@@ -401,8 +402,8 @@ class ProjectStoreTests(unittest.TestCase):
             (project / ".short-drama/state.json").write_text("{}", encoding="utf-8")
             (project / "delivery").mkdir()
             (project / "delivery/result.txt").write_text("locked", encoding="utf-8")
-            (project / "交付").mkdir()
-            (project / "交付/result.txt").write_text("locked", encoding="utf-8")
+            (project / "Bàn giao").mkdir()
+            (project / "Bàn giao/result.txt").write_text("locked", encoding="utf-8")
             (project / "notes.txt").write_text("ok", encoding="utf-8")
             outside = workspace / "outside.txt"
             outside.write_text("secret", encoding="utf-8")
@@ -428,7 +429,7 @@ class ProjectStoreTests(unittest.TestCase):
             for protected in (
                 "short-drama.json",
                 "delivery/result.txt",
-                "交付/result.txt",
+                "Bàn giao/result.txt",
             ):
                 opened = store.read_text(project_id, protected)
                 self.assertFalse(opened["writable"])
@@ -450,7 +451,7 @@ class ProjectStoreTests(unittest.TestCase):
             )
             self.assertIn("short-drama.json", visible_paths)
             self.assertIn("delivery/result.txt", visible_paths)
-            self.assertIn("交付/result.txt", visible_paths)
+            self.assertIn("Bàn giao/result.txt", visible_paths)
 
     def test_stale_discovery_cannot_resolve_a_project_outside_workspace(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -585,7 +586,7 @@ class ProjectStoreTests(unittest.TestCase):
                 aspect_ratio="9:16",
                 suite_root=SKILL,
             )
-            target = project / "剧集/EP001/screenplay.md"
+            target = project / "Tập phim/EP001/screenplay.md"
             target.parent.mkdir(parents=True)
             target.write_text("旧版本\n", encoding="utf-8")
             digest = hashlib.sha256(target.read_bytes()).hexdigest()
@@ -594,25 +595,25 @@ class ProjectStoreTests(unittest.TestCase):
             state["schema_version"] = "2.0"
             state["artifacts"]["EP001:script"] = {
                 "owner": "short-drama-write",
-                "outputs": ["剧集/EP001/screenplay.md"],
+                "outputs": ["Tập phim/EP001/screenplay.md"],
                 "inputs": {},
                 "acceptance": {
                     "decision": "accepted",
-                    "outputs": {"剧集/EP001/screenplay.md": digest},
+                    "outputs": {"Tập phim/EP001/screenplay.md": digest},
                 },
                 "review": {
                     "verdict": "approve",
-                    "outputs": {"剧集/EP001/screenplay.md": digest},
+                    "outputs": {"Tập phim/EP001/screenplay.md": digest},
                 },
             }
             tool.atomic_json(state_path, state)
             store = ProjectStore(workspace, tool)
             project_id = store.discover()[0][0]["id"]
-            opened = store.read_text(project_id, "剧集/EP001/screenplay.md")
+            opened = store.read_text(project_id, "Tập phim/EP001/screenplay.md")
 
             store.write_text(
                 project_id,
-                "剧集/EP001/screenplay.md",
+                "Tập phim/EP001/screenplay.md",
                 "新版本\n",
                 opened["version"],
             )
@@ -624,7 +625,7 @@ class ProjectStoreTests(unittest.TestCase):
             persisted = json.loads(state_path.read_text(encoding="utf-8"))
             self.assertEqual(
                 persisted["artifacts"]["EP001:script"]["outputs"],
-                ["剧集/EP001/screenplay.md"],
+                ["Tập phim/EP001/screenplay.md"],
             )
 
     def test_status_overlays_live_hash_drift_after_an_external_edit(self) -> None:
@@ -639,24 +640,24 @@ class ProjectStoreTests(unittest.TestCase):
                 aspect_ratio="9:16",
                 suite_root=SKILL,
             )
-            target = project / "剧集/EP001/screenplay.md"
+            target = project / "Tập phim/EP001/screenplay.md"
             target.parent.mkdir(parents=True)
-            target.write_text("已确认\n", encoding="utf-8")
+            target.write_text("Đã xác nhận\n", encoding="utf-8")
             digest = hashlib.sha256(target.read_bytes()).hexdigest()
             state_path = project / ".short-drama/state.json"
             state = json.loads(state_path.read_text(encoding="utf-8"))
             state["schema_version"] = "2.0"
             state["artifacts"]["EP001:script"] = {
                 "owner": "short-drama-write",
-                "outputs": ["剧集/EP001/screenplay.md"],
+                "outputs": ["Tập phim/EP001/screenplay.md"],
                 "inputs": {},
                 "acceptance": {
                     "decision": "accepted",
-                    "outputs": {"剧集/EP001/screenplay.md": digest},
+                    "outputs": {"Tập phim/EP001/screenplay.md": digest},
                 },
                 "review": {
                     "verdict": "approve",
-                    "outputs": {"剧集/EP001/screenplay.md": digest},
+                    "outputs": {"Tập phim/EP001/screenplay.md": digest},
                 },
             }
             tool.atomic_json(state_path, state)
@@ -682,29 +683,29 @@ class ProjectStoreTests(unittest.TestCase):
                 aspect_ratio="9:16",
                 suite_root=SKILL,
             )
-            target = project / "剧集/EP001/screenplay.md"
+            target = project / "Tập phim/EP001/screenplay.md"
             target.parent.mkdir(parents=True)
-            target.write_text("已确认\n", encoding="utf-8")
+            target.write_text("Đã xác nhận\n", encoding="utf-8")
             digest = hashlib.sha256(target.read_bytes()).hexdigest()
             state_path = project / ".short-drama/state.json"
             state = json.loads(state_path.read_text(encoding="utf-8"))
             state["schema_version"] = "2.0"
             state["artifacts"]["EP001:script"] = {
                 "owner": "short-drama-write",
-                "outputs": ["剧集/EP001/screenplay.md"],
+                "outputs": ["Tập phim/EP001/screenplay.md"],
                 "inputs": {},
                 "acceptance": {
                     "decision": "accepted",
-                    "outputs": {"剧集/EP001/screenplay.md": digest},
+                    "outputs": {"Tập phim/EP001/screenplay.md": digest},
                 },
                 "review": {
                     "verdict": "approve",
-                    "outputs": {"剧集/EP001/screenplay.md": digest},
+                    "outputs": {"Tập phim/EP001/screenplay.md": digest},
                 },
             }
             tool.atomic_json(state_path, state)
             outside = workspace / "outside.md"
-            outside.write_text("外部内容\n", encoding="utf-8")
+            outside.write_text("外部Nội dung\n", encoding="utf-8")
             target.unlink()
             try:
                 target.symlink_to(outside)
@@ -819,7 +820,7 @@ class ProjectStoreTests(unittest.TestCase):
                 store = self.store(workspace)
                 self.assertIs(store.backend, dashboard_server._PathDirectory)
                 project_id = store.discover()[0][0]["id"]
-                self.assertEqual(store.status(project_id)["title"], "测试短剧")
+                self.assertEqual(store.status(project_id)["title"], "测试Phim ngắn")
                 names = {node["path"] for node in store.tree(project_id)["tree"]}
                 self.assertEqual(
                     names, {"short-drama.json", "notes.txt", "clip.mp4"}
@@ -992,7 +993,7 @@ class ProjectStoreTests(unittest.TestCase):
             workspace = Path(directory)
             project = workspace / "show"
             make_project(project)
-            voice = project / "剧集/EP001/制作成果/tts/LINE001.wav"
+            voice = project / "Tập phim/EP001/Kết quả sản xuất/tts/LINE001.wav"
             voice.parent.mkdir(parents=True)
             voice.write_bytes(b"RIFFvoice")
             store = self.store(workspace)
@@ -1009,8 +1010,8 @@ class ProjectStoreTests(unittest.TestCase):
                         files[node["path"]] = node
 
             collect(tree["tree"])
-            self.assertEqual(files["剧集/EP001/制作成果/tts/LINE001.wav"]["type"], "media")
-            self.assertEqual(store.media_info(project_id, "剧集/EP001/制作成果/tts/LINE001.wav")["kind"], "audio")
+            self.assertEqual(files["Tập phim/EP001/Kết quả sản xuất/tts/LINE001.wav"]["type"], "media")
+            self.assertEqual(store.media_info(project_id, "Tập phim/EP001/Kết quả sản xuất/tts/LINE001.wav")["kind"], "audio")
 
 
 class PathPinnedProjectStoreTests(ProjectStoreTests):
@@ -1050,7 +1051,7 @@ class ArtifactOwnershipTests(unittest.TestCase):
         canonical = dashboard_server.load_project_tool(SKILL)
         canonical.initialize_project(
             root,
-            title="测试短剧",
+            title="测试Phim ngắn",
             language="zh-CN",
             aspect_ratio="9:16",
             suite_root=SKILL,
@@ -1061,22 +1062,22 @@ class ArtifactOwnershipTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "project"
             canonical = self.start_project(root)
-            target = root / "剧集/EP001/screenplay.md"
+            target = root / "Tập phim/EP001/screenplay.md"
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("# 一句正文\n", encoding="utf-8")
+            target.write_text("# một câu正文\n", encoding="utf-8")
             state_path = root / ".short-drama/state.json"
             state = json.loads(state_path.read_text(encoding="utf-8"))
             state["schema_version"] = "2.0"
             state["artifacts"]["EP001:script"] = {
                 "owner": "short-drama-write",
-                "outputs": ["剧集/EP001/screenplay.md"],
+                "outputs": ["Tập phim/EP001/screenplay.md"],
                 "inputs": {},
             }
             canonical.atomic_json(state_path, state)
             status = self.status_for(root)
 
         self.assertEqual(
-            status["ownership"].get("剧集/EP001/screenplay.md"),
+            status["ownership"].get("Tập phim/EP001/screenplay.md"),
             "short-drama-write",
         )
 
@@ -1092,7 +1093,7 @@ class DashboardSectionVocabularyTests(unittest.TestCase):
 
     This is the half that keeps the grouping self-maintaining: add a stage skill
     and this fails until the dashboard knows where its outputs belong, instead of
-    quietly dropping them into 其他内容.
+    quietly dropping them into Nội dung khác.
     """
 
     APP = SKILL / "assets/dashboard/app.js"
@@ -1117,7 +1118,7 @@ class DashboardSectionVocabularyTests(unittest.TestCase):
             missing,
             [],
             f"dashboard OWNER_SECTIONS has no home for {missing}; their outputs "
-            f"would fall into 其他内容",
+            f"would fall into Nội dung khác",
         )
 
     def test_every_section_it_names_is_a_real_section(self) -> None:
@@ -1134,9 +1135,9 @@ class DashboardSessionTests(unittest.TestCase):
 
     def make_workspace(self, directory: str) -> Path:
         workspace = Path(directory) / "workspace"
-        (workspace / "剧集").mkdir(parents=True)
+        (workspace / "Tập phim").mkdir(parents=True)
         (workspace / "short-drama.json").write_text(
-            json.dumps({"project_id": "SD-TEST", "title": "面板项目"}),
+            json.dumps({"project_id": "SD-TEST", "title": "Bảng项目"}),
             encoding="utf-8",
         )
         return workspace
@@ -1267,7 +1268,8 @@ class DashboardSessionTests(unittest.TestCase):
                 "--workspace", str(missing), "--port", "0", "--detach"
             )
             self.assertEqual(result.returncode, 2)
-            self.assertIn("not an existing directory", result.stderr)
+            self.assertIn("Không tìm thấy thư mục làm việc", result.stderr)
+            self.assertIn("typo", result.stderr)
             self.assertFalse(missing.exists())
 
     def test_the_server_stops_when_its_workspace_disappears(self) -> None:
@@ -1420,17 +1422,17 @@ process.stdout.write(JSON.stringify(result));
         completed = run_node(script)
         result = json.loads(completed.stdout)
 
-        self.assertEqual(result["draft"], ["创作中", "neutral"])
-        self.assertEqual(result["pending"], ["待你确认", "warning"])
-        self.assertEqual(result["pendingBlocked"], ["待你确认", "warning"])
-        self.assertEqual(result["rejected"], ["需要修改", "danger"])
-        self.assertEqual(result["revise"], ["需要修改", "danger"])
-        self.assertEqual(result["stale"], ["需要更新", "warning"])
-        self.assertEqual(result["accepted"], ["已采用", "success"])
-        self.assertEqual(result["ready"], ["可以导出", "success"])
-        self.assertEqual(result["mixedDelivery"], ["已采用", "neutral"])
-        self.assertEqual(result["failed"], ["需要修改", "danger"])
-        self.assertEqual(result["recovery"], ["需要更新", "warning"])
+        self.assertEqual(result["draft"], ["Đang thực hiện", "neutral"])
+        self.assertEqual(result["pending"], ["Chờ bạn xác nhận", "warning"])
+        self.assertEqual(result["pendingBlocked"], ["Chờ bạn xác nhận", "warning"])
+        self.assertEqual(result["rejected"], ["Cần chỉnh sửa", "danger"])
+        self.assertEqual(result["revise"], ["Cần chỉnh sửa", "danger"])
+        self.assertEqual(result["stale"], ["Cần cập nhật", "warning"])
+        self.assertEqual(result["accepted"], ["Đã chấp nhận", "success"])
+        self.assertEqual(result["ready"], ["Sẵn sàng xuất", "success"])
+        self.assertEqual(result["mixedDelivery"], ["Đã chấp nhận", "neutral"])
+        self.assertEqual(result["failed"], ["Cần chỉnh sửa", "danger"])
+        self.assertEqual(result["recovery"], ["Cần cập nhật", "warning"])
         self.assertFalse(result["typedDuringSave"])
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is unavailable")
@@ -1441,21 +1443,21 @@ const logic = require({json.dumps(str(app))});
 const paths = [
   "short-drama.json",
   "README.md",
-  "输入/original-source.txt",
+  "Đầu vào/original-source.txt",
   "inputs/original-source.txt",
-  "项目开发/story-engine.md",
-  "development/story-engine.md",
-  "剧集/EP001/screenplay.md",
+  "Phát triển dự án/Cấu trúc truyện.md",
+  "development/Cấu trúc truyện.md",
+  "Tập phim/EP001/screenplay.md",
   "episodes/EP001/screenplay.md",
-  "设定集/characters.jsonl",
-  "剧集/EP001/assets/image-prompts.md",
-  "剧集/EP001/storyboard/shots.jsonl",
-  "剧集/EP001/制作成果/image/SHOT001.png",
-  "剧集/EP001/storyboard/coverage.json",
-  "剧集/EP001/storyboard/delivery-containers.jsonl",
-  "创作者决策/EP001-script.json",
-  "审查/EP001-findings.jsonl",
-  "交付/EP001/manifest.json"
+  "Hồ sơ thiết kế/characters.jsonl",
+  "Tập phim/EP001/assets/image-prompts.md",
+  "Tập phim/EP001/storyboard/shots.jsonl",
+  "Tập phim/EP001/Kết quả sản xuất/image/SHOT001.png",
+  "Tập phim/EP001/storyboard/coverage.json",
+  "Tập phim/EP001/storyboard/delivery-containers.jsonl",
+  "Quyết định sáng tác/EP001-script.json",
+  "Thẩm định/EP001-findings.jsonl",
+  "Bàn giao/EP001/manifest.json"
 ];
 process.stdout.write(JSON.stringify(paths.map((path) => logic.creatorSection(path))));
 """
@@ -1492,7 +1494,7 @@ const logic = require({json.dumps(str(app))});
 const projected = logic.creatorProjection({{
   name: "林夏",
   description: "克制、敏锐",
-  sources: {{screenplay: {{owner: "short-drama-assets", artifact: "剧集/EP001/screenplay.md", hash: "a".repeat(64)}}}},
+  sources: {{screenplay: {{owner: "short-drama-assets", artifact: "Tập phim/EP001/screenplay.md", hash: "a".repeat(64)}}}},
   source_ref: {{src: "screenplay"}},
   owner: "short-drama-assets",
   schema_version: "1.0",
@@ -1500,8 +1502,8 @@ const projected = logic.creatorProjection({{
   empathy: "嘴硬心软",
   notes: [
     "保留旧木盒",
-    "参考 剧集/EP001/screenplay.md 第三场",
-    {{path: "设定集/props.jsonl", value: "木盒", revision: "c".repeat(40)}}
+    "Tham chiếu Tập phim/EP001/screenplay.md 第三场",
+    {{path: "Hồ sơ thiết kế/props.jsonl", value: "木盒", revision: "c".repeat(40)}}
   ],
   lifecycle: {{status: "candidate"}},
   local_file: "/Users/creator/project/notes",
@@ -1529,8 +1531,8 @@ process.stdout.write(JSON.stringify(projected));
             "owner",
             "schema_version",
             "short-drama-assets",
-            "剧集/EP001/screenplay.md",
-            "设定集/props.jsonl",
+            "Tập phim/EP001/screenplay.md",
+            "Hồ sơ thiết kế/props.jsonl",
             "candidate",
             "/Users/creator/project/notes",
             "c" * 40,
@@ -1637,11 +1639,11 @@ process.stdout.write(JSON.stringify(
         script = f"""
 const logic = require({json.dumps(str(app))});
 const paths = [
-  "\u5907\u5fd8.md",
-  "\u53c2\u8003\u8d44\u6599/topic.md",
+  "Ghi nhớ.md",
+  "Tài liệu tham khảo/topic.md",
   "short-drama.json",
-  "\u5ba1\u67e5/EP001-findings.jsonl",
-  "\u4ea4\u4ed8/EP001/manifest.json",
+  "Thẩm định/EP001-findings.jsonl",
+  "Bàn giao/EP001/manifest.json",
 ];
 process.stdout.write(JSON.stringify(paths.map((path) => logic.creatorSection(path))));
 """
@@ -1760,14 +1762,14 @@ process.stdout.write(JSON.stringify([
     @unittest.skipUnless(shutil.which("node"), "Node.js is unavailable")
     def test_frontend_labels_keep_ids_as_written(self) -> None:
         # IDs are how the documents cite each other; `shot ep001 001.png` cannot
-        # be searched for in 分镜.md.
+        # be searched for in Phân cảnh.md.
         app = dashboard_server.STATIC_ROOT / "app.js"
         paths = [
-            "剧集/EP001/制作成果/images/SHOT-EP001-001.png",
-            "审查/EP001-审查.md",
-            "剧集/EP001/Scene_Notes.md",
-            "剧集/EP001/分镜.md",
-            "项目开发/story-engine.md",
+            "Tập phim/EP001/Kết quả sản xuất/images/SHOT-EP001-001.png",
+            "Thẩm định/EP001-Thẩm định.md",
+            "Tập phim/EP001/Scene_Notes.md",
+            "Tập phim/EP001/Phân cảnh.md",
+            "Phát triển dự án/Cấu trúc truyện.md",
         ]
         script = f"""
 const logic = require({json.dumps(str(app))});
@@ -1775,13 +1777,13 @@ process.stdout.write(JSON.stringify({json.dumps(paths)}.map(logic.fileLabel)));
 """
         self.assertEqual(
             json.loads(run_node(script).stdout),
-            ["SHOT-EP001-001.png", "EP001-审查", "Scene_Notes", "分镜", "核心设定"],
+            ["SHOT-EP001-001.png", "EP001-Thẩm định", "Scene_Notes", "Phân cảnh", "Thiết lập cốt lõi"],
         )
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is unavailable")
     def test_frontend_copy_buttons_carry_the_prompt_as_written(self) -> None:
         app = dashboard_server.STATIC_ROOT / "app.js"
-        example = SUITE / "examples/creator-first/EP001/视频提示词.md"
+        example = SUITE / "examples/creator-first/EP001/Prompt video.md"
         source = example.read_text(encoding="utf-8")
         h3 = [
             "subject_definitions: <Picture 1> is the storyboard keyframe.",
@@ -1790,13 +1792,13 @@ process.stdout.write(JSON.stringify({json.dumps(paths)}.map(logic.fileLabel)));
         ]
         extra = "\n".join(
             [
-                "## 说明",
-                "> 这段引用只是说明，不是提示词。",
-                "### 可复制提示词",
+                "## Ghi chú",
+                "> 这段引用只是Ghi chú，不是Prompt。",
+                "### Prompt có thể sao chép",
                 f"> {h3[0]}",
                 "",
                 *[f"> {line}" for line in h3[1:]],
-                "### 首帧提示词",
+                "### Prompt khung đầu",
                 "```text",
                 "Frozen frame, `raw` **as typed**",
                 "```",
@@ -1835,7 +1837,7 @@ process.stdout.write(JSON.stringify({{
         expected = []
         lines = source.split("\n")
         for index, line in enumerate(lines):
-            if line.strip() == "### 可复制提示词":
+            if line.strip() == "### Prompt có thể sao chép":
                 quote = []
                 for following in lines[index + 1 :]:
                     if not following.startswith(">"):
@@ -1871,7 +1873,7 @@ process.stdout.write(JSON.stringify([
         self.assertNotIn("file changed", translated)
         self.assertNotIn("not writable", busy)
         self.assertEqual(passthrough, "an unmapped message")
-        self.assertEqual(guarded, "未命名短剧")
+        self.assertEqual(guarded, "Phim ngắn chưa có tên")
         self.assertEqual(kept, "逆光告白")
 
 
@@ -2040,7 +2042,7 @@ class DashboardHTTPTests(unittest.TestCase):
 
     def test_http_put_preserves_raw_byte_optimistic_concurrency_on_crlf_files(self) -> None:
         crlf_note = self.project / "crlf-note.md"
-        raw_crlf = "\ufeff# 标题\r\n第一行\r\n".encode("utf-8")
+        raw_crlf = "\ufeff# Tiêu đề\r\n第一行\r\n".encode("utf-8")
         crlf_note.write_bytes(raw_crlf)
         project_id = self.project_id()
         path = f"/api/file?project={project_id}&path=crlf-note.md"
@@ -2050,13 +2052,13 @@ class DashboardHTTPTests(unittest.TestCase):
         self.assertEqual(opened["version"], hashlib.sha256(raw_crlf).hexdigest())
 
         updated = json.dumps(
-            {"content": "# 标题\r\n第二行\r\n", "expectedVersion": opened["version"]}
+            {"content": "# Tiêu đề\r\n第二行\r\n", "expectedVersion": opened["version"]}
         ).encode("utf-8")
         status, _, _ = self.request(
             "PUT", path, headers={"Content-Type": "application/json"}, body=updated
         )
         self.assertEqual(status, 200)
-        self.assertEqual(crlf_note.read_bytes(), "# 标题\r\n第二行\r\n".encode("utf-8"))
+        self.assertEqual(crlf_note.read_bytes(), "# Tiêu đề\r\n第二行\r\n".encode("utf-8"))
 
     def test_http_put_allows_json_escaping_within_the_file_limit(self) -> None:
         project_id = self.project_id()
@@ -2184,7 +2186,7 @@ class PathPinnedDashboardHTTPTests(DashboardHTTPTests):
 # ------------------------------------------------------------------ v2 views
 
 EXAMPLE = SUITE / "examples/creator-first/EP001"
-DOCUMENTS = ("剧本.md", "视觉设定.md", "分镜.md", "图片提示词.md", "视频提示词.md")
+DOCUMENTS = ("Kịch bản.md", "Thiết kế hình ảnh.md", "Phân cảnh.md", "Prompt ảnh.md", "Prompt video.md")
 views = dashboard_server.views
 RHYTHM = {
     "status": "accepted",
@@ -2202,112 +2204,112 @@ RHYTHM = {
 # A cut list written the way the edit stage documents it: numbered and plain
 # subtitles, highlighted words, every overlay style, countdowns, rarities and
 # sound effects with and without gain.
-CUT_LIST = """# EP001 剪辑单
+CUT_LIST = """# EP001 Danh sách dựng
 
-- 成片目标时长：9.00 秒
-- 画幅与帧率：9:16 · 1080×1920 · 24fps
-- 交付响度：-16 LUFS
-- 字幕：硬字幕
-- 未采用镜头：MOTION-EP001-003（理由：文件缺失——尚未生产）；MOTION-EP001-004（理由：质量不可用）
+- Thời lượng phim mục tiêu: 9.00 giây
+- Tỷ lệ khung và tốc độ khung: 9:16 · 1080×1920 · 24fps
+- Độ lớn âm thanh bàn giao: -16 LUFS
+- Phụ đề: Phụ đề gắn vào hình
+- Cú máy không dùng: MOTION-EP001-003（Lý do：文件缺失——尚未生产）；MOTION-EP001-004（Lý do：质量不可用）
 
-## CUT-EP001-001 · 攥紧的茶杯
+## CUT-EP001-001 · Ly trà bị siết chặt
 
-- 来源：MOTION-EP001-001 · 制作成果/videos/cup.mp4
-- 入点：0.30
-- 出点：3.30
-- 时长：3.00
-- 取舍：入点=起势删掉；出点=动作落定
-- 声音：保留原声
-- 字幕 1：0.10-1.40 火箭军？（重点：火箭军）
-- 字幕 2：1.50-2.90 四个号，加起来四个粉吧。
-- 画面文字 1：0.00-1.00 卡片 主号 粉丝 2｜小号 1
-- 画面文字 2：1.20-2.80 角标 剩余 4 天（倒计时：431999）
-- 音效 1：0.90-1.40 制作成果/音效/cup-knock.wav（增益：-10）
-- 音效 2：2.00-2.20 制作成果/音效/tick.wav
+- Nguồn: MOTION-EP001-001 · Kết quả sản xuất/videos/cup.mp4
+- Điểm vào: 0.30
+- Điểm ra: 3.30
+- Thời lượng: 3.00
+- Lý do lựa chọn: Điểm vào=起势删掉；Điểm ra=Hành động落定
+- Âm thanh: 保留原声
+- Phụ đề 1：0.10-1.40 Bộ đội tên lửa à?（Từ nhấn：Bộ đội tên lửa）
+- Phụ đề 2：1.50-2.90 Bốn tài khoản cộng lại chắc được bốn người theo dõi nhỉ.
+- Chữ trên hình 1：0.00-1.00 Thẻ 主号 粉丝 2｜小号 1
+- Chữ trên hình 2：1.20-2.80 Nhãn góc 剩余 4 天（Đếm ngược：431999）
+- Hiệu ứng âm thanh 1：0.90-1.40 Kết quả sản xuất/Hiệu ứng âm thanh/cup-knock.wav（Độ lợi：-10）
+- Hiệu ứng âm thanh 2：2.00-2.20 Kết quả sản xuất/Hiệu ứng âm thanh/tick.wav
 
-## CUT-EP001-002 · 四个号，四个粉
+## CUT-EP001-002 · Bốn tài khoản, bốn người theo dõi
 
-- 来源：MOTION-EP001-002 · 制作成果/videos/laugh.mp4
-- 入点：0.00
-- 出点：4.00
-- 时长：4.00
-- 取舍：入点=哄笑起；出点=推到脸
-- 声音：保留原声
-- 字幕：都听见了。
-- 字幕时间：0.40-2.00
-- 画面文字：0.50-3.50 系统面板 系统绑定成功｜创作者认证（史诗）｜全站第 1 位（传说）
+- Nguồn: MOTION-EP001-002 · Kết quả sản xuất/videos/laugh.mp4
+- Điểm vào: 0.00
+- Điểm ra: 4.00
+- Thời lượng: 4.00
+- Lý do lựa chọn: Điểm vào=哄笑起；Điểm ra=推到脸
+- Âm thanh: 保留原声
+- Phụ đề: Cậu nghe hết rồi đấy.
+- Thời gian phụ đề: 0.40-2.00
+- Chữ trên hình: 0.50-3.50 Bảng hệ thống Kết nối hệ thống thành công｜创作者认证（Sử thi）｜全站第 1 位（Huyền thoại）
 
-## CUT-EP001-003 · 倒计时接着走
+## CUT-EP001-003 · Đếm ngược接着走
 
-- 来源：MOTION-EP001-005 · 制作成果/videos/tick.mp4
-- 入点：1.00
-- 出点：3.00
-- 时长：2.00
-- 取舍：入点=抬眼；出点=笑僵
-- 声音：保留原声
-- 字幕：无
-- 画面文字：0.00-2.00 任务面板 任务：五天内｜0 / 1000000（倒计时：接续）
+- Nguồn: MOTION-EP001-005 · Kết quả sản xuất/videos/tick.mp4
+- Điểm vào: 1.00
+- Điểm ra: 3.00
+- Thời lượng: 2.00
+- Lý do lựa chọn: Điểm vào=抬眼；Điểm ra=笑僵
+- Âm thanh: 保留原声
+- Phụ đề: Không
+- Chữ trên hình: 0.00-2.00 Bảng nhiệm vụ 任务：五天内｜0 / 1000000（Đếm ngược：Nối tiếp）
 """
 # The static route beside a video cut: keyframes from the storyboard and the
 # image prompts, camera moves, and voice lines numbered, plain and with gain.
-STILL_CUT_LIST = """# EP001 剪辑单
+STILL_CUT_LIST = """# EP001 Danh sách dựng
 
-- 画幅与帧率：1080×1920 · 24fps
+- Tỷ lệ khung và tốc độ khung: 1080×1920 · 24fps
 
-## CUT-EP001-001 · 攥紧的茶杯
+## CUT-EP001-001 · Ly trà bị siết chặt
 
-- 来源：MOTION-EP001-001 · 制作成果/videos/cup.mp4
-- 入点：0.30
-- 出点：3.30
-- 时长：3.00
-- 取舍：入点=起势删掉；出点=动作落定
-- 声音：保留原声
-- 配音：0.40 制作成果/audio/L03.mp3
+- Nguồn: MOTION-EP001-001 · Kết quả sản xuất/videos/cup.mp4
+- Điểm vào: 0.30
+- Điểm ra: 3.30
+- Thời lượng: 3.00
+- Lý do lựa chọn: Điểm vào=起势删掉；Điểm ra=Hành động落定
+- Âm thanh: 保留原声
+- Lồng tiếng: 0.40 Kết quả sản xuất/audio/L03.mp3
 
-## CUT-EP001-002 · 四个号，四个粉
+## CUT-EP001-002 · Bốn tài khoản, bốn người theo dõi
 
-- 来源：SHOT-EP001-002 · 制作成果/images/002.png
-- 入点：0.00
-- 出点：2.50
-- 时长：2.50
-- 取舍：入点=起；出点=止
-- 声音：配音
-- 运镜：推近 2.5%/秒
-- 环境声：-0.40 制作成果/audio/S_room.mp3（增益：+3）
-- 字幕 1：0.10-1.20 火箭军？（重点：火箭军）
-- 配音 1：0.10 制作成果/audio/L01.mp3（增益：-2）
-- 配音 2：1.30 制作成果/audio/L02.mp3（起点：0.15；增益：+1.5）
-- 音效：0.00-1.00 制作成果/audio/S_laugh.mp3（增益：-4；起点：1.40）
+- Nguồn: SHOT-EP001-002 · Kết quả sản xuất/images/002.png
+- Điểm vào: 0.00
+- Điểm ra: 2.50
+- Thời lượng: 2.50
+- Lý do lựa chọn: Điểm vào=Bắt đầu；Điểm ra=Kết thúc
+- Âm thanh: Lồng tiếng
+- Chuyển động máy: Tiến máy 2.5%/giây
+- Âm thanh môi trường: -0.40 Kết quả sản xuất/audio/S_room.mp3（Độ lợi：+3）
+- Phụ đề 1：0.10-1.20 Bộ đội tên lửa à?（Từ nhấn：Bộ đội tên lửa）
+- Lồng tiếng 1：0.10 Kết quả sản xuất/audio/L01.mp3（Độ lợi：-2）
+- Lồng tiếng 2：1.30 Kết quả sản xuất/audio/L02.mp3（Điểm đầu：0.15；Độ lợi：+1.5）
+- Hiệu ứng âm thanh: 0.00-1.00 Kết quả sản xuất/audio/S_laugh.mp3（Độ lợi：-4；Điểm đầu：1.40）
 
 ## CUT-EP001-003 · 办公室
 
-- 来源：IMG-OFFICE-PLATE · 制作成果/images/office.jpg
-- 入点：0.00
-- 出点：1.50
-- 时长：1.50
-- 取舍：入点=起；出点=止
-- 声音：环境
-- 环境声：0.50 无
-- 配音：-0.60 制作成果/audio/L04.mp3
+- Nguồn: IMG-OFFICE-PLATE · Kết quả sản xuất/images/office.jpg
+- Điểm vào: 0.00
+- Điểm ra: 1.50
+- Thời lượng: 1.50
+- Lý do lựa chọn: Điểm vào=Bắt đầu；Điểm ra=Kết thúc
+- Âm thanh: 环境
+- Âm thanh môi trường: 0.50 Không
+- Lồng tiếng: -0.60 Kết quả sản xuất/audio/L04.mp3
 """
-REVIEW = """# EP001 审查
+REVIEW = """# EP001 Thẩm định
 
-- 范围：剧本、分镜、剪辑单
-- 结论：REVISE
-- 复核方式：独立 reviewer
+- Phạm vi: Kịch bản、Phân cảnh、Danh sách dựng
+- Kết luận: REVISE
+- Cách kiểm tra lại: Độc lập reviewer
 
-## Blocker · REV-001 · 「空白才好」落地时看不到对手的判断
-- 位置：剧本.md / EP001-SC001；分镜.md / SHOT-EP001-010、SHOT-EP001-011
-- 证据：中间没有他听到这句话的反应。
-- 影响：反转的力量减半。
-- 修改要求：先给周薄森半拍停顿。
+## Blocker · REV-001 · 「Trắng tay càng hay」落地时看不到对手的判断
+- Vị trí: Kịch bản.md / EP001-SC001；Phân cảnh.md / SHOT-EP001-010、SHOT-EP001-011
+- Bằng chứng: 中间Không tìm thấy他听到这句话的反应。
+- Ảnh hưởng: 反转的力量减半。
+- Yêu cầu chỉnh sửa: Cho Chu Bạc Sâm ngừng nửa nhịp trước。
 - 规则：STY-14 · reviewed_invariant
 
-## Minor · REV-002 · 字幕和面板同时出现
-- 位置：剪辑单.md / CUT-EP001-002
-- 证据：重叠。
-- 影响：容易扫过去。
-- 修改要求：字幕推后。
+## Minor · REV-002 · Phụ đề和Bảng同时Xuất hiện
+- Vị trí: Danh sách dựng.md / CUT-EP001-002
+- Bằng chứng: 重叠。
+- Ảnh hưởng: 容易扫过去。
+- Yêu cầu chỉnh sửa: Phụ đề推后。
 - 规则：EDT-03 · craft_default
 """
 PIXEL = bytes.fromhex(
@@ -2334,7 +2336,7 @@ def make_creator_project(root: Path, *, rhythm: bool = True) -> None:
 
     root.mkdir(parents=True)
     manifest = {
-        "project_id": "creator", "title": "让你管账号", "current_checkpoint": "draft",
+        "project_id": "creator", "title": "Giao bạn quản lý tài khoản", "current_checkpoint": "draft",
         "format": {"episode_count": 8, "target_seconds_per_episode": 60, "aspect_ratio": "9:16"},
     }
     if rhythm:
@@ -2342,37 +2344,37 @@ def make_creator_project(root: Path, *, rhythm: bool = True) -> None:
     (root / "short-drama.json").write_text(
         json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
     )
-    episode = root / "剧集/EP001"
+    episode = root / "Tập phim/EP001"
     episode.mkdir(parents=True)
     for name in DOCUMENTS:
         (episode / name).write_text(example(name), encoding="utf-8")
-    board = example("分镜.md")
+    board = example("Phân cảnh.md")
     # SHOT-001 binds a first frame that exists; SHOT-002 one that does not.
     for number, image in (("001", "001.png"), ("002", "missing.png")):
         slot = (
-            f"REF-START-{number}（顺序：1）· 剧集/EP001/制作成果/images/{image}《起始帧》"
-            "（用途：起始帧；控制：构图；不得控制：动作）。"
+            f"REF-START-{number}（Thứ tự：1）· Tập phim/EP001/Kết quả sản xuất/images/{image}《Khung hình đầu》"
+            "（Vai trò：Khung hình đầu；Chi phối：Bố cục；Không được chi phối：Hành động）。"
         )
         head, _, rest = board.partition(f"## SHOT-EP001-{number}")
-        rest = rest.replace("- 输入参考图：无（文生视频）。", f"- 输入参考图：{slot}", 1)
+        rest = rest.replace("- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).", f"- Ảnh tham chiếu đầu vào: {slot}", 1)
         board = f"{head}## SHOT-EP001-{number}{rest}"
-    (episode / "分镜.md").write_text(board, encoding="utf-8")
-    (episode / "剪辑单.md").write_text(CUT_LIST, encoding="utf-8")
-    (episode / "制作成果/images").mkdir(parents=True)
-    (episode / "制作成果/images/001.png").write_bytes(PIXEL)
-    (episode / "制作成果/videos").mkdir(parents=True)
-    (episode / "制作成果/videos/cup.mp4").write_bytes(b"\x00" * 64)
-    # Named like the shot it would be, but no 来源 line points at it.
-    (episode / "制作成果/videos/SHOT-EP001-002.mp4").write_bytes(b"\x00" * 64)
-    (episode / "制作成果/成片").mkdir(parents=True)
-    (episode / "制作成果/成片/成片.mp4").write_bytes(b"\x00" * 64)
-    (root / "剧集/EP002").mkdir(parents=True)
-    (root / "剧集/EP002/剧本.md").write_text(
-        example("剧本.md").replace("EP001", "EP002").replace("四个号，四个粉", "五天一百万", 1),
+    (episode / "Phân cảnh.md").write_text(board, encoding="utf-8")
+    (episode / "Danh sách dựng.md").write_text(CUT_LIST, encoding="utf-8")
+    (episode / "Kết quả sản xuất/images").mkdir(parents=True)
+    (episode / "Kết quả sản xuất/images/001.png").write_bytes(PIXEL)
+    (episode / "Kết quả sản xuất/videos").mkdir(parents=True)
+    (episode / "Kết quả sản xuất/videos/cup.mp4").write_bytes(b"\x00" * 64)
+    # Named like the shot it would be, but no Nguồn line points at it.
+    (episode / "Kết quả sản xuất/videos/SHOT-EP001-002.mp4").write_bytes(b"\x00" * 64)
+    (episode / "Kết quả sản xuất/Phim hoàn chỉnh").mkdir(parents=True)
+    (episode / "Kết quả sản xuất/Phim hoàn chỉnh/Phim hoàn chỉnh.mp4").write_bytes(b"\x00" * 64)
+    (root / "Tập phim/EP002").mkdir(parents=True)
+    (root / "Tập phim/EP002/Kịch bản.md").write_text(
+        example("Kịch bản.md").replace("EP001", "EP002").replace("Bốn tài khoản, bốn người theo dõi", "Năm ngày, một triệu", 1),
         encoding="utf-8",
     )
-    (root / "审查").mkdir()
-    (root / "审查/EP001-审查.md").write_text(REVIEW, encoding="utf-8")
+    (root / "Thẩm định").mkdir()
+    (root / "Thẩm định/EP001-Thẩm định.md").write_text(REVIEW, encoding="utf-8")
 
 
 class CreatorViewsTests(unittest.TestCase):
@@ -2387,7 +2389,7 @@ class CreatorViewsTests(unittest.TestCase):
         episode = self.episode()
         metrics = episode["metrics"]
         self.assertEqual(episode["problems"], [])
-        self.assertEqual(episode["title"], "四个号，四个粉")
+        self.assertEqual(episode["title"], "Bốn tài khoản, bốn người theo dõi")
         self.assertEqual((metrics["shots"], metrics["seconds"]), (22, 62))
         self.assertEqual(metrics["close"], 0.5)
         self.assertEqual(metrics["unsized"], 1)
@@ -2397,39 +2399,39 @@ class CreatorViewsTests(unittest.TestCase):
         self.assertEqual([scene["id"] for scene in episode["script"]["scenes"]], ["EP001-SC001", "EP001-SC002"])
 
     def test_scene_blocking_is_read_from_the_storyboard_head(self) -> None:
-        # Shots record only changes against their scene's 场景站位, so the
+        # Shots record only changes against their scene's Bố trí cảnh, so the
         # dashboard has to carry the block or those changes read without a baseline.
         blocking = self.episode()["board"]["blocking"]
         self.assertEqual(
             [(block["scene"], block["place"]) for block in blocking],
-            [("EP001-SC001", "副团长办公室"), ("EP001-SC002", "文工团办公区 / 江晨工位")],
+            [("EP001-SC001", "Phòng phó trưởng đoàn"), ("EP001-SC002", "Văn phòng đoàn văn công / Bàn làm việc của Giang Thần")],
         )
         rows = dict(blocking[0]["rows"])
-        self.assertIn("周薄森坐在办公桌后", rows["人物"])
-        self.assertIn("机位侧", rows["轴线"])
+        self.assertIn("Chu Bạc Sâm ngồi sau bàn", rows["Nhân vật"])
+        self.assertIn("Phía đặt máy", rows["Trục"])
         # A heading that merely sits in the head is not a blocking block.
-        board = example("分镜.md").replace("## 场景站位 · EP001-SC002", "## 备注 · EP001-SC002")
+        board = example("Phân cảnh.md").replace("## Bố trí cảnh · EP001-SC002", "## Ghi chú thêm · EP001-SC002")
         self.assertEqual(
-            [block["scene"] for block in self.episode(**{"分镜.md": board})["board"]["blocking"]],
+            [block["scene"] for block in self.episode(**{"Phân cảnh.md": board})["board"]["blocking"]],
             ["EP001-SC001"],
         )
 
     def test_a_delivery_group_is_one_submission_standing_for_its_members(self) -> None:
-        video = example("视频提示词.md") + (
-            "\n## GROUP-EP001-01 · 茶杯到双人\n- 成员：MOTION-EP001-001、MOTION-EP001-002\n"
-            "- 时长：7s\n\n### 可复制提示词\n> 镜头1：攥紧的茶杯。镜头2：穿 pine-green lapel service jacket 的四个号四个粉。\n"
+        video = example("Prompt video.md") + (
+            "\n## GROUP-EP001-01 · 茶杯到双人\n- Thành viên: MOTION-EP001-001、MOTION-EP001-002\n"
+            "- Thời lượng: 7s\n\n### Prompt có thể sao chép\n> Cú máy1：Ly trà bị siết chặt。Cú máy2：穿 pine-green lapel service jacket 的四个号四个粉。\n"
         )
-        episode = self.episode(**{"视频提示词.md": video})
+        episode = self.episode(**{"Prompt video.md": video})
         self.assertEqual(
             episode["videoGroups"],
             [{
                 "id": "GROUP-EP001-01", "n": "01", "title": "茶杯到双人",
                 "members": ["MOTION-EP001-001", "MOTION-EP001-002"], "sec": 7.0,
-                "prompt": "镜头1：攥紧的茶杯。镜头2：穿 pine-green lapel service jacket 的四个号四个粉。",
+                "prompt": "Cú máy1：Ly trà bị siết chặt。Cú máy2：穿 pine-green lapel service jacket 的四个号四个粉。",
             }],
         )
         self.assertEqual(len(episode["videoPrompts"]), 22)
-        hits = views.search(views.search_entries(episode), "镜头1：攥紧的茶杯")
+        hits = views.search(views.search_entries(episode), "Cú máy1：Ly trà bị siết chặt")
         self.assertIn("GROUP-EP001-01", [hit.get("id") for hit in hits])
         # A member's own card is folded into the group, so its search hit opens
         # the shot drawer, where the member prompt is still shown.
@@ -2440,18 +2442,18 @@ class CreatorViewsTests(unittest.TestCase):
         self.assertEqual((member["view"], member.get("id")), ("prompts", "GROUP-EP001-01"))
 
     def test_a_group_with_a_missing_member_hides_nothing(self) -> None:
-        video = example("视频提示词.md") + (
-            "\n## GROUP-EP001-01 · 有缺口\n- 成员：MOTION-EP001-999、MOTION-EP001-001\n"
-            "- 时长：3s\n\n### 可复制提示词\n> 镜头1：……\n"
+        video = example("Prompt video.md") + (
+            "\n## GROUP-EP001-01 · 有缺口\n- Thành viên: MOTION-EP001-999、MOTION-EP001-001\n"
+            "- Thời lượng: 3s\n\n### Prompt có thể sao chép\n> Cú máy1：……\n"
         )
-        episode = self.episode(**{"视频提示词.md": video})
+        episode = self.episode(**{"Prompt video.md": video})
         self.assertEqual(episode["videoGroups"], [])
         self.assertTrue(any("GROUP-EP001-01" in problem and "MOTION-EP001-999" in problem for problem in episode["problems"]))
         member = next(row for row in views.search_entries(episode) if row["w"] == "MOTION-EP001-001")
         self.assertEqual(member["view"], "prompts")
 
     def test_out_of_order_or_repeated_groups_hide_nothing(self) -> None:
-        group = "\n## {gid} · 坏分组\n- 成员：{members}\n- 时长：{sec}\n\n### 可复制提示词\n> 镜头1：……\n"
+        group = "\n## {gid} · 坏Nhóm\n- Thành viên: {members}\n- Thời lượng: {sec}\n\n### Prompt có thể sao chép\n> Cú máy1：……\n"
         cases = {
             "gap": group.format(gid="GROUP-EP001-01", members="MOTION-EP001-001、MOTION-EP001-003", sec="5s"),
             "across scenes": group.format(gid="GROUP-EP001-01", members="MOTION-EP001-013、MOTION-EP001-014", sec="{sec}"),
@@ -2466,7 +2468,7 @@ class CreatorViewsTests(unittest.TestCase):
         )
         for label, extra in cases.items():
             with self.subTest(case=label):
-                episode = self.episode(**{"视频提示词.md": example("视频提示词.md") + extra})
+                episode = self.episode(**{"Prompt video.md": example("Prompt video.md") + extra})
                 self.assertEqual(episode["videoGroups"], [])
                 self.assertTrue(any("GROUP-EP001-01" in problem for problem in episode["problems"]))
 
@@ -2474,77 +2476,77 @@ class CreatorViewsTests(unittest.TestCase):
         bodies = {prompt["id"]: prompt["prompt"] for prompt in self.episode()["videoPrompts"]}
         body = bodies["MOTION-EP001-001"] + " " + bodies["MOTION-EP001-002"]
         seconds = sum(p["sec"] for p in self.episode()["videoPrompts"] if p["id"] in ("MOTION-EP001-001", "MOTION-EP001-002"))
-        video = example("视频提示词.md") + (
-            f"\n## GROUP-EP001-01 · 时长不对\n- 成员：MOTION-EP001-001、MOTION-EP001-002\n- 时长：{seconds + 3:g}s\n\n### 可复制提示词\n> {body}\n"
+        video = example("Prompt video.md") + (
+            f"\n## GROUP-EP001-01 · Thời lượng不对\n- Thành viên: MOTION-EP001-001、MOTION-EP001-002\n- Thời lượng: {seconds + 3:g}s\n\n### Prompt có thể sao chép\n> {body}\n"
         )
-        episode = self.episode(**{"视频提示词.md": video})
+        episode = self.episode(**{"Prompt video.md": video})
         self.assertEqual(episode["videoGroups"], [])
-        self.assertTrue(any("GROUP-EP001-01" in problem and "时长" in problem for problem in episode["problems"]))
+        self.assertTrue(any("GROUP-EP001-01" in problem and "Thời lượng" in problem for problem in episode["problems"]))
 
     def test_an_unpaired_storyboard_keeps_groups_unfolded(self) -> None:
-        board = example("分镜.md")
+        board = example("Phân cảnh.md")
         cut = board.index("## SHOT-EP001-022")
-        video = example("视频提示词.md") + (
-            "\n## GROUP-EP001-01 · 成对\n- 成员：MOTION-EP001-001、MOTION-EP001-002\n- 时长：7s\n\n"
-            "### 可复制提示词\n> 穿 pine-green lapel service jacket 的镜头。\n"
+        video = example("Prompt video.md") + (
+            "\n## GROUP-EP001-01 · 成对\n- Thành viên: MOTION-EP001-001、MOTION-EP001-002\n- Thời lượng: 7s\n\n"
+            "### Prompt có thể sao chép\n> 穿 pine-green lapel service jacket 的Cú máy。\n"
         )
-        episode = self.episode(**{"分镜.md": board[:cut], "视频提示词.md": video})
+        episode = self.episode(**{"Phân cảnh.md": board[:cut], "Prompt video.md": video})
         self.assertEqual(episode["videoGroups"], [])
-        self.assertTrue(any("GROUP-EP001-01" in problem and "未一一对应" in problem for problem in episode["problems"]))
+        self.assertTrue(any("GROUP-EP001-01" in problem and "không tương ứng một-một" in problem.casefold() for problem in episode["problems"]))
 
     def test_an_in_frame_lock_reaches_the_shots_that_list_its_entry(self) -> None:
-        settings = re.sub(r"（镜头：SHOT-EP001-002[^；]*；", "（镜头：入画；", example("视觉设定.md"), count=1)
-        episode = self.episode(**{"视觉设定.md": settings})
+        settings = re.sub(r"\(Cú máy: SHOT-EP001-002[^;]*; ", "(Cú máy: Trong hình; ", example("Thiết kế hình ảnh.md"), count=1)
+        episode = self.episode(**{"Thiết kế hình ảnh.md": settings})
         lock = next(item["lock"] for item in episode["settings"]["items"] if item["lock"])
         listing = [
             shot["id"] for shot in episode["board"]["shots"]
-            if any(b["cat"] == "人物" and b["name"] == "江晨" for b in shot["basis"])
+            if any(b["cat"] == "Nhân vật" and b["name"] == "Giang Thần" for b in shot["basis"])
         ]
-        self.assertEqual((lock["scope"], lock["shots"]), ("入画", listing))
+        self.assertEqual((lock["scope"], lock["shots"]), ("Trong hình", listing))
         self.assertIn("SHOT-EP001-004", listing)
 
     def test_without_a_storyboard_a_gapped_group_hides_nothing(self) -> None:
-        video = example("视频提示词.md") + (
-            "\n## GROUP-EP001-01 · 跳号\n- 成员：MOTION-EP001-001、MOTION-EP001-003\n- 时长：5s\n\n"
-            "### 可复制提示词\n> 穿 pine-green lapel service jacket 的镜头。\n"
+        video = example("Prompt video.md") + (
+            "\n## GROUP-EP001-01 · 跳号\n- Thành viên: MOTION-EP001-001、MOTION-EP001-003\n- Thời lượng: 5s\n\n"
+            "### Prompt có thể sao chép\n> 穿 pine-green lapel service jacket 的Cú máy。\n"
         )
         texts = {name: example(name) for name in DOCUMENTS}
-        texts["视频提示词.md"] = video
-        texts["分镜.md"] = None
+        texts["Prompt video.md"] = video
+        texts["Phân cảnh.md"] = None
         episode = views.read_episode("EP001", texts, REVIEW)
         self.assertEqual(episode["videoGroups"], [])
-        self.assertTrue(any("不相邻" in problem for problem in episode["problems"]))
+        self.assertTrue(any("không liền kề" in problem for problem in episode["problems"]))
 
     def test_an_unfinished_group_without_members_hides_nothing(self) -> None:
-        video = example("视频提示词.md") + "\n## GROUP-EP001-01 · 未写完\n- 时长：5s\n"
-        episode = self.episode(**{"视频提示词.md": video})
+        video = example("Prompt video.md") + "\n## GROUP-EP001-01 · Chưa viết完\n- Thời lượng: 5s\n"
+        episode = self.episode(**{"Prompt video.md": video})
         self.assertEqual(episode["videoGroups"], [])
         self.assertEqual(len(episode["videoPrompts"]), 22)
         self.assertTrue(any("GROUP-EP001-01" in problem for problem in episode["problems"]))
 
     def test_a_misspelled_member_hides_nothing(self) -> None:
-        video = example("视频提示词.md") + (
-            "\n## GROUP-EP001-01 · 拼错\n- 成员：MOTION-EP001-001、MOTON-EP001-002\n"
-            "- 时长：7s\n\n### 可复制提示词\n> 镜头1：……\n"
+        video = example("Prompt video.md") + (
+            "\n## GROUP-EP001-01 · 拼错\n- Thành viên: MOTION-EP001-001、MOTON-EP001-002\n"
+            "- Thời lượng: 7s\n\n### Prompt có thể sao chép\n> Cú máy1：……\n"
         )
-        episode = self.episode(**{"视频提示词.md": video})
+        episode = self.episode(**{"Prompt video.md": video})
         self.assertEqual(episode["videoGroups"], [])
         self.assertTrue(any("MOTON-EP001-002" in problem for problem in episode["problems"]))
 
     def test_groups_that_share_members_hide_nothing(self) -> None:
-        group = "\n## {gid} · 重叠\n- 成员：MOTION-EP001-001、MOTION-EP001-002\n- 时长：7s\n\n### 可复制提示词\n> 镜头1：……\n"
-        video = example("视频提示词.md") + group.format(gid="GROUP-EP001-01") + group.format(gid="GROUP-EP001-02")
-        episode = self.episode(**{"视频提示词.md": video})
+        group = "\n## {gid} · 重叠\n- Thành viên: MOTION-EP001-001、MOTION-EP001-002\n- Thời lượng: 7s\n\n### Prompt có thể sao chép\n> Cú máy1：……\n"
+        video = example("Prompt video.md") + group.format(gid="GROUP-EP001-01") + group.format(gid="GROUP-EP001-02")
+        episode = self.episode(**{"Prompt video.md": video})
         self.assertEqual(episode["videoGroups"], [])
         self.assertTrue(any("GROUP-EP001-02" in problem for problem in episode["problems"]))
 
     def test_a_group_without_a_usable_body_hides_nothing(self) -> None:
-        video = example("视频提示词.md") + (
-            "\n## GROUP-EP001-01 · 无正文\n- 成员：MOTION-EP001-001、MOTION-EP001-002\n- 时长：7s\n"
+        video = example("Prompt video.md") + (
+            "\n## GROUP-EP001-01 · 无正文\n- Thành viên: MOTION-EP001-001、MOTION-EP001-002\n- Thời lượng: 7s\n"
         )
-        episode = self.episode(**{"视频提示词.md": video})
+        episode = self.episode(**{"Prompt video.md": video})
         self.assertEqual(episode["videoGroups"], [])
-        self.assertTrue(any("GROUP-EP001-01" in problem and "可复制提示词" in problem for problem in episode["problems"]))
+        self.assertTrue(any("GROUP-EP001-01" in problem and "Prompt có thể sao chép" in problem for problem in episode["problems"]))
 
     def test_the_storyboard_is_read_by_the_checkers_own_functions(self) -> None:
         # Change what the checker thinks a duration is and the dashboard follows;
@@ -2553,18 +2555,22 @@ class CreatorViewsTests(unittest.TestCase):
             metrics = self.episode()["metrics"]
         self.assertEqual(metrics["seconds"], 22)
 
+    def test_vietnamese_scale_in_a_camera_transition(self) -> None:
+        self.assertEqual(views.shot_scales("Trung cảnh, tiến đến chi tiết bàn tay"), ["Trung cảnh", "Chi tiết"])
+        self.assertEqual(views.shot_scales("TOÀN CẢNH, sân ga nhiều chi tiết"), ["Toàn cảnh"])
+
     def test_shot_scale_reads_the_first_rung_whole(self) -> None:
-        self.assertEqual(views.shot_scale("过肩中近景，桌面高度"), "中近景")
-        self.assertEqual(views.shot_scale("手与茶杯大特写"), "大特写")
-        self.assertEqual(views.shot_scale("江晨近景，三分之四侧"), "近景")
+        self.assertEqual(views.shot_scale("过肩Trung cận，桌面高度"), "Trung cận")
+        self.assertEqual(views.shot_scale("手与茶杯Đặc tả"), "Đặc tả")
+        self.assertEqual(views.shot_scale("Giang ThầnCận cảnh，三分之四侧"), "Cận cảnh")
         self.assertEqual(views.shot_scale("越过右肩看屏幕"), "")
-        self.assertNotIn("中近景", views.CLOSE_SCALES)
+        self.assertNotIn("Trung cận", views.CLOSE_SCALES)
 
     def test_season_prefixed_scenes_read_like_the_write_stage_index(self) -> None:
         estimate = load_script(
             "season_duration_estimate", SUITE / "skills/short-drama-write/scripts/duration_estimate.py"
         )
-        text = example("剧本.md")
+        text = example("Kịch bản.md")
         mixed = text.replace("## EP001-SC002", "## S01-EP001-SC002", 1)
         for screenplay in (text.replace("## EP001-SC", "## S01-EP001-SC"), mixed):
             with self.subTest(prefixed=screenplay.count("## S01-")):
@@ -2578,7 +2584,7 @@ class CreatorViewsTests(unittest.TestCase):
         estimate = load_script(
             "cue_duration_estimate", SUITE / "skills/short-drama-write/scripts/duration_estimate.py"
         )
-        text = "# EP001\n\n## EP001-SC001 内 · 船舱 · 夜\n\n[OS] 船员（隔着门喊）：关窗，水进来了！\n"
+        text = "# EP001\n\n## EP001-SC001 Nội · 船舱 · Đêm\n\n[OS] 船员（隔着门喊）：关窗，水进来了！\n"
         ours = views.parse_screenplay(text)
         blocks, issues = estimate.parse_screenplay(text.encode("utf-8"), frozenset({"船员"}))
         self.assertEqual(issues, [])
@@ -2594,7 +2600,7 @@ class CreatorViewsTests(unittest.TestCase):
         estimate = load_script(
             "parity_duration_estimate", SUITE / "skills/short-drama-write/scripts/duration_estimate.py"
         )
-        text = example("剧本.md")
+        text = example("Kịch bản.md")
         ours = views.parse_screenplay(text)
         speakers = frozenset(
             block["who"] for scene in ours["scenes"] for block in scene["blocks"] if block["k"] == "line"
@@ -2635,7 +2641,7 @@ class CreatorViewsTests(unittest.TestCase):
         edit = load_script("parity_edit_tool", SUITE / "skills/short-drama-edit/scripts/edit_tool.py")
         for name, document in (("video", CUT_LIST), ("stills", STILL_CUT_LIST)):
             with self.subTest(name), tempfile.TemporaryDirectory() as directory:
-                path = Path(directory) / "剪辑单.md"
+                path = Path(directory) / "Danh sách dựng.md"
                 path.write_text(document, encoding="utf-8")
                 delivery, cuts, unused = edit.parse_cut_list(path)
                 self.assert_cut_list_parity(views.parse_cut_list(document), delivery, cuts, unused, edit)
@@ -2688,18 +2694,18 @@ class CreatorViewsTests(unittest.TestCase):
         self.assertEqual([cut["at"] for cut in cuts], [0, 3.0, 5.5])
 
     def test_a_document_that_does_not_parse_falls_back_instead_of_failing(self) -> None:
-        broken_cut = CUT_LIST.replace("- 来源：MOTION-EP001-001 · 制作成果/videos/cup.mp4\n", "")
-        episode = self.episode(**{"分镜.md": "# EP001 分镜\n\n随手记的几句。\n", "剪辑单.md": broken_cut})
+        broken_cut = CUT_LIST.replace("- Nguồn: MOTION-EP001-001 · Kết quả sản xuất/videos/cup.mp4\n", "")
+        episode = self.episode(**{"Phân cảnh.md": "# EP001 Phân cảnh\n\n随手记的几句。\n", "Danh sách dựng.md": broken_cut})
         self.assertIsNone(episode["board"])
         self.assertEqual([cut["id"] for cut in episode["cutlist"]["cuts"]], ["CUT-EP001-002", "CUT-EP001-003"])
-        self.assertTrue(any("分镜.md" in problem for problem in episode["problems"]))
+        self.assertTrue(any("Phân cảnh.md" in problem for problem in episode["problems"]))
         # Nothing else is lost because one document is unreadable.
         self.assertIsNotNone(episode["script"])
         self.assertEqual(episode["metrics"]["shots"], 0)
 
     def test_review_keeps_what_to_change_and_drops_reviewer_internals(self) -> None:
         review = views.parse_review(REVIEW)
-        self.assertEqual(review["verdict"], "需要修改")
+        self.assertEqual(review["verdict"], "Cần chỉnh sửa")
         self.assertTrue(review["independent"])
         self.assertEqual([item["sev"] for item in review["findings"]], ["must", "could"])
         self.assertEqual(
@@ -2709,16 +2715,16 @@ class CreatorViewsTests(unittest.TestCase):
         for internal in ("STY-14", "EDT-03", "reviewed_invariant", "craft_default", "Blocker"):
             self.assertNotIn(internal, visible)
         # A review not written in the suggested structure is shown as text.
-        self.assertEqual(views.parse_review("# EP001 审查意见\n\n- 第 3 镜的笑意来得太早。\n")["findings"], [])
+        self.assertEqual(views.parse_review("# EP001 Nhận xét thẩm định\n\n- Số 3 镜的笑意来得太早。\n")["findings"], [])
 
     def test_visual_settings_keep_the_era_locks_and_overlay_entries(self) -> None:
-        settings = views.parse_settings(example("视觉设定.md"))
-        self.assertEqual(settings["era"]["period"], "当下（2020 年代）")
-        self.assertIn("制服", [facet["k"] for facet in settings["era"]["facets"]])
+        settings = views.parse_settings(example("Thiết kế hình ảnh.md"))
+        self.assertEqual(settings["era"]["period"], "Hiện tại (thập niên 2020)")
+        self.assertIn("Quân phục", [facet["k"] for facet in settings["era"]["facets"]])
         items = {item["name"]: item for item in settings["items"]}
-        self.assertEqual(items["江晨"]["lock"]["surface"], "pine-green lapel service jacket")
-        self.assertEqual(len(items["江晨"]["lock"]["shots"]), 11)
-        self.assertEqual([name for name, item in items.items() if item["overlay"]], ["系统面板"])
+        self.assertEqual(items["Giang Thần"]["lock"]["surface"], "pine-green lapel service jacket")
+        self.assertEqual(len(items["Giang Thần"]["lock"]["shots"]), 11)
+        self.assertEqual([name for name, item in items.items() if item["overlay"]], ["Bảng hệ thống"])
 
     def test_the_episode_id_spelling_is_the_project_tools(self) -> None:
         tool = dashboard_server.load_project_tool(SKILL)
@@ -2731,66 +2737,66 @@ class CreatorViewsTests(unittest.TestCase):
 
     def test_search_finds_lines_shots_and_settings(self) -> None:
         rows = views.search_entries(self.episode())
-        groups = {hit["g"] for hit in views.search(rows, "茶杯")}
-        self.assertTrue({"镜头", "剧本动作", "设定"} <= groups)
-        line = views.search(rows, "空白才好")
-        self.assertIn(("台词", "script", "EP001-SC001"), {(hit["g"], hit["view"], hit["arg"]) for hit in line})
+        groups = {hit["g"] for hit in views.search(rows, "ly trà")}
+        self.assertTrue({"Cú máy", "Hành động trong kịch bản", "Thiết kế"} <= groups)
+        line = views.search(rows, "Trắng tay càng hay")
+        self.assertIn(("Lời thoại", "script", "EP001-SC001"), {(hit["g"], hit["view"], hit["arg"]) for hit in line})
         self.assertEqual(views.search(rows, "   "), [])
 
     def test_cut_list_zika_overlap_zero_img_closing_keyframe_and_multi_locks(self) -> None:
         cut_doc = (
-            "# EP001 剪辑单\n\n"
-            "## CUT-EP001-001 · 字卡与叠音\n"
-            "- 来源：SHOT-EP001-001 · 制作成果/images/001.png\n"
-            "- 入点：0.00\n"
-            "- 出点：2.50\n"
-            "- 时长：2.50\n"
-            "- 声音：配音\n"
-            "- 画面文字：0.00-1.50 字卡 第一章｜暗涌\n"
-            "- 配音 1：0.10 制作成果/audio/L01.mp3（叠音）\n"
-            "- 配音 2：0.80 制作成果/audio/L02.mp3（叠音；起点：0.20；增益：-2dB）\n"
-            "- 配音 3：1.40 制作成果/audio/L03.mp3（增益：-2dB；叠音）\n"
+            "# EP001 Danh sách dựng\n\n"
+            "## CUT-EP001-001 · Thẻ chữ与Chồng âm\n"
+            "- Nguồn: SHOT-EP001-001 · Kết quả sản xuất/images/001.png\n"
+            "- Điểm vào: 0.00\n"
+            "- Điểm ra: 2.50\n"
+            "- Thời lượng: 2.50\n"
+            "- Âm thanh: Lồng tiếng\n"
+            "- Chữ trên hình: 0.00-1.50 Thẻ chữ Bến phà|Chạng vạng\n"
+            "- Lồng tiếng 1：0.10 Kết quả sản xuất/audio/L01.mp3（Chồng âm）\n"
+            "- Lồng tiếng 2：0.80 Kết quả sản xuất/audio/L02.mp3（Chồng âm；Điểm đầu：0.20；Độ lợi：-2dB）\n"
+            "- Lồng tiếng 3：1.40 Kết quả sản xuất/audio/L03.mp3（Độ lợi：-2dB；Chồng âm）\n"
         )
         cut = views.parse_cut_list(cut_doc)["cuts"][0]
-        self.assertEqual(cut["texts"][0]["style"], "字卡")
-        self.assertEqual(cut["texts"][0]["items"], ["第一章", "暗涌"])
+        self.assertEqual(cut["texts"][0]["style"], "Thẻ chữ")
+        self.assertEqual(cut["texts"][0]["items"], ["Bến phà", "Chạng vạng"])
         self.assertEqual(
             [(v["path"], v.get("overlap"), v["from"], v["gain"]) for v in cut["voices"]],
             [
-                ("制作成果/audio/L01.mp3", True, 0.0, 0.0),
-                ("制作成果/audio/L02.mp3", True, 0.2, -2.0),
-                ("制作成果/audio/L03.mp3", True, 0.0, -2.0),
+                ("Kết quả sản xuất/audio/L01.mp3", True, 0.0, 0.0),
+                ("Kết quả sản xuất/audio/L02.mp3", True, 0.2, -2.0),
+                ("Kết quả sản xuất/audio/L03.mp3", True, 0.0, -2.0),
             ],
         )
 
-        # 0-IMG 图片提示词.md returns [] without error; malformed ## IMG still raises ValueError.
-        zero_img_doc = "# EP001 图片提示词\n\n本集直接复用既有实拍图片，无新增条目。\n"
+        # 0-IMG Prompt ảnh.md returns [] without error; malformed ## IMG still raises ValueError.
+        zero_img_doc = "# EP001 Prompt ảnh\n\nTập này直接复用既有Quay người thậtHình ảnh tĩnh，无新增条目。\n"
         self.assertEqual(views.parse_image_prompts(zero_img_doc), [])
         with self.assertRaises(ValueError):
-            views.parse_image_prompts("# EP001 图片提示词\n\n## IMG 缺少编号\n")
+            views.parse_image_prompts("# EP001 Prompt ảnh\n\n## IMG 缺少Mã số\n")
 
-        # 尾帧提示词 is extracted and indexed; multiple 连戏锁 lines per entry are collected and indexed.
-        board = example("分镜.md").replace(
+        # Prompt khung cuối is extracted and indexed; multiple Khóa liên tục lines per entry are collected and indexed.
+        board = example("Phân cảnh.md").replace(
             "## SHOT-EP001-002",
-            "### 尾帧提示词\n> 9:16 closing frame with amber dusk light on the glass tumbler.\n\n## SHOT-EP001-002",
+            "### Prompt khung cuối\n> 9:16 closing frame with amber dusk light on the glass tumbler.\n\n## SHOT-EP001-002",
             1,
         )
         second_lock = (
-            "* 连戏锁: LOCK-JIANGCHEN-BADGE《江晨胸牌》（镜头：入画）· 锁定词：silver-rimmed name badge"
+            "* Khóa liên tục: LOCK-JIANGCHEN-BADGE《Giang Thần胸牌》（Cú máy：Trong hình）· Cụm từ cố định：silver-rimmed name badge"
         )
-        settings_doc = example("视觉设定.md").replace(
-            "- 连戏锁：LOCK-JIANGCHEN-DRESS",
-            second_lock + "\n- 连戏锁：LOCK-JIANGCHEN-DRESS",
+        settings_doc = example("Thiết kế hình ảnh.md").replace(
+            "- Khóa liên tục: LOCK-JIANGCHEN-DRESS",
+            second_lock + "\n- Khóa liên tục: LOCK-JIANGCHEN-DRESS",
             1,
         )
         ep = self.episode(
-            **{"图片提示词.md": zero_img_doc, "分镜.md": board, "视觉设定.md": settings_doc}
+            **{"Prompt ảnh.md": zero_img_doc, "Phân cảnh.md": board, "Thiết kế hình ảnh.md": settings_doc}
         )
         self.assertEqual(ep["problems"], [])
         self.assertEqual(ep["imagePrompts"], [])
         shot_001 = ep["board"]["shots"][0]
         self.assertIn("amber dusk light", shot_001["closing_keyframe"])
-        jc = next(item for item in ep["settings"]["items"] if item["name"] == "江晨")
+        jc = next(item for item in ep["settings"]["items"] if item["name"] == "Giang Thần")
         self.assertEqual(len(jc["locks"]), 2)
         self.assertEqual(jc["lock"], jc["locks"][0])
         self.assertEqual([lk["id"] for lk in jc["locks"]], ["LOCK-JIANGCHEN-BADGE", "LOCK-JIANGCHEN-DRESS"])
@@ -2799,21 +2805,21 @@ class CreatorViewsTests(unittest.TestCase):
         rows = views.search_entries(ep)
         self.assertEqual(
             [(h["g"], h["arg"]) for h in views.search(rows, "amber dusk light")],
-            [("镜头", "SHOT-EP001-001")],
+            [("Cú máy", "SHOT-EP001-001")],
         )
         self.assertEqual(
             [(h["g"], h["arg"]) for h in views.search(rows, "silver-rimmed name badge")],
-            [("设定", "江晨")],
+            [("Thiết kế", "Giang Thần")],
         )
 
     def test_screenplay_reader_aligns_foreign_names_cues_colons_and_comma_actions(self) -> None:
         script = views.parse_screenplay(
             "# EP001 · Night Ferry\n\n"
-            "## EP001-SC001 外 · Pier · 夜\n\n"
+            "## EP001-SC001 Ngoại · Pier · Đêm\n\n"
             "Elena Vance (whispering): Don't look back.\n\n"
             "陈予安（冷笑）：\t把门关上。\n\n"
             "[VO] Marcus Cole (distant)： The train already left.\n\n"
-            "她猛地停下脚步，压低声音：别过来。\n"
+            "她猛地停下脚步，压低Âm thanh：别过来。\n"
         )
         blocks = script["scenes"][0]["blocks"]
         self.assertEqual(
@@ -2822,22 +2828,22 @@ class CreatorViewsTests(unittest.TestCase):
                 ("line", "", "Elena Vance", "whispering", "Don't look back."),
                 ("line", "", "陈予安", "冷笑", "把门关上。"),
                 ("line", "VO", "Marcus Cole", "distant", "The train already left."),
-                ("action", "", "", "", "她猛地停下脚步，压低声音：别过来。"),
+                ("action", "", "", "", "她猛地停下脚步，压低Âm thanh：别过来。"),
             ],
         )
 
     def test_emphasized_field_keys_and_first_keyframe_search_are_indexed(self) -> None:
         settings_doc = (
-            "# EP001 视觉设定\n"
-            "- **制作形态**：真人写实。\n"
-            "- **时代背景**：当下；**照明**：冷白顶灯。\n\n"
-            "## 人物 · 江晨\n"
-            "- **外观特征**：深灰风衣\n"
+            "# EP001 Thiết kế hình ảnh\n"
+            "- **Hình thức sản xuất**：真人写实。\n"
+            "- **Bối cảnh thời đại**：Hiện tại；**照明**：冷白顶灯。\n\n"
+            "## Nhân vật · Giang Thần\n"
+            "- **Đặc điểm ngoại hình**：深灰风衣\n"
             "- __发型__：利落短发\n"
             "- *配饰*：银框眼镜\n"
             "- _步态_：沉稳\n"
-            "- **提示词名称**：Jiang Chen\n"
-            "- **连戏锁**：LOCK-JC-COAT《风衣》（镜头：入画）· 锁定词：charcoal trench coat\n"
+            "- **Tên dùng trong prompt**：Jiang Chen\n"
+            "- **Khóa liên tục**：LOCK-JC-COAT《风衣》（Cú máy：Trong hình）· Cụm từ cố định：charcoal trench coat\n"
         )
         parsed = views.parse_settings(settings_doc)
         self.assertEqual(parsed["form"], "真人写实")
@@ -2845,67 +2851,67 @@ class CreatorViewsTests(unittest.TestCase):
         item = parsed["items"][0]
         self.assertEqual(
             item["fields"],
-            {"外观特征": "深灰风衣", "发型": "利落短发", "配饰": "银框眼镜", "步态": "沉稳"},
+            {"Đặc điểm ngoại hình": "深灰风衣", "发型": "利落短发", "配饰": "银框眼镜", "步态": "沉稳"},
         )
         self.assertEqual(item["designators"], ["Jiang Chen"])
         self.assertEqual(len(item["locks"]), 1)
         self.assertEqual(item["locks"][0]["id"], "LOCK-JC-COAT")
 
         blocking = views.parse_scene_blocking(
-            "# EP001 分镜\n\n## 场景站位 · EP001-SC001 · 茶水间\n- **站位**：左江晨右周薄森\n"
+            "# EP001 Phân cảnh\n\n## Bố trí cảnh · EP001-SC001 · 茶水间\n- **站位**：左Giang Thần右Chu Bạc Sâm\n"
         )
-        self.assertEqual(blocking[0]["rows"], [["站位", "左江晨右周薄森"]])
+        self.assertEqual(blocking[0]["rows"], [["站位", "左Giang Thần右Chu Bạc Sâm"]])
 
-        board = example("分镜.md").replace(
+        board = example("Phân cảnh.md").replace(
             "double-walled glass tea tumbler",
             "cobalt neon reflection on wet asphalt",
             1,
         )
-        ep = self.episode(**{"分镜.md": board})
+        ep = self.episode(**{"Phân cảnh.md": board})
         rows = views.search_entries(ep)
         self.assertEqual(
             [(h["g"], h["arg"]) for h in views.search(rows, "cobalt neon reflection")],
-            [("镜头", "SHOT-EP001-001")],
+            [("Cú máy", "SHOT-EP001-001")],
         )
 
     def test_round_three_review_ligature_search_cut_mapping_blocking_and_screenplay(self) -> None:
         custom_review = (
-            "# EP001 审查\n\n"
-            "- 范围：剧本、分镜\n"
-            "- 结论：PROVISIONAL\n"
-            "- 复核方式：独立 reviewer\n\n"
-            "## Major · REV-010 · 情绪停顿缺失\n"
-            "- 位置：分镜.md / SHOT-EP001-001\n"
-            "- 证据：切得太快。\n"
-            "- 影响：情绪落地不足。\n"
-            "- 修改要求：补拍停顿反应。\n\n"
-            "## 备注\n"
-            "- 修改要求：这条备注不应混进上一条问题。\n\n"
-            "## 被删的强钩子\n"
-            "- 删掉了开场摔杯子的强冲突\n"
+            "# EP001 Thẩm định\n\n"
+            "- Phạm vi: Kịch bản、Phân cảnh\n"
+            "- Kết luận: PROVISIONAL\n"
+            "- Cách kiểm tra lại: Độc lập reviewer\n\n"
+            "## Major · REV-010 · Cảm xúc停顿缺失\n"
+            "- Vị trí: Phân cảnh.md / SHOT-EP001-001\n"
+            "- Bằng chứng: 切得太快。\n"
+            "- Ảnh hưởng: Cảm xúc落地不足。\n"
+            "- Yêu cầu chỉnh sửa: 补拍停顿反应。\n\n"
+            "## Ghi chú thêm\n"
+            "- Yêu cầu chỉnh sửa: 这条Ghi chú thêm不应混进上一条问题。\n\n"
+            "## Điểm thu hút đã lược bỏ\n"
+            "- 删掉了开场摔杯子的强Xung đột\n"
         )
         texts = {name: example(name) for name in DOCUMENTS}
-        texts["剪辑单.md"] = CUT_LIST
+        texts["Danh sách dựng.md"] = CUT_LIST
         ep_review = views.read_episode("EP001", texts, custom_review)
         parsed_review = ep_review["review"]
-        self.assertEqual(parsed_review["verdict"], "待补材料复核")
+        self.assertEqual(parsed_review["verdict"], "Chờ bổ sung tư liệu")
         self.assertEqual(parsed_review["verdictTone"], "warn")
         self.assertEqual(parsed_review["findings"][0]["fix"], "补拍停顿反应。")
-        self.assertEqual(parsed_review["deleted_hooks"], ["删掉了开场摔杯子的强冲突"])
+        self.assertEqual(parsed_review["deleted_hooks"], ["删掉了开场摔杯子的强Xung đột"])
         review_rows = views.search_entries(ep_review)
         self.assertEqual(
             [(h["g"], h["arg"]) for h in views.search(review_rows, "补拍停顿反应")],
-            [("审查", "REV-010")],
+            [("Thẩm định", "REV-010")],
         )
         self.assertEqual(
             [(h["g"], h["view"]) for h in views.search(review_rows, "开场摔杯子")],
-            [("审查", "review")],
+            [("Thẩm định", "review")],
         )
 
         ligature_rows = [
             {
                 "ep": "EP001",
-                "g": "镜头",
+                "g": "Cú máy",
                 "w": "SHOT-EP001-001",
                 "t": "开场",
                 "x": "ﬁnal İSTANBUL Straße target_token here",
@@ -2929,16 +2935,16 @@ class CreatorViewsTests(unittest.TestCase):
         self.assertEqual(len(stripped_fenced.splitlines()), 6)
 
         board_doc = (
-            "# EP001 分镜\n\n"
-            "<!--\n## SHOT-EP001-999 · 注释镜头\n-->\n"
+            "# EP001 Phân cảnh\n\n"
+            "<!--\n## SHOT-EP001-999 · 注释Cú máy\n-->\n"
             "## SHOT-EP001-001 · 甲\n"
-            "- 时长：3s\n\n"
-            "### 首帧提示词\n"
+            "- Thời lượng: 3s\n\n"
+            "### Prompt khung đầu\n"
             "> first keyframe body\n\n"
-            "## 场景站位 · EP001-SC002 · 走廊\n"
+            "## Bố trí cảnh · EP001-SC002 · 走廊\n"
             "- 站位：对峙\n\n"
             "## SHOT-EP001-002 · 乙\n"
-            "- 时长：4s\n"
+            "- Thời lượng: 4s\n"
         )
         parsed_board = views.parse_storyboard(board_doc)
         self.assertEqual([s["id"] for s in parsed_board["shots"]], ["SHOT-EP001-001", "SHOT-EP001-002"])
@@ -2949,43 +2955,43 @@ class CreatorViewsTests(unittest.TestCase):
         )
 
         img_doc = (
-            "# EP001 图片提示词\n\n"
-            "## IMG-EP001-001 · 角色设定\n"
-            "- 用途：角色三视图\n"
-            "- 参考：无外部参考\n\n"
-            "### 可复制提示词\n"
+            "# EP001 Prompt ảnh\n\n"
+            "## IMG-EP001-001 · Vai diễnThiết kế\n"
+            "- Vai trò: Vai diễn三视图\n"
+            "- Tham chiếu: Không có tham chiếu ngoài\n\n"
+            "### Prompt có thể sao chép\n"
             "> clean character turnaround\n\n"
-            "## 备注\n"
-            "> 不要收进提示词\n"
+            "## Ghi chú thêm\n"
+            "> 不要收进Prompt\n"
         )
         parsed_imgs = views.parse_image_prompts(img_doc)
         self.assertEqual(len(parsed_imgs), 1)
         self.assertEqual(parsed_imgs[0]["prompt"], "clean character turnaround")
 
         custom_video = (
-            "# EP001 视频提示词\n\n"
-            "## MOTION-EP001-CUSTOM · 特写\n"
-            "- 分镜：SHOT-EP001-002\n"
-            "- 时长：3s\n\n"
-            "### 可复制提示词\n"
+            "# EP001 Prompt video\n\n"
+            "## MOTION-EP001-CUSTOM · Cận đặc tả\n"
+            "- Phân cảnh: SHOT-EP001-002\n"
+            "- Thời lượng: 3s\n\n"
+            "### Prompt có thể sao chép\n"
             "> custom motion\n"
         )
         custom_cut = (
-            "# EP001 剪辑单\n\n"
-            "- 颗粒：3\n"
-            "- 接镜匹配：开\n\n"
+            "# EP001 Danh sách dựng\n\n"
+            "- Hạt phim: 3\n"
+            "- Khớp nối cảnh: 开\n\n"
             "## CUT-EP001-001 · 第一刀\n"
-            "- 来源：MOTION-EP001-CUSTOM · 制作成果/videos/c1.mp4\n"
-            "- 入点：0.00\n"
-            "- 出点：3.00\n"
-            "- 时长：3.00\n"
-            "- 画面文字：0.20–1.50 任务面板 进度 1／4｜完成\n"
-            "- 重放：0.5x\n"
-            "- 画面：亮度 +0.05 饱和 -0.1\n"
+            "- Nguồn: MOTION-EP001-CUSTOM · Kết quả sản xuất/videos/c1.mp4\n"
+            "- Điểm vào: 0.00\n"
+            "- Điểm ra: 3.00\n"
+            "- Thời lượng: 3.00\n"
+            "- Chữ trên hình: 0.20–1.50 Bảng nhiệm vụ 进度 1／4｜完成\n"
+            "- Phát lại: 0.5x\n"
+            "- Hình ảnh: Độ sáng +0.05 Độ bão hòa -0.1\n"
         )
         ep_cut = views.read_episode(
             "EP001",
-            {**texts, "视频提示词.md": custom_video, "剪辑单.md": custom_cut},
+            {**texts, "Prompt video.md": custom_video, "Danh sách dựng.md": custom_cut},
             REVIEW,
         )
         cutlist = ep_cut["cutlist"]
@@ -2998,9 +3004,9 @@ class CreatorViewsTests(unittest.TestCase):
         self.assertEqual(cut["picture"], {"brightness": 0.05, "saturation": -0.1})
 
         inout_script = views.parse_screenplay(
-            "# EP001\n\n## EP001-SC001 内外 · 走廊 · 夜\n\n12:30 监控亮起。\n\nElena: Stay back.\n"
+            "# EP001\n\n## EP001-SC001 Nội/Ngoại · 走廊 · Đêm\n\n12:30 监控亮起。\n\nElena: Stay back.\n"
         )
-        self.assertEqual(inout_script["scenes"][0]["space"], "内外")
+        self.assertEqual(inout_script["scenes"][0]["space"], "Nội/Ngoại")
         self.assertEqual(inout_script["scenes"][0]["blocks"][0]["k"], "action")
         self.assertEqual(inout_script["scenes"][0]["blocks"][1]["who"], "Elena")
         self.assertEqual(
@@ -3008,51 +3014,51 @@ class CreatorViewsTests(unittest.TestCase):
             ["Elena"],
         )
 
-        malformed_script = "# EP001\n\n## EP001-SC001 内 · 走廊 · 夜\n\n开场动作。\n\n## EP001-SC002 走廊\n\n不完整场头。\n"
+        malformed_script = "# EP001\n\n## EP001-SC001 Nội · 走廊 · Đêm\n\n开场Hành động。\n\n## EP001-SC002 走廊\n\n不完整场头。\n"
         with self.assertRaises(ValueError):
             views.parse_screenplay(malformed_script)
-        ep_bad = views.read_episode("EP001", {**texts, "剧本.md": malformed_script}, REVIEW)
+        ep_bad = views.read_episode("EP001", {**texts, "Kịch bản.md": malformed_script}, REVIEW)
         self.assertIsNone(ep_bad["script"])
-        self.assertTrue(any("剧本.md" in p for p in ep_bad["problems"]))
+        self.assertTrue(any("Kịch bản.md" in p for p in ep_bad["problems"]))
 
     def test_crlf_and_utf8_bom_normalize_across_all_views_and_usable_groups(self) -> None:
         def crlf_bom(text: str) -> str:
             return "\ufeff" + text.replace("\n", "\r\n")
 
-        video_with_group = example("视频提示词.md") + (
+        video_with_group = example("Prompt video.md") + (
             "\n## GROUP-EP001-01 · 双镜测试\n"
-            "- 成员：MOTION-EP001-011、MOTION-EP001-012\n"
-            "- 时长：5s\n\n"
-            "### 可复制提示词\n"
-            '> Jiangchen in a pine-green lapel service jacket presses his index finger onto the closed laptop and says, “下周榜首，是我们团。”\n'
+            "- Thành viên: MOTION-EP001-011、MOTION-EP001-012\n"
+            "- Thời lượng: 5s\n\n"
+            "### Prompt có thể sao chép\n"
+            '> Jiangchen in a pine-green lapel service jacket presses his index finger onto the closed laptop and says, “Tuần sau, đoàn ta đứng đầu bảng。”\n'
         )
-        review_with_hook = REVIEW + "\n## 被删的强钩子\n- 开场强冲突被删\n"
+        review_with_hook = REVIEW + "\n## Điểm thu hút đã lược bỏ\n- 开场强Xung đột被删\n"
         crlf_docs = {
-            "剧本.md": crlf_bom(example("剧本.md")),
-            "视觉设定.md": crlf_bom(example("视觉设定.md")),
-            "分镜.md": crlf_bom(example("分镜.md")),
-            "图片提示词.md": crlf_bom(example("图片提示词.md")),
-            "视频提示词.md": crlf_bom(video_with_group),
-            "剪辑单.md": crlf_bom(CUT_LIST),
+            "Kịch bản.md": crlf_bom(example("Kịch bản.md")),
+            "Thiết kế hình ảnh.md": crlf_bom(example("Thiết kế hình ảnh.md")),
+            "Phân cảnh.md": crlf_bom(example("Phân cảnh.md")),
+            "Prompt ảnh.md": crlf_bom(example("Prompt ảnh.md")),
+            "Prompt video.md": crlf_bom(video_with_group),
+            "Danh sách dựng.md": crlf_bom(CUT_LIST),
         }
         ep = views.read_episode("EP001", crlf_docs, crlf_bom(review_with_hook))
         self.assertEqual(ep["problems"], [])
         self.assertEqual(ep["metrics"]["shots"], 22)
         self.assertEqual(len(ep["videoGroups"]), 1)
-        self.assertEqual(ep["review"]["deleted_hooks"], ["开场强冲突被删"])
+        self.assertEqual(ep["review"]["deleted_hooks"], ["开场强Xung đột被删"])
         self.assertEqual(
-            len(views.parse_visual_settings(crlf_docs["视觉设定.md"])["items"]),
-            len(views.parse_settings(example("视觉设定.md"))["items"]),
+            len(views.parse_visual_settings(crlf_docs["Thiết kế hình ảnh.md"])["items"]),
+            len(views.parse_settings(example("Thiết kế hình ảnh.md"))["items"]),
         )
-        groups = views.usable_groups(crlf_docs["视频提示词.md"], crlf_docs)
+        groups = views.usable_groups(crlf_docs["Prompt video.md"], crlf_docs)
         self.assertEqual([g["id"] for g in groups], ["GROUP-EP001-01"])
 
     def test_cast_lines_delivery_group_cuts_t2v_ref_state_and_review_verdict_tones(self) -> None:
         parsed_script = views.parse_screenplay(
             "# EP001 · 测试\n\n"
-            "人物：许棠、顾沉\n\n"
-            "## EP001-SC001 内 · 走廊 · 夜\n"
-            "- **人物：**许棠、顾沉\n"
+            "Nhân vật：许棠、顾沉\n\n"
+            "## EP001-SC001 Nội · 走廊 · Đêm\n"
+            "- **Nhân vật：**许棠、顾沉\n"
             "许棠：站住。\n"
         )
         blocks = parsed_script["scenes"][0]["blocks"]
@@ -3061,26 +3067,26 @@ class CreatorViewsTests(unittest.TestCase):
             [{"k": "line", "tag": "", "who": "许棠", "paren": "", "text": "站住。"}],
         )
 
-        video_with_group = example("视频提示词.md") + (
+        video_with_group = example("Prompt video.md") + (
             "\n## GROUP-EP001-01 · 双镜测试\n"
-            "- 成员：MOTION-EP001-011、MOTION-EP001-012\n"
-            "- 时长：5s\n\n"
-            "### 可复制提示词\n"
-            '> Jiangchen in a pine-green lapel service jacket presses his index finger onto the closed laptop and says, “下周榜首，是我们团。”\n'
+            "- Thành viên: MOTION-EP001-011、MOTION-EP001-012\n"
+            "- Thời lượng: 5s\n\n"
+            "### Prompt có thể sao chép\n"
+            '> Jiangchen in a pine-green lapel service jacket presses his index finger onto the closed laptop and says, “Tuần sau, đoàn ta đứng đầu bảng。”\n'
         )
         group_cut_list = (
-            "# EP001 剪辑单\n\n"
-            "- 画幅与帧率：9:16 · 1080×1920 · 24fps\n\n"
+            "# EP001 Danh sách dựng\n\n"
+            "- Tỷ lệ khung và tốc độ khung: 9:16 · 1080×1920 · 24fps\n\n"
             "## CUT-EP001-001 · 合生片段\n"
-            "- 来源：GROUP-EP001-01 · 制作成果/videos/group1.mp4\n"
-            "- 入点：0.00\n"
-            "- 出点：5.00\n"
-            "- 时长：5.00\n"
-            "- 声音：保留原声\n"
+            "- Nguồn: GROUP-EP001-01 · Kết quả sản xuất/videos/group1.mp4\n"
+            "- Điểm vào: 0.00\n"
+            "- Điểm ra: 5.00\n"
+            "- Thời lượng: 5.00\n"
+            "- Âm thanh: 保留原声\n"
         )
         texts = {name: example(name) for name in DOCUMENTS}
-        texts["视频提示词.md"] = video_with_group
-        texts["剪辑单.md"] = group_cut_list
+        texts["Prompt video.md"] = video_with_group
+        texts["Danh sách dựng.md"] = group_cut_list
         ep = views.read_episode("EP001", texts, None)
         cutlist = ep["cutlist"]
         self.assertIsNone(cutlist["grain"])
@@ -3090,23 +3096,23 @@ class CreatorViewsTests(unittest.TestCase):
         self.assertEqual(cut["shot"], "SHOT-EP001-011")
         self.assertEqual(cut["group_shots"], ["SHOT-EP001-011", "SHOT-EP001-012"])
 
-        self.assertEqual(views._ref_state("无（文生首帧）", []), "t2v")
-        self.assertEqual(views._ref_state("无（待补参考图：角色定妆照）", []), "pending")
+        self.assertEqual(views._ref_state("Không（文生Khung đầu）", []), "t2v")
+        self.assertEqual(views._ref_state("Không（Ảnh tham chiếu cần bổ sung：Vai diễn定妆照）", []), "pending")
 
         self.assertEqual(
-            views.parse_review("# EP001 审查\n- 结论：PASS\n")["verdictTone"], "ok"
+            views.parse_review("# EP001 Thẩm định\n- Kết luận: PASS\n")["verdictTone"], "ok"
         )
         self.assertEqual(
-            views.parse_review("# EP001 审查\n- 结论：REVISE\n")["verdictTone"], "bad"
+            views.parse_review("# EP001 Thẩm định\n- Kết luận: REVISE\n")["verdictTone"], "bad"
         )
         self.assertEqual(
-            views.parse_review("# EP001 审查\n- 结论：REJECT\n")["verdictTone"], "bad"
+            views.parse_review("# EP001 Thẩm định\n- Kết luận: REJECT\n")["verdictTone"], "bad"
         )
         self.assertEqual(
-            views.parse_review("# EP001 审查\n- 结论：PROVISIONAL\n")["verdictTone"], "warn"
+            views.parse_review("# EP001 Thẩm định\n- Kết luận: PROVISIONAL\n")["verdictTone"], "warn"
         )
         self.assertEqual(
-            views.parse_review("# EP001 审查\n- 范围：剧本\n")["verdictTone"], "warn"
+            views.parse_review("# EP001 Thẩm định\n- Phạm vi: Kịch bản\n")["verdictTone"], "warn"
         )
 
 
@@ -3172,13 +3178,13 @@ class DashboardViewEndpointTests(unittest.TestCase):
         self.assertEqual(series["format"]["target_seconds_per_episode"], 60)
         self.assertEqual(series["rhythm"]["close_shot_share_min"], 0.45)
         first, second = series["episodes"]
-        self.assertEqual((first["id"], first["title"], first["shots"], first["seconds"]), ("EP001", "四个号，四个粉", 22, 62))
+        self.assertEqual((first["id"], first["title"], first["shots"], first["seconds"]), ("EP001", "Bốn tài khoản, bốn người theo dõi", 22, 62))
         self.assertTrue(all(first["has"].values()))
         self.assertEqual(first["review"], {"must": 1, "should": 0, "could": 1})
         self.assertEqual([item["id"] for item in first["must"]], ["REV-001"])
         self.assertEqual(first["cutSeconds"], 9)
         self.assertEqual({key for key, value in second["has"].items() if value}, {"script"})
-        self.assertEqual([person["name"] for person in series["cast"]], ["江晨", "周薄森"])
+        self.assertEqual([person["name"] for person in series["cast"]], ["Giang Thần", "Chu Bạc Sâm"])
         for internal in (str(self.workspace), "project_root", "authority", "ownership", "STY-14", ".short-drama"):
             self.assertNotIn(internal, raw)
 
@@ -3192,14 +3198,14 @@ class DashboardViewEndpointTests(unittest.TestCase):
     def test_media_is_bound_only_through_the_documents(self) -> None:
         episode, _ = self.get(f"/api/episode?project={self.project_id()}&ep=EP001")
         media = episode["media"]
-        # The 起始帧 that exists is shown; the one written but absent is not.
-        self.assertEqual(media["frames"], {"SHOT-EP001-001": "剧集/EP001/制作成果/images/001.png"})
-        # A clip comes from a 来源 line, resolved against the episode first;
+        # The Khung hình đầu that exists is shown; the one written but absent is not.
+        self.assertEqual(media["frames"], {"SHOT-EP001-001": "Tập phim/EP001/Kết quả sản xuất/images/001.png"})
+        # A clip comes from a Nguồn line, resolved against the episode first;
         # SHOT-EP001-002.mp4 sits in the folder but no line names it.
-        self.assertEqual(media["clips"], {"CUT-EP001-001": "剧集/EP001/制作成果/videos/cup.mp4"})
-        self.assertEqual(media["film"], "剧集/EP001/制作成果/成片/成片.mp4")
-        self.assertEqual(episode["docs"]["review"], "审查/EP001-审查.md")
-        self.assertEqual(episode["docs"]["分镜.md"], "剧集/EP001/分镜.md")
+        self.assertEqual(media["clips"], {"CUT-EP001-001": "Tập phim/EP001/Kết quả sản xuất/videos/cup.mp4"})
+        self.assertEqual(media["film"], "Tập phim/EP001/Kết quả sản xuất/Phim hoàn chỉnh/Phim hoàn chỉnh.mp4")
+        self.assertEqual(episode["docs"]["review"], "Thẩm định/EP001-Thẩm định.md")
+        self.assertEqual(episode["docs"]["Phân cảnh.md"], "Tập phim/EP001/Phân cảnh.md")
 
     def test_episode_endpoint_refuses_what_it_cannot_serve(self) -> None:
         project = self.project_id()
@@ -3215,11 +3221,11 @@ class DashboardViewEndpointTests(unittest.TestCase):
     def test_linked_episodes_and_media_are_not_followed(self) -> None:
         outside = self.workspace / "outside"
         outside.mkdir()
-        (outside / "剧本.md").write_text(example("剧本.md").replace("EP001", "EP009"), encoding="utf-8")
+        (outside / "Kịch bản.md").write_text(example("Kịch bản.md").replace("EP001", "EP009"), encoding="utf-8")
         (outside / "frame.png").write_bytes(PIXEL)
-        if not redirect_directory(self.project / "剧集/EP009", outside):
+        if not redirect_directory(self.project / "Tập phim/EP009", outside):
             self.skipTest("directory links unavailable")
-        images = self.project / "剧集/EP001/制作成果/images"
+        images = self.project / "Tập phim/EP001/Kết quả sản xuất/images"
         (images / "001.png").unlink()
         try:
             (images / "001.png").symlink_to(outside / "frame.png")
@@ -3238,28 +3244,28 @@ class DashboardViewEndpointTests(unittest.TestCase):
 
     def test_search_covers_one_episode_or_the_series(self) -> None:
         project = self.project_id()
-        within, _ = self.get(f"/api/search?project={project}&q=%E7%A9%BA%E7%99%BD&scope=ep&ep=EP001")
+        within, _ = self.get(f"/api/search?project={project}&q={quote('Trắng tay')}&scope=ep&ep=EP001")
         self.assertEqual({hit["ep"] for hit in within["hits"]}, {"EP001"})
-        across, _ = self.get(f"/api/search?project={project}&q=%E7%A9%BA%E7%99%BD&scope=series")
+        across, _ = self.get(f"/api/search?project={project}&q={quote('Trắng tay')}&scope=series")
         self.assertEqual({hit["ep"] for hit in across["hits"]}, {"EP001", "EP002"})
-        hit = next(item for item in within["hits"] if item["g"] == "台词")
-        self.assertEqual(hit["snippet"][hit["at"]:hit["at"] + hit["len"]], "空白")
+        hit = next(item for item in within["hits"] if item["g"] == "Lời thoại")
+        self.assertEqual(hit["snippet"][hit["at"]:hit["at"] + hit["len"]].casefold(), "trắng tay")
         self.assertEqual(self.request(f"/api/search?project={project}&q={'a' * 81}&scope=series")[0], 400)
         self.assertEqual(self.request(f"/api/search?project={project}&q=a&scope=ep")[0], 400)
         empty, _ = self.get(f"/api/search?project={project}&q=&scope=series")
         self.assertEqual(empty["hits"], [])
 
     def test_series_review_tone_and_cast_appearance_fallback(self) -> None:
-        visual_path = self.project / "剧集/EP001/视觉设定.md"
+        visual_path = self.project / "Tập phim/EP001/Thiết kế hình ảnh.md"
         visual_path.write_text(
-            "# EP001 视觉设定\n\n"
-            "## 人物 · 许棠\n"
-            "- 身份：\n"
-            "- 外观特征：清瘦长脸，黑色风衣。\n"
-            "- 提示词名称：Xutang\n",
+            "# EP001 Thiết kế hình ảnh\n\n"
+            "## Nhân vật · 许棠\n"
+            "- Nhận diện: \n"
+            "- Đặc điểm ngoại hình: 清瘦长脸，黑色风衣。\n"
+            "- Tên dùng trong prompt: Xutang\n",
             encoding="utf-8",
         )
-        review_path = self.project / "审查/EP001-审查.md"
+        review_path = self.project / "Thẩm định/EP001-Thẩm định.md"
         project = self.project_id()
 
         for verdict, expected_tone in (
@@ -3269,7 +3275,7 @@ class DashboardViewEndpointTests(unittest.TestCase):
             ("PASS", "ok"),
         ):
             review_path.write_text(
-                f"# EP001 审查\n\n- 范围：全集\n- 结论：{verdict}\n",
+                f"# EP001 Thẩm định\n\n- Phạm vi: Toàn tập\n- Kết luận: {verdict}\n",
                 encoding="utf-8",
             )
             series, raw = self.get(f"/api/series?project={project}")
@@ -3307,7 +3313,7 @@ class FrontendLogicTests(unittest.TestCase):
             {"id": "EP001", "has": {**empty, "script": True, "settings": True, "board": True, "imgp": True, "vidp": True}, "review": {"must": 0}, "must": []},
             {"id": "EP002", "has": {**empty, "script": True}, "review": {"must": 0}, "must": []},
             {"id": "EP003", "has": dict(empty), "review": {"must": 0}, "must": []},
-            {"id": "EP004", "has": {**empty, "script": True, "review": True}, "review": {"must": 2}, "must": [{"id": "REV-001", "title": "开场慢"}, {"id": "REV-002", "title": "旁白多"}]},
+            {"id": "EP004", "has": {**empty, "script": True, "review": True}, "review": {"must": 2}, "must": [{"id": "REV-001", "title": "开场慢"}, {"id": "REV-002", "title": "Lời dẫndài hơn"}]},
             {"id": "EP005", "has": dict.fromkeys(empty, True), "review": {"must": 0}, "must": []},
         ]
         result = self.run_app(
@@ -3316,21 +3322,21 @@ class FrontendLogicTests(unittest.TestCase):
             " done: logic.nextFor(rows[4]).kind}));"
         )
         self.assertEqual([item[:2] for item in result["todos"]], [["EP004", "fix"], ["EP002", "write"], ["EP001", "cut"]])
-        self.assertIn("REV-001、REV-002", result["todos"][0][2])
-        self.assertIn("视觉设定.md", result["todos"][1][2])
+        self.assertIn("REV-001, REV-002", result["todos"][0][2])
+        self.assertIn("Thiết kế hình ảnh.md", result["todos"][1][2])
         self.assertEqual(result["done"], "done")
 
     def test_routes_address_every_view(self) -> None:
         result = self.run_app(
             "const r = (h) => { const x = logic.parseRoute(h); return [x.page, x.ep, x.view, x.arg, x.q.get('scene')]; };\n"
             "process.stdout.write(JSON.stringify([r('#/'), r('#/EP001'), r('#/EP001/board/SHOT-EP001-011?scene=EP001-SC002'),"
-            " r('#/EP1000/settings/%E6%B1%9F%E6%99%A8'), r('#/files'), r('#/edit?path=x'), r('#abc'),"
-            " logic.viewForPath('剧集/EP001/分镜.md'), logic.viewForPath('审查/EP001-审查.md'), logic.viewForPath('项目开发/brief.md')]));"
+            " r('#/EP1000/settings/' + encodeURIComponent('Giang Thần')), r('#/files'), r('#/edit?path=x'), r('#abc'),"
+            " logic.viewForPath('Tập phim/EP001/Phân cảnh.md'), logic.viewForPath('Thẩm định/EP001-Thẩm định.md'), logic.viewForPath('Phát triển dự án/brief.md')]));"
         )
         self.assertEqual(result[0], ["overview", None, "", None, None])
         self.assertEqual(result[1], ["episode", "EP001", "", None, None])
         self.assertEqual(result[2], ["episode", "EP001", "board", "SHOT-EP001-011", "EP001-SC002"])
-        self.assertEqual(result[3], ["episode", "EP1000", "settings", "江晨", None])
+        self.assertEqual(result[3], ["episode", "EP1000", "settings", "Giang Thần", None])
         self.assertEqual([result[4][0], result[5][0], result[6][0]], ["files", "edit", "overview"])
         self.assertEqual(result[7:], ["#/EP001/board", "#/EP001/review", "#/"])
 
@@ -3356,22 +3362,22 @@ class FrontendLogicTests(unittest.TestCase):
         self.assertEqual(sorted(used - declared), [])
 
     def test_a_line_links_to_a_shot_only_through_the_cut_list(self) -> None:
-        cuts = [{"shot": "SHOT-EP001-010", "subs": [{"text": "空白才好。"}], "texts": [{"items": ["系统绑定成功"]}]}]
+        cuts = [{"shot": "SHOT-EP001-010", "subs": [{"text": "Trắng tay càng hay."}], "texts": [{"items": ["Kết nối hệ thống thành công"]}]}]
         result = self.run_app(
             f"const map = logic.lineShots({json.dumps(cuts, ensure_ascii=False)});\n"
-            "process.stdout.write(JSON.stringify([logic.lineShot(map, '空白才好。'), logic.lineShot(map, '系统绑定成功'), logic.lineShot(map, '空白')]));"
+            "process.stdout.write(JSON.stringify([logic.lineShot(map, 'Trắng tay càng hay.'), logic.lineShot(map, 'Kết nối hệ thống thành công'), logic.lineShot(map, '空白')]));"
         )
         self.assertEqual(result, ["SHOT-EP001-010", "SHOT-EP001-010", None])
 
     def test_partial_rhythm_profile_closing_keyframe_and_multiple_locks_render_cleanly(self) -> None:
         metrics = {"shots": 22, "seconds": 62, "avg": 2.82, "close": 0.5, "vo": 0.35}
-        partial_profile = {"status": "accepted", "form": "Q 版表达", "first_hook_seconds": 3}
+        partial_profile = {"status": "accepted", "form": "Hoạt hình chibi", "first_hook_seconds": 3}
         shots = [
             {
                 "id": "SHOT-EP001-001",
                 "n": "001",
-                "title": "攥紧的茶杯",
-                "scale": "近景",
+                "title": "Ly trà bị siết chặt",
+                "scale": "Cận cảnh",
                 "sec": 3,
                 "keyframe": "first frame prompt",
                 "closing_keyframe": "closing frame prompt",
@@ -3380,7 +3386,7 @@ class FrontendLogicTests(unittest.TestCase):
                 "id": "SHOT-EP001-002",
                 "n": "002",
                 "title": "双人对视",
-                "scale": "中景",
+                "scale": "Trung cảnh",
                 "sec": 4,
                 "keyframe": "only first frame",
                 "closing_keyframe": "",
@@ -3403,17 +3409,17 @@ class FrontendLogicTests(unittest.TestCase):
         self.assertEqual(result["checks"], [])
         self.assertEqual(
             result["rows"],
-            [["制作形态", "Q 版表达"], ["第一个钩子最迟", "3 秒"]],
+            [["Hình thức sản xuất", "Hoạt hình chibi"], ["Mốc muộn nhất cho điểm thu hút đầu tiên", "3 giây"]],
         )
         serialized = json.dumps(result, ensure_ascii=False)
-        for bad_token in ("undefined", "NaN", "0 秒"):
+        for bad_token in ("undefined", "NaN", "0 giây"):
             self.assertNotIn(bad_token, serialized)
         self.assertEqual(
             result["units"],
             [
-                ["kf-SHOT-EP001-001", "首帧", "first frame prompt"],
-                ["ckf-SHOT-EP001-001", "尾帧", "closing frame prompt"],
-                ["kf-SHOT-EP001-002", "首帧", "only first frame"],
+                ["kf-SHOT-EP001-001", "Khung đầu", "first frame prompt"],
+                ["ckf-SHOT-EP001-001", "Khung cuối", "closing frame prompt"],
+                ["kf-SHOT-EP001-002", "Khung đầu", "only first frame"],
             ],
         )
         self.assertEqual(result["multiLocks"], ["L1", "L2"])
@@ -3474,15 +3480,15 @@ class FrontendLogicTests(unittest.TestCase):
         self.assertEqual(
             result["steps"],
             [
-                ["write", "写图片提示词"],
-                ["cut", "出片后写剪辑单"],
-                ["write", "写视频提示词"],
-                ["review", "审查这一集"],
+                ["write", "Viết prompt ảnh"],
+                ["cut", "Lập danh sách dựng sau khi có tư liệu"],
+                ["write", "Viết prompt video"],
+                ["review", "Thẩm định tập phim"],
             ],
         )
         self.assertEqual(
             result["aspects"],
-            ["竖屏 9:16", "横屏 16:9", "方画幅 1:1", "画幅 cinema", ""],
+            ["Khung dọc 9:16", "Khung ngang 16:9", "Khung vuông 1:1", "Tỷ lệ khung cinema", ""],
         )
 
     def test_round_three_highlight_category_scoped_presence_and_provisional_review(self) -> None:
@@ -3493,30 +3499,30 @@ const highlighted = logic.highlight(
   ['Jiang', 'Jiang Chen', '<mark>', '$1', '']
 );
 const E = {
-  docs: { '视觉设定.md': '剧集/EP001/视觉设定.md', review: '审查/EP001-审查.md' },
+  docs: { 'Thiết kế hình ảnh.md': 'Tập phim/EP001/Thiết kế hình ảnh.md', review: 'Thẩm định/EP001-Thẩm định.md' },
   problems: [],
   media: { clips: {}, frames: {} },
   board: {
     shots: [
-      { id: 'SHOT-EP001-001', n: '001', sec: 3, basis: [{ cat: '人物', name: '江晨', ctl: '外观' }] },
-      { id: 'SHOT-EP001-002', n: '002', sec: 4, basis: [{ cat: '地点', name: '江晨', ctl: '空间' }] },
+      { id: 'SHOT-EP001-001', n: '001', sec: 3, basis: [{ cat: 'Nhân vật', name: 'Giang Thần', ctl: '外观' }] },
+      { id: 'SHOT-EP001-002', n: '002', sec: 4, basis: [{ cat: 'Bối cảnh', name: 'Giang Thần', ctl: 'Không gian' }] },
     ],
   },
   settings: {
     form: '真人写实',
     era: { period: '', facets: [] },
     items: [
-      { cat: '人物', name: '江晨', designators: [], overlay: false, desc: [], fields: {}, locks: [] },
-      { cat: '地点', name: '江晨', designators: [], overlay: false, desc: [], fields: {}, locks: [] },
+      { cat: 'Nhân vật', name: 'Giang Thần', designators: [], overlay: false, desc: [], fields: {}, locks: [] },
+      { cat: 'Bối cảnh', name: 'Giang Thần', designators: [], overlay: false, desc: [], fields: {}, locks: [] },
     ],
   },
   review: {
-    scope: '剧本、分镜',
-    verdict: '待补材料复核',
+    scope: 'Kịch bản、Phân cảnh',
+    verdict: 'Chờ bổ sung tư liệu',
     verdictTone: 'warn',
     independent: true,
     findings: [],
-    deleted_hooks: ['开场强冲突被删'],
+    deleted_hooks: ['开场强Xung đột被删'],
   },
 };
 const C = logic.context(E);
@@ -3527,11 +3533,11 @@ process.stdout.write(JSON.stringify({
   highlighted,
   personShots: logic.presence(C, E.settings.items[0]),
   placeShots: logic.presence(C, E.settings.items[1]),
-  hasPersonAnchor: settingsHtml.includes('id="a-人物·江晨"'),
-  hasPlaceAnchor: settingsHtml.includes('id="a-地点·江晨"'),
-  placeHitHref: logic.hitHref({ ep: 'EP001', view: 'settings', g: '设定', w: '地点', arg: '江晨' }),
+  hasPersonAnchor: settingsHtml.includes('id="a-Nhân vật·Giang Thần"'),
+  hasPlaceAnchor: settingsHtml.includes('id="a-Bối cảnh·Giang Thần"'),
+  placeHitHref: logic.hitHref({ ep: 'EP001', view: 'settings', g: 'Thiết kế', w: 'Bối cảnh', arg: 'Giang Thần' }),
   hasWarnBadge: reviewHtml.includes('vv warn'),
-  hasDeletedHook: reviewHtml.includes('开场强冲突被删'),
+  hasDeletedHook: reviewHtml.includes('开场强Xung đột被删'),
 }));
 """
         )
@@ -3543,7 +3549,7 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(result["placeShots"], ["SHOT-EP001-002"])
         self.assertTrue(result["hasPersonAnchor"])
         self.assertTrue(result["hasPlaceAnchor"])
-        self.assertEqual(result["placeHitHref"], "#/EP001/settings/%E5%9C%B0%E7%82%B9%C2%B7%E6%B1%9F%E6%99%A8")
+        self.assertEqual(result["placeHitHref"], "#/EP001/settings/" + quote("Bối cảnh·Giang Thần"))
         self.assertTrue(result["hasWarnBadge"])
         self.assertTrue(result["hasDeletedHook"])
 
@@ -3568,21 +3574,21 @@ const mkRow = (id, tone, label) => ({
   must: [],
 });
 const rows = [
-  mkRow('EP001', 'bad', '需要修改'),
-  mkRow('EP002', 'bad', '需要重做'),
-  mkRow('EP003', 'warn', '待补材料复核'),
-  mkRow('EP004', 'ok', '可以继续'),
+  mkRow('EP001', 'bad', 'Cần chỉnh sửa'),
+  mkRow('EP002', 'bad', 'Cần làm lại'),
+  mkRow('EP003', 'warn', 'Chờ bổ sung tư liệu'),
+  mkRow('EP004', 'ok', 'Có thể tiếp tục'),
 ];
 logic.S.series.episodes = rows;
 const overviewHtml = logic.viewOverview();
 const reviseEpHtml = logic.viewEpisode(rows[0], {
-  docs: { review: '审查/EP001-审查.md' },
+  docs: { review: 'Thẩm định/EP001-Thẩm định.md' },
   problems: [],
-  media: { clips: {}, frames: {}, film: '剧集/EP001/制作成果/成片/成片.mp4' },
-  review: { scope: '全集', verdict: '需要修改', verdictTone: 'bad', independent: true, findings: [], deleted_hooks: [] },
+  media: { clips: {}, frames: {}, film: 'Tập phim/EP001/Kết quả sản xuất/Phim hoàn chỉnh/Phim hoàn chỉnh.mp4' },
+  review: { scope: 'Toàn tập', verdict: 'Cần chỉnh sửa', verdictTone: 'bad', independent: true, findings: [], deleted_hooks: [] },
 });
 const filmHtml = logic.viewFilm(rows[3], {
-  docs: { '剪辑单.md': '剧集/EP004/剪辑单.md' },
+  docs: { 'Danh sách dựng.md': 'Tập phim/EP004/Danh sách dựng.md' },
   problems: [],
   media: { clips: {}, frames: {}, film: null },
   cutlist: {
@@ -3594,7 +3600,7 @@ const filmHtml = logic.viewFilm(rows[3], {
     shot_match: true,
     unused: [],
     cuts: [
-      { id: 'CUT-001', n: '001', title: '合生', source_id: 'GROUP-EP001-01', shot: 'SHOT-EP001-011', group_shots: ['SHOT-EP001-011', 'SHOT-EP001-012'], sec: 5, in: 0, out: 5, subs: [{ text: '下周榜首', keys: [] }], texts: [], sfx: [], voices: [] },
+      { id: 'CUT-001', n: '001', title: '合生', source_id: 'GROUP-EP001-01', shot: 'SHOT-EP001-011', group_shots: ['SHOT-EP001-011', 'SHOT-EP001-012'], sec: 5, in: 0, out: 5, subs: [{ text: 'Tuần sau đứng đầu bảng', keys: [] }], texts: [], sfx: [], voices: [] },
     ],
   },
 });
@@ -3602,7 +3608,7 @@ const groupCtx = logic.context({
   media: { clips: { 'CUT-001': 'group1.mp4' }, frames: {} },
   cutlist: {
     cuts: [
-      { id: 'CUT-001', shot: 'SHOT-EP001-011', group_shots: ['SHOT-EP001-011', 'SHOT-EP001-012'], subs: [{ text: '下周榜首', keys: [] }], texts: [] },
+      { id: 'CUT-001', shot: 'SHOT-EP001-011', group_shots: ['SHOT-EP001-011', 'SHOT-EP001-012'], subs: [{ text: 'Tuần sau đứng đầu bảng', keys: [] }], texts: [] },
     ],
   },
   videoPrompts: [],
@@ -3614,11 +3620,11 @@ const groupCtx = logic.context({
 // Deep-linking to REV-002 (should) while S.reviewFilter === 'must' resets filter to 'all'.
 logic.S.reviewFilter = 'must';
 const reviewDeepHtml = logic.viewReview(rows[0], {
-  docs: { review: '审查/EP001-审查.md' },
+  docs: { review: 'Thẩm định/EP001-Thẩm định.md' },
   problems: [],
   review: {
-    scope: '全集',
-    verdict: '需要修改',
+    scope: 'Toàn tập',
+    verdict: 'Cần chỉnh sửa',
     verdictTone: 'bad',
     independent: true,
     deleted_hooks: [],
@@ -3643,20 +3649,20 @@ globalThis.document = {
   getElementById: () => null,
 };
 const mdFrag = logic.renderMarkdown(
-  '\\ufeff<!-- 顶部注释 -->\\r\\n## 镜头\\r\\n~~~text\\r\\nfenced <!-- keep -->\\r\\n~~~\\r\\n### 可复制提示词\\r\\n> prompt <!-- keep-in-prompt --> end\\r\\n'
+  '\\ufeff<!-- 顶部注释 -->\\r\\n## Cú máy\\r\\n~~~text\\r\\nfenced <!-- keep -->\\r\\n~~~\\r\\n### Prompt có thể sao chép\\r\\n> prompt <!-- keep-in-prompt --> end\\r\\n'
 );
 const mdPre = mdFrag.children.find((node) => node.tagName === 'PRE');
 const mdCopyWrap = mdFrag.children.find((node) => node.className === 'copy-block');
 
 const docWithComments = [
   '<!--',
-  '## SHOT-EP001-001 · 注释里的旧镜头',
+  '## SHOT-EP001-001 · 注释里的旧Cú máy',
   '-->',
   '```markdown',
-  '## SHOT-EP001-001 · 代码块里的镜头',
+  '## SHOT-EP001-001 · 代码块里的Cú máy',
   '```',
-  '## SHOT-EP001-0010 · 前缀碰撞镜头',
-  '## SHOT-EP001-001 · 真正的镜头',
+  '## SHOT-EP001-0010 · 前缀碰撞Cú máy',
+  '## SHOT-EP001-001 · 真正的Cú máy',
 ].join('\\n');
 const headingAt = logic.findHeadingOffset(docWithComments, 'SHOT-EP001-001');
 
@@ -3668,13 +3674,13 @@ process.stdout.write(JSON.stringify({
   nextKinds: rows.map((r) => [logic.nextFor(r).kind, logic.nextFor(r).text]),
   reviewStages: rows.map((r) => logic.stageState(r, 'review')),
   reviewPipOn: rows.map((r) => logic.pips(r).endsWith('<i class="on"></i></span>')),
-  ep001OverviewReviewWarn: epRowHtml('EP001').includes('pip warn" title="审查'),
-  ep004OverviewReviewOn: epRowHtml('EP004').includes('pip on" title="审查'),
-  ep001OverviewHasExport: epRowHtml('EP001').includes('可以导出'),
-  ep004OverviewHasExport: epRowHtml('EP004').includes('可以导出'),
-  reviseEpHasExport: reviseEpHtml.includes('可以导出'),
-  filmHasGrain: filmHtml.includes('颗粒 3'),
-  filmHasShotMatch: filmHtml.includes('接镜匹配'),
+  ep001OverviewReviewWarn: epRowHtml('EP001').includes('pip warn" title="Thẩm định'),
+  ep004OverviewReviewOn: epRowHtml('EP004').includes('pip on" title="Thẩm định'),
+  ep001OverviewHasExport: epRowHtml('EP001').includes('Sẵn sàng xuất'),
+  ep004OverviewHasExport: epRowHtml('EP004').includes('Sẵn sàng xuất'),
+  reviseEpHasExport: reviseEpHtml.includes('Sẵn sàng xuất'),
+  filmHasGrain: filmHtml.includes('Hạt phim 3'),
+  filmHasShotMatch: filmHtml.includes('Khớp nối cảnh'),
   groupSecondShotMapped: Boolean(groupCtx.clipByShot['SHOT-EP001-012']),
   filterAfterDeepLink: logic.S.reviewFilter,
   deepLinkShowsRev002: reviewDeepHtml.includes('建议项可见'),
@@ -3687,8 +3693,8 @@ process.stdout.write(JSON.stringify({
         )
         self.assertEqual([item[0] for item in result["nextKinds"]], ["fix", "fix", "review", "done"])
         for kind, text in result["nextKinds"][:3]:
-            self.assertNotEqual(text, "可以导出", (kind, text))
-        self.assertEqual(result["nextKinds"][3][1], "可以导出")
+            self.assertNotEqual(text, "Sẵn sàng xuất", (kind, text))
+        self.assertEqual(result["nextKinds"][3][1], "Sẵn sàng xuất")
         self.assertEqual(result["reviewStages"], ["warn", "warn", "warn", "on"])
         self.assertEqual(result["reviewPipOn"], [False, False, False, True])
         self.assertTrue(result["ep001OverviewReviewWarn"])
@@ -3704,7 +3710,7 @@ process.stdout.write(JSON.stringify({
         self.assertTrue(result["mdStripsTopComment"])
         self.assertTrue(result["mdKeepsTildeFence"])
         self.assertTrue(result["mdKeepsPromptComment"])
-        self.assertEqual(result["headingSlice"], "## SHOT-EP001-001 · 真正的镜头")
+        self.assertEqual(result["headingSlice"], "## SHOT-EP001-001 · 真正的Cú máy")
 
     def test_discover_and_tree_skip_git_node_modules_venv_pycache_and_short_drama(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -3716,13 +3722,13 @@ process.stdout.write(JSON.stringify({
                 for idx in range(15):
                     (folder / f"f{idx}.txt").write_text("x", encoding="utf-8")
             project = workspace / "zzz-drama"
-            make_project(project, "仓库内短剧")
+            make_project(project, "仓库内Phim ngắn")
             for noisy in (".git/objects/bb", "node_modules/x", ".venv/bin", "__pycache__"):
                 folder = project / noisy
                 folder.mkdir(parents=True, exist_ok=True)
                 for idx in range(15):
                     (folder / f"p{idx}.md").write_text("# noise\n", encoding="utf-8")
-            (project / "README.md").write_text("# 可见说明\n", encoding="utf-8")
+            (project / "README.md").write_text("# 可见Ghi chú\n", encoding="utf-8")
 
             store = dashboard_server.ProjectStore(
                 workspace,
@@ -3732,7 +3738,7 @@ process.stdout.write(JSON.stringify({
             self.addCleanup(store.close)
             projects, warnings = store.discover()
             self.assertEqual(warnings, [])
-            self.assertEqual([item["title"] for item in projects], ["仓库内短剧"])
+            self.assertEqual([item["title"] for item in projects], ["仓库内Phim ngắn"])
 
             tree = store.tree(projects[0]["id"])
             self.assertEqual(tree["warnings"], [])
@@ -3745,21 +3751,21 @@ process.stdout.write(JSON.stringify({
         self.assertFalse(hasattr(views, "SCALES"))
         self.assertFalse(hasattr(views, "VOICE_BODY_RE"))
         video_md = (
-            "# EP001 视频提示词\n\n"
+            "# EP001 Prompt video\n\n"
             "## MOTION-EP001-001 · 开场\n"
-            "- 分镜：SHOT-EP001-001\n"
-            "- 时长：3s\n"
-            "- 生成方式：文生视频\n"
-            "- 输入参考图：无（文生视频）。\n"
-            "- 开场画面：桌面。\n\n"
-            "### 可复制提示词\n"
+            "- Phân cảnh: SHOT-EP001-001\n"
+            "- Thời lượng: 3s\n"
+            "- Cách tạo: Văn bản thành video\n"
+            "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).\n"
+            "- Hình ảnh mở đầu: 桌面。\n\n"
+            "### Prompt có thể sao chép\n"
             "> Vertical shot of a desk.\n\n"
             "## MUSIC-EP001-01 · 悬念弦乐\n"
-            "- 用途：开场铺底\n"
-            "- 区间：SHOT-EP001-001 至 SHOT-EP001-003\n"
-            "- 情绪：克制紧绷\n"
-            "- 时长：12s\n\n"
-            "### 可复制提示词\n"
+            "- Vai trò: 开场铺底\n"
+            "- Khoảng: SHOT-EP001-001 至 SHOT-EP001-003\n"
+            "- Cảm xúc: 克制紧绷\n"
+            "- Thời lượng: 12s\n\n"
+            "### Prompt có thể sao chép\n"
             "> Sparse low cello ostinato, dry room tone, no vocals.\n"
         )
         parsed = views.read_episode("EP001", {views.VIDEO_PROMPTS: video_md}, None)
@@ -3770,35 +3776,35 @@ process.stdout.write(JSON.stringify({
         self.assertIn("cello", parsed["musicPrompts"][0]["prompt"])
         hits = views.search(views.search_entries(parsed), "cello")
         self.assertEqual(len(hits), 1)
-        self.assertEqual(hits[0]["g"], "配乐")
+        self.assertEqual(hits[0]["g"], "Nhạc nền")
 
     def test_music_prompts_extended_fields_and_view_prompts_rendering(self) -> None:
         video_md = (
-            "# EP001 视频提示词\n\n"
+            "# EP001 Prompt video\n\n"
             "## MOTION-EP001-001 · 开场\n"
-            "- 分镜：SHOT-EP001-001\n"
-            "- 时长：3s\n"
-            "- 生成方式：文生视频\n"
-            "- 输入参考图：无（文生视频）。\n"
-            "- 开场画面：昏暗监控室。\n\n"
-            "### 可复制提示词\n"
+            "- Phân cảnh: SHOT-EP001-001\n"
+            "- Thời lượng: 3s\n"
+            "- Cách tạo: Văn bản thành video\n"
+            "- Ảnh tham chiếu đầu vào: Không (Văn bản thành video).\n"
+            "- Hình ảnh mở đầu: 昏暗监控室。\n\n"
+            "### Prompt có thể sao chép\n"
             "> Dim monitoring room, slow push-in.\n\n"
             "## MUSIC-EP001-01 · 监控室悬疑铺底\n"
-            "- 区间：SHOT-EP001-001 至 SHOT-EP001-006（约 22s，末 2s 淡出）\n"
-            "- 剧情作用：压低环境焦躁感，烘托断电前的紧张对峙\n"
-            "- 情绪与乐器：冷峻克制、低频脉冲合成器、轻拨大提琴\n"
-            "- 禁用：人声哼唱、欢快鼓点\n"
-            "- 时长：22s\n\n"
-            "### 可复制提示词\n"
+            "- Khoảng: SHOT-EP001-001 至 SHOT-EP001-006（约 22s，末 2s 淡出）\n"
+            "- Vai trò trong truyện: 压低环境焦躁感，烘托断电前的紧张对峙\n"
+            "- Cảm xúc và nhạc cụ: 冷峻克制、低频脉冲合成器、轻拨大提琴\n"
+            "- Loại trừ: 人声哼唱、欢快鼓点\n"
+            "- Thời lượng: 22s\n\n"
+            "### Prompt có thể sao chép\n"
             "> Dark minimalist suspense underscore, pulsing synth bass and pizzicato cello.\n\n"
             "## MUSIC-EP001-02 · 尾声余韵\n"
-            "- 适用范围：结尾定格\n"
-            "- 风格：极简室内乐\n"
-            "- 乐器：独奏钢琴\n"
-            "- 节奏：慢板自由拍\n"
-            "- 情绪起伏：由紧转松\n"
-            "- 备注：留 2 秒自然混响尾音\n\n"
-            "### 可复制提示词\n"
+            "- Phạm vi áp dụng: 结尾定格\n"
+            "- Phong cách: 极简室内乐\n"
+            "- Nhạc cụ: 独奏钢琴\n"
+            "- Nhịp điệu: 慢板自由拍\n"
+            "- Diễn biến cảm xúc: 由紧转松\n"
+            "- Ghi chú thêm: 留 2 秒自然混响尾音\n\n"
+            "### Prompt có thể sao chép\n"
             "> Minimalist solo piano coda, lingering room reverb.\n"
         )
         parsed = views.read_episode("EP001", {views.VIDEO_PROMPTS: video_md}, None)
@@ -3829,7 +3835,7 @@ process.stdout.write(JSON.stringify({
         ):
             hits = views.search(rows, needle)
             self.assertEqual(len(hits), 1, needle)
-            self.assertEqual(hits[0]["g"], "配乐")
+            self.assertEqual(hits[0]["g"], "Nhạc nền")
             self.assertEqual(hits[0]["view"], "prompts")
             self.assertEqual(hits[0]["arg"], "video")
             self.assertEqual(hits[0]["id"], expected_id)
@@ -3843,11 +3849,11 @@ const row = {
   review: { must: 0, should: 0, could: 0 },
 };
 const ep = {
-  docs: { '视频提示词.md': '剧集/EP001/视频提示词.md' },
+  docs: { 'Prompt video.md': 'Tập phim/EP001/Prompt video.md' },
   problems: [],
   media: { clips: {}, frames: {} },
   metrics: {},
-  videoPrompts: [{ id: 'MOTION-EP001-001', title: '开场', shot: 'SHOT-EP001-001', sec: 3, mode: '文生视频', prompt: 'Dim room.' }],
+  videoPrompts: [{ id: 'MOTION-EP001-001', title: '开场', shot: 'SHOT-EP001-001', sec: 3, mode: 'Văn bản thành video', prompt: 'Dim room.' }],
   videoGroups: [],
   imagePrompts: [],
   musicPrompts: [
@@ -3878,29 +3884,29 @@ console.log(JSON.stringify({ html, meta, epHome }));
         self.assertIn('id="musicPromptsSection"', html)
         self.assertIn('id="p-MUSIC-EP001-01"', html)
         self.assertIn('data-prompt-id="MUSIC-EP001-01"', html)
-        self.assertIn("视频 1 · 配乐 1", html)
+        self.assertIn("Video 1 · Nhạc nền 1", html)
         self.assertIn("0 / 2", html)
-        self.assertIn("情绪与乐器：冷峻克制、轻拨大提琴&lt;script&gt;", html)
-        self.assertIn("禁用：欢快鼓点", html)
-        self.assertIn("风格：极简悬疑", html)
-        self.assertIn("节奏：慢速脉冲", html)
-        self.assertIn("备注：末2s淡出", html)
+        self.assertIn("Cảm xúc và nhạc cụ: 冷峻克制、轻拨大提琴&lt;script&gt;", html)
+        self.assertIn("Loại trừ: 欢快鼓点", html)
+        self.assertIn("Phong cách: 极简悬疑", html)
+        self.assertIn("Nhịp điệu: 慢速脉冲", html)
+        self.assertIn("Ghi chú thêm: 末2s淡出", html)
         self.assertNotIn('<img id="pwn"', html)
         self.assertNotIn("<script>", html)
         self.assertNotIn("<svg onload=", html)
         # Jumping via ?id=MUSIC-EP001-01 expands the target card (no clamp class).
         self.assertIn('<div class="ptext " data-act="expand">Dark suspense underscore', html)
-        self.assertEqual(result["meta"]["prompts"], "2 条")
-        self.assertIn("配乐 1 条", result["epHome"])
+        self.assertEqual(result["meta"]["prompts"], "2 mục")
+        self.assertIn("Nhạc nền 1 mục", result["epHome"])
 
     def test_dashboard_status_badge_cut_duration_prompt_fallback_film_seek_and_async_races(self) -> None:
         result = self.run_app(
             """
 const fullHas = { script: true, settings: true, board: true, imgp: true, vidp: true, cut: true, film: true, review: true };
 const emptyLifecycle = { artifact_state: {} };
-const doneRow = { id: 'EP001', title: '完成', has: fullHas, seconds: 0, cutSeconds: 62, review: { must: 0, should: 0, could: 0 }, reviewTone: 'ok', reviewLabel: '可以继续', must: [] };
-const fixRow = { id: 'EP002', title: '待改', has: fullHas, seconds: 0, cutSeconds: 45, review: { must: 1, should: 0, could: 0 }, reviewTone: 'bad', reviewLabel: '需要修改', must: [{ id: 'REV-001', title: '改一处' }] };
-const warnRow = { id: 'EP003', title: '待核', has: fullHas, seconds: 0, cutSeconds: 30, review: { must: 0, should: 0, could: 0 }, reviewTone: 'warn', reviewLabel: '待补材料复核', must: [] };
+const doneRow = { id: 'EP001', title: '完成', has: fullHas, seconds: 0, cutSeconds: 62, review: { must: 0, should: 0, could: 0 }, reviewTone: 'ok', reviewLabel: 'Có thể tiếp tục', must: [] };
+const fixRow = { id: 'EP002', title: '待改', has: fullHas, seconds: 0, cutSeconds: 45, review: { must: 1, should: 0, could: 0 }, reviewTone: 'bad', reviewLabel: 'Cần chỉnh sửa', must: [{ id: 'REV-001', title: '改一处' }] };
+const warnRow = { id: 'EP003', title: '待核', has: fullHas, seconds: 0, cutSeconds: 30, review: { must: 0, should: 0, could: 0 }, reviewTone: 'warn', reviewLabel: 'Chờ bổ sung tư liệu', must: [] };
 const wipRow = { id: 'EP004', title: '写稿', has: { script: true, settings: false, board: false, imgp: false, vidp: false, cut: false, film: false, review: false }, seconds: 0, cutSeconds: null, review: { must: 0, should: 0, could: 0 }, must: [] };
 
 const statusDone = logic.creatorStatus(emptyLifecycle, null, [doneRow]);
@@ -3920,8 +3926,8 @@ const overviewDone = logic.viewOverview();
 const unreadablePrompts = logic.viewPrompts(
   { id: 'EP001', has: { vidp: true, imgp: false, board: false } },
   {
-    docs: { '视频提示词.md': '剧集/EP001/视频提示词.md' },
-    problems: ['视频提示词.md 没有按结构读出来'],
+    docs: { 'Prompt video.md': 'Tập phim/EP001/Prompt video.md' },
+    problems: ['Prompt video.md Không tìm thấy按结构读出来'],
     media: { clips: {}, frames: {} },
     videoPrompts: null,
     videoGroups: [],
@@ -3952,7 +3958,7 @@ globalThis.document = {
 };
 globalThis.location = { hash: '#/EP001/film' };
 globalThis.CSS = { escape: (x) => x };
-logic.bindFilm({ cutTotal: 10, cuts: [{ id: 'CUT-001', n: '001', title: '一', at: 0, sec: 10 }] });
+logic.bindFilm({ cutTotal: 10, cuts: [{ id: 'CUT-001', n: '001', title: '\u4e00', at: 0, sec: 10 }] });
 fakeVideo.currentTime = 5;
 hitHandler({ clientX: 150 }); // width === 0 must be ignored
 const afterZeroWidth = fakeVideo.currentTime;
@@ -4018,7 +4024,7 @@ const okResp = (data) => ({ ok: true, status: 200, json: async () => data });
     statusFix,
     statusWarn,
     statusWip,
-    overviewHasReadyBadge: overviewDone.includes('全剧 · 可以导出'),
+    overviewHasReadyBadge: overviewDone.includes('Toàn phim · Sẵn sàng xuất'),
     overviewHasCutDuration: overviewDone.includes('1:02'),
     promptsWrapCount: (unreadablePrompts.match(/class="wrap"/g) || []).length,
     promptsNoticeCount: (unreadablePrompts.match(/class="notice"/g) || []).length,
@@ -4036,10 +4042,10 @@ const okResp = (data) => ({ ok: true, status: 200, json: async () => data });
 })();
 """
         )
-        self.assertEqual(result["statusDone"], ["可以导出", "success"])
-        self.assertEqual(result["statusFix"], ["需要修改", "danger"])
-        self.assertEqual(result["statusWarn"], ["待你确认", "warning"])
-        self.assertEqual(result["statusWip"], ["创作中", "neutral"])
+        self.assertEqual(result["statusDone"], ["Sẵn sàng xuất", "success"])
+        self.assertEqual(result["statusFix"], ["Cần chỉnh sửa", "danger"])
+        self.assertEqual(result["statusWarn"], ["Chờ bạn xác nhận", "warning"])
+        self.assertEqual(result["statusWip"], ["Đang thực hiện", "neutral"])
         self.assertTrue(result["overviewHasReadyBadge"])
         self.assertTrue(result["overviewHasCutDuration"])
         self.assertEqual(result["promptsWrapCount"], 1)

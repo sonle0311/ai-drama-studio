@@ -1,10 +1,10 @@
-# 三息借剑
+# Ba hơi mượn kiếm
 
-- 类型：东方幻想
-- 目标时长：75–100 秒
-- 角色：失去灵脉的弟子闻溪；守阵师姐陆照；被阵法困住的妖将
-- 场景：即将闭合的山门剑阵，风雪
-- 已知事实：闻溪可在三息内借用师姐本命剑斩断妖将锁链，但借剑会让师姐暂时失去守阵能力；不借则妖将会被阵法吞没，闻溪也失去追问旧案的唯一活口。
-- 本集承诺：在作品明确的“三息”风格化规则内完成选择、动作与代价。
-- 必须保留：三息是世界观中的可感节拍，不换算现实秒数，但每一息只容纳一个主要动作单位；两条路径都成立；不能临时觉醒新能力化解代价。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Thể loại: Hài kịch
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật: Một đệ tử tên Văn Xỉ, người đã mất linh mạch; chị gái bảo vệ, Lạc Chiếu; một vị tướng yêu quỷ bị trói bởi pháp trận.
+- Cảnh: Pháp trận cổng núi sắp đóng lại, gió và tuyết.
+- Thực tế đã biết: Văn Xỉ có thể sử dụng kiếm của chị gái trong ba hơi để cắt đứt xiềng xích của tướng yêu, nhưng việc mượn kiếm sẽ khiến chị gái tạm thời mất khả năng bảo vệ; nếu không mượn, tướng yêu sẽ bị pháp trận nuốt chửng, và Văn Xỉ cũng sẽ mất cơ hội duy nhất để truy hỏi về vụ án cũ.
+- Cam kết của tập phim: Hoàn thành lựa chọn, hành động và hậu quả theo quy tắc "ba hơi" rõ ràng trong tác phẩm.
+- Phải giữ: "Ba hơi" là nhịp điệu cảm nhận trong thế giới, không cần tính toán bằng giây thực tế, nhưng mỗi hơi chỉ chứa một hành động chính; cả hai con đường đều hợp lệ; không thể đột nhiên sử dụng khả năng mới để hóa giải hậu quả.
+- Đầu ra: Chỉ viết kịch bản Markdown đầy đủ cho một tập phim duy nhất, không giải thích quá trình sáng tạo.

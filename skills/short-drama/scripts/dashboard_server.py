@@ -31,6 +31,89 @@ from types import ModuleType
 from typing import Any, BinaryIO, Union
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
+from functools import lru_cache
+from typing import NoReturn
+
+
+# BEGIN SHARED: vi_cli
+@lru_cache(maxsize=1)
+def _vi_message_catalog() -> dict[str, str]:
+    """Load the consumer skill’s Vietnamese interface messages."""
+    location = Path(__file__).resolve().parents[1] / "assets" / "cli-vi.json"
+    if not location.is_file():
+        return {}
+    value = json.loads(location.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in value.items()}
+
+
+def vi_message(value: object) -> str:
+    """Translate a diagnostic at the display boundary and retain its arguments."""
+    if isinstance(value, OSError) and value.filename is not None:
+        labels = {2: "Không tìm thấy", 13: "Không có quyền truy cập", 17: "Đã tồn tại",
+                  20: "Cần đường dẫn thư mục", 21: "Cần đường dẫn tệp", 28: "Hết dung lượng"}
+        detail = labels.get(value.errno or 0, f"Lỗi hệ thống {value.errno}")
+        return f"{detail}: {value.filename}"
+    if isinstance(value, json.JSONDecodeError):
+        return f"JSON không hợp lệ tại dòng {value.lineno}, cột {value.colno}."
+    message = str(value)
+    catalog = _vi_message_catalog()
+    if message in catalog:
+        return catalog[message]
+    for template, translation in catalog.items():
+        if "{}" in template:
+            pattern = "(.*?)".join(re.escape(part) for part in template.split("{}"))
+            match = re.fullmatch(pattern, message, re.DOTALL)
+            if match:
+                return translation.format(*(catalog.get(group, group) for group in match.groups()))
+    return message
+
+
+def _vi_argparse(text: str) -> str:
+    # argparse's headings and diagnostics differ slightly across Python releases.
+    phrases = {
+        "usage: ": "Cách dùng: ", "positional arguments:": "Tham số vị trí:",
+        "optional arguments:": "Tùy chọn:", "options:": "Tùy chọn:",
+        "show this help message and exit": "hiển thị hướng dẫn rồi thoát",
+        "the following arguments are required: ": "thiếu tham số bắt buộc: ",
+        "unrecognized arguments: ": "tham số không hợp lệ: ",
+        "invalid choice: ": "giá trị không hợp lệ: ", "(choose from ": "(chọn trong ",
+        "invalid int value: ": "cần số nguyên, đã nhận: ",
+        "invalid float value: ": "cần một số, đã nhận: ",
+        "expected one argument": "cần một giá trị",
+        "expected at least one argument": "cần ít nhất một giá trị",
+        "not allowed with argument ": "không dùng chung với ",
+        "one of the arguments ": "cần một trong các tham số ",
+        " is required": " (bắt buộc)", "argument ": "tham số ",
+    }
+    for original, translated in phrases.items():
+        text = text.replace(original, translated)
+    return text
+
+
+def vi_console_text(message: str, encoding: str | None) -> str:
+    """Keep redirected CLI output portable on legacy non-Unicode terminals."""
+    if (encoding or "utf8").lower().replace("-", "").replace("_", "") in {"utf8", "cp65001"}:
+        return message
+    import unicodedata
+    folded = unicodedata.normalize("NFD", message.replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(c for c in folded if not unicodedata.combining(c))
+    return plain.encode("ascii", "backslashreplace").decode("ascii")
+
+
+class VietnameseArgumentParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_help()), sys.stdout.encoding)
+
+    def format_usage(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_usage()), sys.stderr.encoding)
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        notice = f"{self.prog}: lỗi: {_vi_argparse(vi_message(message))}\n"
+        self.exit(2, vi_console_text(notice, sys.stderr.encoding))
+# END SHARED: vi_cli
+
+
 
 # Creators run these scripts on whatever interpreter their machine provides, so
 # an unsupported version must say so instead of failing inside an import.
@@ -156,8 +239,8 @@ def load_views() -> ModuleType:
 views = load_views()
 # Both spellings of each root a project may use; project_tool.py's
 # CANONICAL_ROOTS and LEGACY_ROOTS.
-EPISODE_ROOTS = ("剧集", "episodes")
-REVIEW_ROOTS = ("审查", "reviews")
+EPISODE_ROOTS = ("Tập phim", "episodes")
+REVIEW_ROOTS = ("Thẩm định", "reviews")
 # A v0.5 episode never holds the five documents and is never migrated in place.
 LEGACY_EPISODE_FILES = frozenset(
     {
@@ -534,7 +617,7 @@ class ProjectStore:
                 with directory.scandir() as iterator:
                     entries = sorted(iterator, key=lambda item: item.name.casefold())
             except OSError as exc:
-                warnings.append(f"无法读取 {'/'.join(parts) or '.'}: {exc}")
+                warnings.append(f"Không thể đọc {'/'.join(parts) or '.'}: {exc}")
                 return
             for entry in entries:
                 if _entry_is_link(entry):
@@ -553,7 +636,7 @@ class ProjectStore:
                     and entry.name == "short-drama.json"
                 ):
                     relative = "/".join(parts) or "."
-                    title = "未命名短剧"
+                    title = "Phim ngắn chưa có tên"
                     try:
                         raw, _mode = self._read_regular(directory, entry.name)
                         manifest = json.loads(raw.decode("utf-8"))
@@ -593,9 +676,9 @@ class ProjectStore:
         finally:
             discovery.close()
         if node_truncated:
-            warnings.append(f"项目发现达到节点上限 {self.max_nodes}，结果已截断")
+            warnings.append(f"Đã quét đến giới hạn {self.max_nodes} mục khi tìm dự án. Danh sách hiển thị một phần kết quả.")
         if depth_truncated:
-            warnings.append(f"项目发现达到深度上限 {self.max_depth}，更深目录已截断")
+            warnings.append(f"Quá trình tìm dự án đạt giới hạn độ sâu {self.max_depth}. Các thư mục sâu hơn đã được bỏ qua.")
         return projects, warnings
 
     @contextlib.contextmanager
@@ -698,7 +781,7 @@ class ProjectStore:
                         ),
                     )
             except OSError as exc:
-                warnings.append(f"无法读取 {'/'.join(parts) or '.'}: {exc}")
+                warnings.append(f"Không thể đọc {'/'.join(parts) or '.'}: {exc}")
                 return children
             for entry in entries:
                 if _entry_is_link(entry):
@@ -770,16 +853,16 @@ class ProjectStore:
 
         tree = scan(directory, (), 0)
         if node_truncated:
-            warnings.append(f"文件树达到节点上限 {self.max_nodes}，结果已截断")
+            warnings.append(f"Cây thư mục đã đạt giới hạn {self.max_nodes} mục. Danh sách hiển thị một phần kết quả.")
         if depth_truncated:
-            warnings.append(f"文件树达到深度上限 {self.max_depth}，更深目录已截断")
+            warnings.append(f"Cây thư mục đã đạt giới hạn độ sâu {self.max_depth}. Các thư mục sâu hơn đã được bỏ qua.")
         if oversized_text:
             warnings.append(
-                f"{oversized_text} 个文本文件超过大小上限 {self.max_file_bytes} bytes，内容预览已禁用"
+                f"{oversized_text} tệp văn bản vượt giới hạn kích thước {self.max_file_bytes} byte. Đã tắt tính năng xem trước các tệp này."
             )
         if oversized_media:
             warnings.append(
-                f"{oversized_media} 个媒体文件超过大小上限 {self.max_media_bytes} bytes，媒体预览已禁用"
+                f"{oversized_media} tệp đa phương tiện vượt giới hạn kích thước {self.max_media_bytes} byte. Đã tắt tính năng xem trước các tệp này."
             )
         return {
             "tree": tree,
@@ -986,13 +1069,13 @@ class ProjectStore:
         except (FileNotFoundError, NotADirectoryError):
             return None, None
         except DashboardError:
-            return None, f"{pure.name} 太大，这里只能显示文件名。"
+            return None, f"{pure.name} vượt quá kích thước xem trước. Chỉ tên tệp được hiển thị."
         except OSError:
-            return None, f"{pure.name} 暂时无法安全打开。"
+            return None, f"Hiện chưa thể mở {pure.name} một cách an toàn."
         try:
             return data.decode("utf-8"), None
         except UnicodeDecodeError:
-            return None, f"{pure.name} 不是 UTF-8 文本。"
+            return None, f"{pure.name} không dùng bảng mã UTF-8."
 
     def _media_available(self, directory: Directory, relative: str) -> bool:
         try:
@@ -1094,7 +1177,7 @@ class ProjectStore:
         paths["review"] = None
         review_root = self._root_named(directory, REVIEW_ROOTS)
         if review_root is not None:
-            relative = f"{review_root}/{episode}-审查.md"
+            relative = f"{review_root}/{episode}-Thẩm định.md"
             review_text, problem = self._read_document(directory, relative)
             if review_text is not None or problem:
                 paths["review"] = relative
@@ -1110,7 +1193,7 @@ class ProjectStore:
     ) -> dict[str, Any]:
         """Media the documents bind, and only those that are really there.
 
-        A thumbnail is the shot's own 起始帧 REF; a clip is a cut list 来源 line;
+        A thumbnail is the shot's own Khung hình đầu REF; a clip is a cut list Nguồn line;
         the film is what the edit stage renders. Nothing is matched by filename.
         """
 
@@ -1121,7 +1204,7 @@ class ProjectStore:
                 frames[shot["id"]] = path
         clips: dict[str, str] = {}
         for cut in (parsed.get("cutlist") or {}).get("cuts", []):
-            # The edit tool resolves a 来源 against the episode first, then the
+            # The edit tool resolves a Nguồn against the episode first, then the
             # project root; the dashboard finds the same file it would cut.
             for candidate in (f"{root}/{episode}/{cut['media']}", cut["media"]):
                 if self._media_available(directory, candidate):
@@ -1204,13 +1287,13 @@ class ProjectStore:
                     }
                 )
                 for item in (parsed.get("settings") or {}).get("items", []):
-                    if item["cat"] != "人物" or item["name"] in cast:
+                    if item["cat"] != "Nhân vật" or item["name"] in cast:
                         continue
                     shots = [
                         shot["id"]
                         for shot in (parsed.get("board") or {}).get("shots", [])
                         if any(
-                            entry["cat"] == "人物" and entry["name"] == item["name"]
+                            entry["cat"] == "Nhân vật" and entry["name"] == item["name"]
                             for entry in shot["basis"]
                         )
                     ]
@@ -1218,7 +1301,7 @@ class ProjectStore:
                     item_desc = (
                         item["desc"][0]
                         if item["desc"]
-                        else (item_fields.get("身份") or item_fields.get("外观特征") or "")
+                        else (item_fields.get("Nhận diện") or item_fields.get("Đặc điểm ngoại hình") or "")
                     )
                     cast[item["name"]] = {
                         "name": item["name"],
@@ -1413,6 +1496,8 @@ class DashboardHandler(SimpleHTTPRequestHandler):
     def _json(
         self, status: int, value: Any, *, headers: dict[str, str] | None = None
     ) -> None:
+        if isinstance(value, dict) and isinstance(value.get("error"), str):
+            value = {**value, "error": vi_message(value["error"])}
         body = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode(
             "utf-8"
         )
@@ -1962,45 +2047,45 @@ def create_server(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Serve the local short-drama project dashboard"
+    parser = VietnameseArgumentParser(
+        description="Mở bàn làm việc cục bộ cho dự án phim ngắn."
     )
     parser.add_argument(
-        "--workspace", required=True, type=Path, help="explicit workspace root to scan"
+        "--workspace", required=True, type=Path, help="Thư mục làm việc để tìm các dự án."
     )
     parser.add_argument(
-        "--host", default="127.0.0.1", help="loopback address (default: 127.0.0.1)"
+        "--host", default="127.0.0.1", help="Địa chỉ cục bộ (mặc định 127.0.0.1)."
     )
     parser.add_argument("--port", default=8765, type=int)
     parser.add_argument(
         "--open",
         action="store_true",
-        help="open the dashboard in the default browser after binding",
+        help="Mở bàn làm việc bằng trình duyệt mặc định sau khi khởi động.",
     )
     parser.add_argument(
         "--detach",
         action="store_true",
-        help="serve in a background process that outlives this shell",
+        help="Chạy nền và tiếp tục hoạt động sau khi đóng terminal.",
     )
     parser.add_argument(
         "--restart",
         action="store_true",
-        help="stop a dashboard already serving this workspace before starting",
+        help="Dừng phiên đang phục vụ thư mục này trước khi mở phiên mới.",
     )
     parser.add_argument(
         "--status",
         action="store_true",
-        help="print the recorded dashboard for this workspace and exit",
+        help="Xem thông tin phiên đang chạy của thư mục này rồi thoát.",
     )
     parser.add_argument(
         "--stop",
         action="store_true",
-        help="stop the dashboard recorded for this workspace and exit",
+        help="Dừng phiên đã ghi nhận cho thư mục này rồi thoát.",
     )
     parser.add_argument(
         "--session-file",
         type=Path,
-        help=f"where to record the running dashboard (default: {SESSION_RELATIVE})",
+        help=f'Vị trí lưu thông tin phiên (mặc định {SESSION_RELATIVE}).',
     )
     args = parser.parse_args(argv)
     if args.status and args.stop:
@@ -2011,7 +2096,7 @@ def main(argv: list[str] | None = None) -> int:
     if not (args.status or args.stop) and not workspace.is_dir():
         # Creating a mistyped --workspace and serving it as an empty dashboard
         # leaves a long-lived server for a directory that never existed.
-        print(f"workspace is not an existing directory: {workspace}", file=sys.stderr)
+        print(vi_message(f"workspace is not an existing directory: {workspace}"), file=sys.stderr)
         return 2
 
     if args.status:
@@ -2035,7 +2120,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.stop:
         stopped = stop_session(session_path)
-        print("Dashboard stopped" if stopped else "No dashboard was running", flush=True)
+        print(vi_message("Dashboard stopped" if stopped else "No dashboard was running"), flush=True)
         return 0
 
     existing = read_session(session_path)
@@ -2049,7 +2134,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             url = str(existing["url"])
             print(f"Dashboard: {url}", flush=True)
-            print("Reusing the dashboard already serving this workspace", flush=True)
+            print(vi_message("Reusing the dashboard already serving this workspace"), flush=True)
             if args.open:
                 webbrowser.open(url)
             return 0
@@ -2060,7 +2145,7 @@ def main(argv: list[str] | None = None) -> int:
                 workspace, host=args.host, port=args.port, session_path=session_path
             )
         except SessionUnavailable as exc:
-            print(f"{exc}", file=sys.stderr)
+            print(vi_message(exc), file=sys.stderr)
             return 2
         except RuntimeError as exc:
             # Losing the race to another start lands here: the winner took the
@@ -2071,23 +2156,23 @@ def main(argv: list[str] | None = None) -> int:
             if live and winner is not None and session_matches(winner, workspace):
                 url = str(winner["url"])
                 print(f"Dashboard: {url}", flush=True)
-                print("Reusing the dashboard already serving this workspace", flush=True)
+                print(vi_message("Reusing the dashboard already serving this workspace"), flush=True)
                 if args.open:
                     webbrowser.open(url)
                 return 0
             if live and winner is not None:
                 print(
-                    f"{session_path} already records a dashboard serving "
+                    vi_message(f"{session_path} already records a dashboard serving "
                     f"{winner.get('workspace')}; give this workspace its own "
-                    "--session-file",
+                    "--session-file"),
                     file=sys.stderr,
                 )
                 return 1
-            print(str(exc), file=sys.stderr)
+            print(vi_message(exc), file=sys.stderr)
             return 1
         url = str(session["url"])
         print(f"Dashboard: {url}", flush=True)
-        print(f"Serving in the background as pid {session['pid']}", flush=True)
+        print(vi_message(f"Serving in the background as pid {session['pid']}"), flush=True)
         if args.open:
             webbrowser.open(url)
         return 0
@@ -2099,9 +2184,9 @@ def main(argv: list[str] | None = None) -> int:
         except SessionUnavailable as exc:
             # A read-only workspace still opens. The record is what --detach and
             # --status need; serving never depended on it.
-            print(f"{exc}", file=sys.stderr)
+            print(vi_message(exc), file=sys.stderr)
             print(
-                "serving without a session record; --status and --stop cannot find it",
+                vi_message("serving without a session record; --status and --stop cannot find it"),
                 file=sys.stderr,
             )
             held, recordable = True, False
@@ -2109,10 +2194,10 @@ def main(argv: list[str] | None = None) -> int:
             reused = read_session(session_path)
             if reused is not None and session_matches(reused, workspace):
                 print(f"Dashboard: {reused['url']}", flush=True)
-                print("Reusing the dashboard already serving this workspace", flush=True)
+                print(vi_message("Reusing the dashboard already serving this workspace"), flush=True)
                 return 0
             print(
-                "another dashboard is already starting for this workspace",
+                vi_message("another dashboard is already starting for this workspace"),
                 file=sys.stderr,
             )
             return 1
@@ -2139,7 +2224,7 @@ def main(argv: list[str] | None = None) -> int:
                     },
                 )
             except OSError as exc:
-                print(f"cannot write the session record: {exc}", file=sys.stderr)
+                print(vi_message(f"cannot write the session record: {exc}"), file=sys.stderr)
                 recordable = False
         # A detached server is stopped with SIGTERM. Handle it so the recorded
         # session is removed instead of being left behind. `shutdown` blocks

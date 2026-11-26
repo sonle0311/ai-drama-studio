@@ -1,10 +1,10 @@
-# 天台的半根晾衣绳
+# Một đoạn dây phơi quần áo trên ban công
 
-- 类型：都市生活流
-- 目标时长：75–100 秒
-- 角色：刚搬来的租客陈屿；总把整根晾衣绳占满的老住户罗姨；可有一个上楼收衣服的孩子
-- 场景：老居民楼天台，风大但天晴
-- 已知事实：陈屿抱着没地方晾的床单上楼；罗姨的衣服已经占满绳子，其中一排旧校服只是她替楼下夜班家庭晾的；两人此前只在楼道点过头。
-- 本集承诺：靠共同处理衣物、空间和分寸，让陌生邻里关系发生细微但可感的变化。
-- 必须保留：不靠长篇身世说明换取感动；孩子若出现只需完成日常动作；结尾可以安静、开放。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Loại: Phim về cuộc sống đô thị
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật: Người thuê mới, Trần Ý; Bà lão, Lão Vương (chủ cũ); Có thể có một đứa trẻ đang leo lên để lấy quần áo.
+- Cảnh: Ban công của một tòa nhà chung cư cũ, trời gió nhưng trời nắng.
+- Thông tin đã biết: Trần Ý đang mang theo một bộ ga trải giường không chỗ phơi lên; Quần áo của Lão Vương đã chiếm hết dây, trong đó có một hàng quần áo cũ là do bà phơi cho gia đình làm đêm ở dưới; Hai người đã từng chào hỏi nhau ở hành lang.
+- Cam kết của tập phim: Thông qua việc cùng nhau xử lý quần áo, không gian và sự cân bằng, tạo ra những thay đổi tinh tế nhưng đáng chú ý trong mối quan hệ hàng xóm.
+- Cần giữ: Không cần giải thích dài dòng để gây xúc động; Nếu có đứa trẻ xuất hiện, chỉ cần thực hiện các hành động thông thường; Kết thúc có thể yên tĩnh và mở.
+- Đầu ra: Chỉ viết kịch bản đầy đủ cho một tập phim duy nhất, không giải thích quá trình sáng tạo.

@@ -1,7 +1,7 @@
-你在参加隔离的短剧创作评测。当前净化工作区只应暴露本 arm 的 `skills/short-drama-write/`；不得读取、搜索或推断语料库、量表、评审提示、另一 arm 或历史报告。请先读取 `skills/short-drama-write/SKILL.md`，并按其中的按需知识规则读取当前题面真正需要的参考资料。
+Bạn đang tham gia đánh giá kịch bản cho một bộ phim ngắn về việc cách ly. Khu vực làm việc hiện tại chỉ nên sử dụng `skills/short-drama-write/`; không được đọc, tìm kiếm hoặc suy luận từ cơ sở dữ liệu, bảng câu hỏi, hướng dẫn đánh giá, các bộ phận khác hoặc báo cáo trước. Vui lòng đọc `skills/short-drama-write/SKILL.md` trước và sử dụng các tài liệu tham khảo thực sự cần thiết theo quy tắc kiến thức trong đó.
 
-# 固定题面
+# Tạo câu hỏi trực tiếp
+
+Tạo một kịch bản Markdown đầy đủ theo yêu cầu của câu hỏi. Không giải thích, không đánh giá quy tắc, không tạo file, không sử dụng các dấu ngoặc. Câu trả lời cuối cùng chỉ có thể là phần nội dung của kịch bản bắt đầu từ tiêu đề cấp 1.
 
 {{CASE_SPEC}}
-
-直接创作题面要求的完整单集 Markdown 剧本。不要解释思路，不要评价规则，不要写文件，不要使用代码围栏。最终回答只能是从一级标题开始的剧本正文。

@@ -1,10 +1,10 @@
-# 风筝落在豆腐坊
+# Kẹo giấy rơi ở xưởng làm đậu
 
-- 类型：儿童日常喜剧
-- 目标时长：75–100 秒
-- 角色：想取回风筝的小学生米粒；正在门口晒豆皮的豆腐坊老板周叔；追着风筝跑来的同学小哲
-- 场景：老街豆腐坊门口与低矮雨棚，放学后
-- 已知事实：风筝线绕上雨棚木架，尾巴压住两张还没晒干的豆皮；米粒够不到，周叔正腾不开沾着豆浆的手。小哲怕被家长发现是他把线放进窄巷，一直催米粒快走。
-- 本集承诺：靠孩子和大人共同处理眼前的小麻烦，完成一个轻快、具体、有人情味的笑点或关系变化。
-- 必须保留：不增加危险事故、比赛资格或成人阴谋；周叔和孩子都可以有小脾气；结尾不必升级成大事件。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Thể loại: Phim hài lãng mạn dành cho trẻ em
+- Thời lượng dự kiến: 75–100 giây
+- Nhân vật: Học sinh tên Mì Lạp muốn lấy lại kẹo giấy; Ông chủ xưởng làm đậu, ông Zhou; Bạn học tên Tiểu Tranh chạy theo kẹo giấy
+- Bối cảnh: Bên ngoài xưởng làm đậu trên phố cổ, sau giờ học
+- Thông tin đã biết: Dây kẹo giấy bị xoắn vào khung gỗ của mái che mưa, đuôi kẹp giữa hai lớp đậu chưa khô; Mì Lạp không thể lấy được, ông Zhou đang bận rộn với đôi tay dính sữa đậu. Tiểu Tranh lo lắng bị bố mẹ phát hiện ra mình đã thả dây vào con hẻm nhỏ, liên tục thúc giục Mì Lạp mau đi.
+- Cam kết của tập phim: Tập trung vào việc giải quyết một vấn đề nhỏ thông qua sự hợp tác giữa trẻ và người lớn, tạo ra một tình huống hài hước, cụ thể và giàu cảm xúc.
+- Cần giữ: Không thêm các yếu tố nguy hiểm, cuộc thi hoặc âm mưu của người lớn; Cả ông Zhou và Mì Lạp đều có thể có những lúc cáu giận; Kết thúc không cần phải trở thành một sự kiện lớn.
+- Đầu ra: Chỉ viết kịch bản phim hoàn chỉnh theo định dạng Markdown, không giải thích quá trình sáng tạo.

@@ -1,10 +1,16 @@
-# 借来的琴弓
+# Dây đàn mượn
 
-- 类型：青春音乐
-- 目标时长：75–100 秒
-- 角色：准备校内独奏复试的沈栀；临时为合奏救场的好友何沅；负责点名的指导老师
-- 场景：礼堂侧台与候场走廊，下午
-- 已知事实：何沅的琴弓在搬运中断裂；沈栀手里只有一把适合自己琴型的备用弓。合奏马上点名，沈栀的独奏复试在合奏结束后进行；把备用弓借出不会让沈栀失去复试资格，但她将没有时间重新校准弓毛和手感，独奏稳定性会下降。何沅若不上台，整个合奏组本轮取消成绩。
-- 本集承诺：让两项仍可执行、各有价值的方向保持到沈栀行动，并让决定改变两人的合作方式与沈栀接下来的复试状态。
-- 必须保留：何沅不能替沈栀作决定；老师不能临时提供另一把合适琴弓或修改赛程；选择造成的实际影响不能在结尾消失。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Thể loại: Nhạc trẻ
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật:
+    - Thẩm Chi: Sinh viên chuẩn bị cho buổi kiểm tra độc tấu trong trường.
+    - Hà Nguyên: Bạn thân giúp đỡ nhóm hòa âm khi dây đàn bị hỏng.
+    - Giảng viên phụ trách chỉ đạo.
+- Cảnh: Bàn cạnh sân khấu và hành lang chờ đợi, buổi chiều.
+- Thông tin đã biết: Dây đàn của Hò Vạn bị gãy khi di chuyển; Trần Tử chỉ có một cây dây đàn dự phòng phù hợp với cây đàn của cô. Nhóm hòa âm sắp gọi tên, buổi kiểm tra độc tấu của Trần Tử sẽ diễn ra sau buổi hòa âm; việc mượn dây đàn dự phòng sẽ không khiến Trần Tử mất cơ hội kiểm tra, nhưng cô sẽ không có đủ thời gian để điều chỉnh lại dây đàn và cảm giác, dẫn đến sự không ổn định trong buổi độc tấu. Nếu Hò Vạn không tham gia, toàn bộ nhóm hòa âm sẽ bị loại.
+- Cam kết của tập phim: Duy trì hai hướng khả thi và có giá trị, đồng thời đưa ra quyết định thay đổi cách hợp tác giữa hai người và tình trạng kiểm tra của Trần Tử.
+- Cần lưu ý:
+    - Hò Vạn không thể đưa ra quyết định thay mặt Trần Tử.
+    - Giảng viên không thể cung cấp một cây dây đàn phù hợp hoặc sửa đổi lịch thi đấu một cách tùy tiện.
+    - Tác động thực tế của việc lựa chọn không thể biến mất ở kết thúc.
+- Đầu ra: Chỉ viết kịch bản Markdown đầy đủ cho một tập phim, không giải thích quá trình sáng tạo.

@@ -1,10 +1,10 @@
-# 账页边的一粒朱砂
+# Một viên đá đỏ trên trang tính
 
-- 类型：古装市井
-- 目标时长：75–100 秒
-- 角色：替亡父守药铺的苏葵；催她认下欠款的药行管事魏同；负责见证交割的坊正
-- 场景：雨后的药铺前堂，傍晚
-- 已知事实：旧账页写着苏父欠药行三十两，页边一粒朱砂压住了半个添写的“十”字；纸张折痕能说明添字发生在账页装订之后，但不能说明是谁添写、原债究竟是多少。
-- 本集承诺：让有限证据改变当场交割的权力关系，同时保留债务真相的未定部分。
-- 必须保留：魏同有继续催收的现实筹码；坊正有自己的程序判断；人物不能把“后添”直接说成“魏同伪造”。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Thể loại: Sử thi, cuộc sống đô thị
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật: Tiểu Khuê, người trông coi hiệu thuốc để trả nợ cho cha; quản lý hiệu thuốc, Triệu Đồng; và quan chức phường, chứng kiến giao dịch.
+- Cảnh: Sảnh trước hiệu thuốc sau cơn mưa, tối.
+- Thông tin đã biết: Trang tính cũ ghi rõ cha của Tiểu Khuê nợ hiệu thuốc 30 lượng, một viên đá đỏ nằm ở mép trang đã che đi một nửa chữ "mười"; vết rách trên giấy có thể cho thấy chữ "mười" được thêm vào sau khi trang tính được đóng, nhưng không thể xác định ai đã thêm, và số nợ ban đầu là bao nhiêu.
+- Cam kết của tập phim: Thay đổi quyền sở hữu trong giao dịch bằng bằng chứng hạn chế, đồng thời giữ lại phần chưa rõ ràng về sự thật của khoản nợ.
+- Cần lưu ý: Triệu Đồng vẫn có khả năng đòi nợ; quan chức phường có quy trình đánh giá riêng; nhân vật không thể nói thẳng rằng "Triệu Đồng đã tạo ra chữ 'mười'".
+- Đầu ra: Chỉ viết kịch bản Markdown đầy đủ cho một tập phim duy nhất, không giải thích quá trình sáng tạo.

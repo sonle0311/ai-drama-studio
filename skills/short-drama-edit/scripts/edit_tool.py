@@ -4,10 +4,10 @@
 Three subcommands, deliberately separated so a report can never borrow one's
 evidence for another's claim:
 
-``check``   parse and cross-check ``剪辑单.md`` against the project. No rendering.
+``check``   parse and cross-check ``Danh sách dựng.md`` against the project. No rendering.
 ``render``  cut video and draw stills, join, mix sound effects and voice lines,
             burn subtitles and screen text, and normalize loudness into
-            制作成果/成片/.
+            Kết quả sản xuất/Phim hoàn chỉnh/.
 ``verify``  measure an already-rendered film and print the numbers.
 
 ``verify`` prints measurements, never verdicts. Whether the film is any good is
@@ -31,6 +31,89 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable, Iterable, NamedTuple, Optional, Sequence, Union
 
+from functools import lru_cache
+from typing import NoReturn
+
+
+# BEGIN SHARED: vi_cli
+@lru_cache(maxsize=1)
+def _vi_message_catalog() -> dict[str, str]:
+    """Load the consumer skill’s Vietnamese interface messages."""
+    location = Path(__file__).resolve().parents[1] / "assets" / "cli-vi.json"
+    if not location.is_file():
+        return {}
+    value = json.loads(location.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in value.items()}
+
+
+def vi_message(value: object) -> str:
+    """Translate a diagnostic at the display boundary and retain its arguments."""
+    if isinstance(value, OSError) and value.filename is not None:
+        labels = {2: "Không tìm thấy", 13: "Không có quyền truy cập", 17: "Đã tồn tại",
+                  20: "Cần đường dẫn thư mục", 21: "Cần đường dẫn tệp", 28: "Hết dung lượng"}
+        detail = labels.get(value.errno or 0, f"Lỗi hệ thống {value.errno}")
+        return f"{detail}: {value.filename}"
+    if isinstance(value, json.JSONDecodeError):
+        return f"JSON không hợp lệ tại dòng {value.lineno}, cột {value.colno}."
+    message = str(value)
+    catalog = _vi_message_catalog()
+    if message in catalog:
+        return catalog[message]
+    for template, translation in catalog.items():
+        if "{}" in template:
+            pattern = "(.*?)".join(re.escape(part) for part in template.split("{}"))
+            match = re.fullmatch(pattern, message, re.DOTALL)
+            if match:
+                return translation.format(*(catalog.get(group, group) for group in match.groups()))
+    return message
+
+
+def _vi_argparse(text: str) -> str:
+    # argparse's headings and diagnostics differ slightly across Python releases.
+    phrases = {
+        "usage: ": "Cách dùng: ", "positional arguments:": "Tham số vị trí:",
+        "optional arguments:": "Tùy chọn:", "options:": "Tùy chọn:",
+        "show this help message and exit": "hiển thị hướng dẫn rồi thoát",
+        "the following arguments are required: ": "thiếu tham số bắt buộc: ",
+        "unrecognized arguments: ": "tham số không hợp lệ: ",
+        "invalid choice: ": "giá trị không hợp lệ: ", "(choose from ": "(chọn trong ",
+        "invalid int value: ": "cần số nguyên, đã nhận: ",
+        "invalid float value: ": "cần một số, đã nhận: ",
+        "expected one argument": "cần một giá trị",
+        "expected at least one argument": "cần ít nhất một giá trị",
+        "not allowed with argument ": "không dùng chung với ",
+        "one of the arguments ": "cần một trong các tham số ",
+        " is required": " (bắt buộc)", "argument ": "tham số ",
+    }
+    for original, translated in phrases.items():
+        text = text.replace(original, translated)
+    return text
+
+
+def vi_console_text(message: str, encoding: str | None) -> str:
+    """Keep redirected CLI output portable on legacy non-Unicode terminals."""
+    if (encoding or "utf8").lower().replace("-", "").replace("_", "") in {"utf8", "cp65001"}:
+        return message
+    import unicodedata
+    folded = unicodedata.normalize("NFD", message.replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(c for c in folded if not unicodedata.combining(c))
+    return plain.encode("ascii", "backslashreplace").decode("ascii")
+
+
+class VietnameseArgumentParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_help()), sys.stdout.encoding)
+
+    def format_usage(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_usage()), sys.stderr.encoding)
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        notice = f"{self.prog}: lỗi: {_vi_argparse(vi_message(message))}\n"
+        self.exit(2, vi_console_text(notice, sys.stderr.encoding))
+# END SHARED: vi_cli
+
+
 MINIMUM_PYTHON = (3, 9)
 if sys.version_info < MINIMUM_PYTHON:
     raise SystemExit(
@@ -39,11 +122,11 @@ if sys.version_info < MINIMUM_PYTHON:
         )
     )
 
-CUT_LIST_NAME = "剪辑单.md"
-MOTION_DOCUMENT = "视频提示词.md"
-SCREENPLAY_DOCUMENT = "剧本.md"
-OUTPUT_DIRECTORY = Path("制作成果") / "成片"
-SEGMENT_DIRECTORY = "分段"
+CUT_LIST_NAME = "Danh sách dựng.md"
+MOTION_DOCUMENT = "Prompt video.md"
+SCREENPLAY_DOCUMENT = "Kịch bản.md"
+OUTPUT_DIRECTORY = Path("Kết quả sản xuất") / "Phim hoàn chỉnh"
+SEGMENT_DIRECTORY = "Đoạn"
 # A CJK subtitle needs a font that actually has the glyphs. libass falls back
 # through fontconfig when this one is absent, which is the right behaviour: a
 # missing font shows as a different typeface, never as empty boxes.
@@ -103,13 +186,13 @@ _EMPHASIZED_COLON_FIELD = re.compile(
 UNUSED_LINE = re.compile(
     r"^[ \t　]*[-*+][ \t　]+"
     r"(?:"
-    r"\*\*\*未采用镜头[ \t　]*[：:][ \t　]*\*\*\*"
-    r"|___未采用镜头[ \t　]*[：:][ \t　]*___"
-    r"|\*\*未采用镜头[ \t　]*[：:][ \t　]*\*\*"
-    r"|__未采用镜头[ \t　]*[：:][ \t　]*__"
-    r"|(?<!\*)\*未采用镜头[ \t　]*[：:][ \t　]*\*(?!\*)"
-    r"|(?<!_)_未采用镜头[ \t　]*[：:][ \t　]*_(?!_)"
-    r"|(?:\*\*\*未采用镜头\*\*\*|___未采用镜头___|\*\*未采用镜头\*\*|__未采用镜头__|(?<!\*)\*未采用镜头\*(?!\*)|(?<!_)_未采用镜头_(?!_)|未采用镜头)"
+    r"\*\*\*Cú máy không dùng[ \t　]*[：:][ \t　]*\*\*\*"
+    r"|___Cú máy không dùng[ \t　]*[：:][ \t　]*___"
+    r"|\*\*Cú máy không dùng[ \t　]*[：:][ \t　]*\*\*"
+    r"|__Cú máy không dùng[ \t　]*[：:][ \t　]*__"
+    r"|(?<!\*)\*Cú máy không dùng[ \t　]*[：:][ \t　]*\*(?!\*)"
+    r"|(?<!_)_Cú máy không dùng[ \t　]*[：:][ \t　]*_(?!_)"
+    r"|(?:\*\*\*Cú máy không dùng\*\*\*|___Cú máy không dùng___|\*\*Cú máy không dùng\*\*|__Cú máy không dùng__|(?<!\*)\*Cú máy không dùng\*(?!\*)|(?<!_)_Cú máy không dùng_(?!_)|Cú máy không dùng)"
     r"[ \t　]*[：:]"
     r")"
     r"[ \t　]*(.*)$"
@@ -117,60 +200,60 @@ UNUSED_LINE = re.compile(
 _FENCE_OPEN_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})([^\r\n]*)\r?$", re.MULTILINE)
 _INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)([^\r\n]*?)(?<!`)\1(?!`)")
 _COPYABLE_BLOCK_RE = re.compile(
-    r"^###[ \t\u3000]+(?:可复制提示词|首帧提示词|尾帧提示词)[ \t\u3000]*\r?$",
+    r"^###[ \t\u3000]+(?:Prompt có thể sao chép|Prompt khung đầu|Prompt khung cuối)[ \t\u3000]*\r?$",
     re.MULTILINE,
 )
 _COPYABLE_END_RE = re.compile(r"^#{1,6}[ \t\u3000]+", re.MULTILINE)
 # A source line is "MOTION-... · relative/path" (or "GROUP-... · relative/path").
 # The separator is the same middle dot the storyboard uses for reference slots,
 # so the two documents read alike; a plain slash would collide with the path
-# itself. A still cut -- the static 漫剧 route, keyframes and voiceover -- names
+# itself. A still cut -- the static Phim truyện tranh route, keyframes and voiceover -- names
 # the storyboard shot or the image prompt its picture answers to instead.
 SOURCE = re.compile(r"^((?:MOTION|GROUP|SHOT|IMG)-\S+)\s*·\s*(.+?)\s*$")
-IMAGE_DOCUMENT = "图片提示词.md"
+IMAGE_DOCUMENT = "Prompt ảnh.md"
 IMAGE_HEADING = re.compile(r"^##\s+(IMG-[^\s·]+)")
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 # A still holds the screen for as long as it is written to; shorter than this
 # it reads as a flash frame rather than a shot.
 STILL_MINIMUM = 0.50
-# 「运镜：推近 8%」 moves the frame across a still. Past 30% the picture is
+# 「Chuyển động máy：Tiến máy 8%」 moves the frame across a still. Past 30% the picture is
 # being re-framed, not moved, and the upscale starts to show.
-CAMERA_MOVES = ("推近", "拉远", "左移", "右移", "上移", "下移")
+CAMERA_MOVES = ("Tiến máy", "Lùi máy", "Trượt trái", "Trượt phải", "Trượt lên", "Trượt xuống")
 CAMERA_MOVE = re.compile(r"^(" + "|".join(CAMERA_MOVES) + r")\s*([0-9]+)\s*[%％]$")
-# 「推近 2.5%/秒」: a speed rather than a distance, so a scene's cuts can share
+# 「Tiến máy 2.5%/giây」: a speed rather than a distance, so a scene's cuts can share
 # one and the move runs on through the cut instead of settling at every one.
 CAMERA_RATE = re.compile(
-    r"^(" + "|".join(CAMERA_MOVES) + r")\s*([0-9]+(?:\.[0-9]+)?)\s*[%％]\s*[/／]\s*秒$"
+    r"^(" + "|".join(CAMERA_MOVES) + r")\s*([0-9]+(?:\.[0-9]+)?)\s*[%％]\s*[/／]\s*giây$"
 )
-CAMERA_HOLD = "固定"
+CAMERA_HOLD = "Cố định"
 CAMERA_MOVE_LIMITS = (1, 30)
 CAMERA_RATE_LIMITS = (0.1, 10.0)
 # A move that starts or stops from rest ramps its speed over this long.
 CAMERA_EASE = 0.5
-CAMERA_OPPOSITES = {"推近": "拉远", "拉远": "推近", "左移": "右移", "右移": "左移", "上移": "下移", "下移": "上移"}
+CAMERA_OPPOSITES = {"Tiến máy": "Lùi máy", "Lùi máy": "Tiến máy", "Trượt trái": "Trượt phải", "Trượt phải": "Trượt trái", "Trượt lên": "Trượt xuống", "Trượt xuống": "Trượt lên"}
 # Adjacent moves in one scene whose speeds differ by more than this read as a lurch.
 CAMERA_SPEED_NOTICE = 0.30
-# 「环境声：[<起>] <文件>」 lays a room under the film from this cut on, looping the
-# file, until the next 环境声 line (「无」 stops it).
-BED_FIELD = "环境声"
+# 「Âm thanh môi trường：[<Bắt đầu>] <文件>」 lays a room under the film from this cut on, looping the
+# file, until the next Âm thanh môi trường line (「Không」 stops it).
+BED_FIELD = "Âm thanh môi trường"
 BED = re.compile(r"^\s*(?:(-?[0-9]+(?:\.[0-9]+)?)\s+)?(.+?)\s*$")
 BED_FADE = 0.3
 # The silent track under a still when there is no video audio to match.
 STILL_AUDIO = (48000, "stereo")
-# 「配音 N：<起> <文件>」 plays a voice file to its end, from its cut's start plus
-# 起. It may run on over the cuts after it (an L-cut), and 起 may be negative, as
+# 「Lồng tiếng N：<Bắt đầu> <文件>」 plays a voice file to its end, from its cut's start plus
+# Bắt đầu. It may run on over the cuts after it (an L-cut), and Bắt đầu may be negative, as
 # far back as the previous cut's start (a J-cut): the line is part of the film's
 # sound, not of one picture.
-VOICE_FIELD = re.compile(r"^配音(?:\s*(\d+))?$")
+VOICE_FIELD = re.compile(r"^Lồng tiếng(?:\s*(\d+))?$")
 VOICE = re.compile(r"^\s*(-?[0-9]+(?:\.[0-9]+)?)\s+(.+?)\s*$")
 VOICE_OVERRUN = 0.05
 VOICE_OVERLAP_NOTICE = 0.50
 ASPECT_RATIO_TOLERANCE = 0.03
-# A sound line's trailing 「（起点：<秒>；增益：<dB>；叠音）」, in any order.
+# A sound line's trailing 「（Điểm đầu：<giây>；Độ lợi：<dB>；Chồng âm）」, in any order.
 SOUND_OPTIONS = re.compile(
-    r"[（(]\s*((?:(?:起点|增益)[：:]|叠音(?=\s*(?:[；;）)]|$)))[^（）()]*)[）)]\s*$"
+    r"[（(]\s*((?:(?:Điểm đầu|Độ lợi)[：:]|Chồng âm(?=\s*(?:[；;）)]|$)))[^（）()]*)[）)]\s*$"
 )
-SOUND_OPTION = re.compile(r"^(起点|增益)[：:]\s*([+-]?[0-9]+(?:\.[0-9]+)?)\s*(dB)?$", re.I)
+SOUND_OPTION = re.compile(r"^(Điểm đầu|Độ lợi)[：:]\s*([+-]?[0-9]+(?:\.[0-9]+)?)\s*(dB)?$", re.I)
 # What counts as audible in a voice file: a 20 ms window within this many dB of
 # its loudest window. TTS pads each line with a breath of silence at both ends;
 # measured on the files, the checks would keep two lines 0.4 s apart that are
@@ -181,7 +264,7 @@ AUDIBLE_RATE = 8000
 SUBTITLE_WINDOW = re.compile(r"^\s*([0-9]+(?:\.[0-9]+)?)\s*[-–~]\s*([0-9]+(?:\.[0-9]+)?)\s*$")
 # One shot can carry several lines: an exchange of three is one shot, not three.
 # Numbered fields keep them ordered and let each one state its own window.
-SUBTITLE_FIELD = re.compile(r"^字幕(?:\s*(\d+))?$")
+SUBTITLE_FIELD = re.compile(r"^Phụ đề(?:\s*(\d+))?$")
 SUBTITLE_CUE = re.compile(
     r"^\s*([0-9]+(?:\.[0-9]+)?)\s*[-–~]\s*([0-9]+(?:\.[0-9]+)?)\s+(.+?)\s*$"
 )
@@ -189,7 +272,7 @@ SUBTITLE_CUE = re.compile(
 # punctuation, a pause inside a line shows as a full-width space, and ？ ！ stay
 # because they change how the line reads. Only the burned text changes: the cut
 # list keeps the screenplay's punctuation, so the line is still checked against
-# 剧本.md as written. ASCII marks are left alone mid-line: they sit inside
+# Kịch bản.md as written. ASCII marks are left alone mid-line: they sit inside
 # numbers such as 1,000.
 SUBTITLE_PAUSE_MARKS = "，、；：。"
 SUBTITLE_KEPT_END_MARKS = "？！?!"
@@ -204,67 +287,67 @@ SUBTITLE_MAX_VISIBLE = 12
 SUBTITLE_MAX_LATIN = 40
 _CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]")
 _LATIN_WORD_RE = re.compile(r"[A-Za-z]")
-# 「字幕：… （重点：词｜词）」 marks words to highlight; they must occur in the line.
-SUBTITLE_KEYWORDS = re.compile(r"[（(]重点[：:]\s*(.+?)\s*[）)]\s*$")
-# Colour by who is speaking, read from 剧本.md rather than written again here:
-# `[VO] 系统：` / `[VO] System:` is the system voice, any other `[VO]` an inner or narrating voice.
+# 「Phụ đề：… （Từ nhấn：từ｜từ）」 marks words to highlight; they must occur in the line.
+SUBTITLE_KEYWORDS = re.compile(r"[（(]Từ nhấn[：:]\s*(.+?)\s*[）)]\s*$")
+# Colour by who is speaking, read from Kịch bản.md rather than written again here:
+# `[VO] Hệ thống：` / `[VO] System:` is the system voice, any other `[VO]` an inner or narrating voice.
 _NOT_CLOCK_PREFIX = r"(?![0-9]{1,2}[：:][0-9]{2}(?:\D|$))"
 _SPEAKER_TOKEN = r"[^\s：:（）()\[\]#，。！？；,!?;—]+"
 _SPEAKER_LABEL = (
     rf"(?=.{{1,40}}(?:[ \t]*[（(]|[ \t]*[：:]))"
-    rf"{_SPEAKER_TOKEN}(?: {_SPEAKER_TOKEN}){{0,3}}"
+    rf"{_SPEAKER_TOKEN}(?: {_SPEAKER_TOKEN})*"
 )
 SPOKEN_BLOCK_HEAD = re.compile(
     rf"^\s*(?:\[(VO|OS)\]\s*)?{_NOT_CLOCK_PREFIX}({_SPEAKER_LABEL})"
     r"(?:[ \t]*(?:（[^（）\r\n]*）|\([^()\r\n]*\)))?\s*[：:]\s*(.*)$"
 )
 NON_SPOKEN_TAG_LINE = re.compile(r"^\s*\[(?!(?:VO|OS)\])[^\]\r\n]+\]")
-SYSTEM_SPEAKER = "系统"
+SYSTEM_SPEAKER = "Hệ thống"
 _SYSTEM_SPEAKER_EN = re.compile(r"\bsystem\b", re.I)
 # The same values as the Remotion layer's `src/screen/tokens.ts`.
 SUBTITLE_COLOURS = {"line": "#FFFFFF", "vo": "#9FE8FF", "system": "#3FE0FF"}
 SUBTITLE_KEYWORD_COLOUR = "#FFD400"
 # Text the picture had to leave blank -- a system panel, a countdown, follower
 # counts on a monitor -- because video models garble it. It is drawn here, over
-# the finished picture, and every item must come from a [画面文字] line.
-SCREEN_TEXT_FIELD = re.compile(r"^画面文字(?:\s*(\d+))?$")
+# the finished picture, and every item must come from a [Chữ trên hình] line.
+SCREEN_TEXT_FIELD = re.compile(r"^Chữ trên hình(?:\s*(\d+))?$")
 SCREEN_TEXT_STYLES = {
-    "字卡": "caption",
-    "卡片": "card",
-    "系统面板": "system",
-    "任务面板": "task",
-    "角标": "corner",
+    "Thẻ chữ": "caption",
+    "Thẻ": "card",
+    "Bảng hệ thống": "system",
+    "Bảng nhiệm vụ": "task",
+    "Nhãn góc": "corner",
 }
 SCREEN_TEXT = re.compile(
     r"^\s*([0-9.]+)\s*[-–~]\s*([0-9.]+)\s+(" + "|".join(SCREEN_TEXT_STYLES) + r")\s+(.+?)\s*$"
 )
 SCREEN_TEXT_ITEM_SEPARATOR = "｜"
-COUNTDOWN = re.compile(r"[（(]倒计时[：:]\s*([0-9]+(?:\.[0-9]+)?|接续)\s*[）)]\s*$")
-COUNTDOWN_STYLES = {"任务面板", "角标"}
-# 「现金 10 万（传说）」: an item's rarity sets its colour. Unmarked items are 稀有.
-RARITY = re.compile(r"[（(](传说|史诗|稀有)[）)]$")
-RARITY_STYLES = {"系统面板", "任务面板"}
+COUNTDOWN = re.compile(r"[（(]Đếm ngược[：:]\s*([0-9]+(?:\.[0-9]+)?|Nối tiếp)\s*[）)]\s*$")
+COUNTDOWN_STYLES = {"Bảng nhiệm vụ", "Nhãn góc"}
+# 「现金 10 万（Huyền thoại）」: an item's rarity sets its colour. Unmarked items are Hiếm.
+RARITY = re.compile(r"[（(](Huyền thoại|Sử thi|Hiếm)[）)]$")
+RARITY_STYLES = {"Bảng hệ thống", "Bảng nhiệm vụ"}
 # Caption and the three panels share the main upper-frame slot; the chip has its own corner.
 SCREEN_TEXT_SLOTS = {
-    "字卡": "面板",
-    "卡片": "面板",
-    "系统面板": "面板",
-    "任务面板": "面板",
-    "角标": "角标",
+    "Thẻ chữ": "Bảng",
+    "Thẻ": "Bảng",
+    "Bảng hệ thống": "Bảng",
+    "Bảng nhiệm vụ": "Bảng",
+    "Nhãn góc": "Nhãn góc",
 }
-SCREENPLAY_SCREEN_TEXT = re.compile(r"^\s*\[画面文字\]\s*(.+?)\s*$", re.MULTILINE)
+SCREENPLAY_SCREEN_TEXT = re.compile(r"^\s*\[Chữ trên hình\]\s*(.+?)\s*$", re.MULTILINE)
 SCREENPLAY_SCENE_HEADING = re.compile(r"^##\s+(?:[A-Za-z0-9]+-)*SC[0-9]+\b(.*)$", re.MULTILINE)
 PROGRESS_ITEM = re.compile(r"^\s*([0-9][0-9,]*)\s*[/／]\s*([0-9][0-9,]*)\s*$")
 # Two pieces of the same screen text that meet at a cut are one piece on
 # screen: a chip that persists across five shots must not re-enter five times.
 SCREEN_TEXT_JOIN_GAP = 0.05
-SOUND_EFFECT_FIELD = re.compile(r"^音效(?:\s*(\d+))?$")
+SOUND_EFFECT_FIELD = re.compile(r"^Hiệu ứng âm thanh(?:\s*(\d+))?$")
 GAIN_LIMITS = (-40.0, 6.0)
 # A shot-match is three numbers and nothing else. Anything richer belongs in a
 # grading tool, and anything implicit belongs nowhere: a correction the cut list
 # does not state is a correction no reviewer can see.
-PICTURE_KEYS = {"亮度": "brightness", "饱和": "saturation", "色温": "warmth"}
-PICTURE_TERM = re.compile(r"(亮度|饱和|色温)\s*([+-]?[0-9]*\.?[0-9]+)")
+PICTURE_KEYS = {"Độ sáng": "brightness", "Độ bão hòa": "saturation", "Nhiệt màu": "warmth"}
+PICTURE_TERM = re.compile(r"(Độ sáng|Độ bão hòa|Nhiệt màu)\s*([+-]?[0-9]*\.?[0-9]+)")
 # Each term's real range, not a symmetric magnitude: ffmpeg's `eq` takes
 # saturation in 0..3, so a negative value that passes an abs() bound is accepted
 # by the document and then rejected by the renderer, halfway through a render.
@@ -273,9 +356,9 @@ PICTURE_LIMITS = {
     "saturation": (0.0, 2.0),
     "warmth": (-30.0, 30.0),
 }
-# 「画面：不校」 keeps a cut exactly as generated: no stated correction and no
-# automatic one. 「画面：无」 only says nothing is stated.
-PICTURE_UNTOUCHED = "不校"
+# 「Hình ảnh：Giữ màu gốc」 keeps a cut exactly as generated: no stated correction and no
+# automatic one. 「Hình ảnh：Không」 only says nothing is stated.
+PICTURE_UNTOUCHED = "Giữ màu gốc"
 # Clips are generated one by one and come back up to ~35 luma apart at a cut,
 # which reads as a flash. Within one scene, render pulls each cut this far
 # toward the scene's median per-channel mean and spread: close enough to stop
@@ -285,7 +368,7 @@ SHOT_MATCH_STRENGTH = 0.7
 # scene's would amplify noise, so the gain is held to a plausible grade.
 SHOT_MATCH_GAIN_LIMITS = (0.6, 1.6)
 SHOT_MATCH_SAMPLE = "fps=4,scale=64:-2"
-STORYBOARD_DOCUMENT = "分镜.md"
+STORYBOARD_DOCUMENT = "Phân cảnh.md"
 SHOT_HEADING = re.compile(r"^##\s+(SHOT-[^\s·]+)")
 SHOT_REFERENCE = re.compile(r"SHOT-[A-Za-z0-9-]+")
 # The same scene-id shape the cross-document checker accepts, season prefix included.
@@ -338,13 +421,13 @@ class ScreenText(NamedTuple):
     items: tuple[str, ...]
     # Seconds left at `start`; None when nothing counts down.
     countdown: Optional[float] = None
-    # 「倒计时：接续」 carries on from the latest earlier countdown in the film.
+    # 「Đếm ngược：Nối tiếp」 carries on from the latest earlier countdown in the film.
     resume: bool = False
-    # One per item: 传说 / 史诗 / 稀有, or None where the item names none.
+    # One per item: Huyền thoại / Sử thi / Hiếm, or None where the item names none.
     rarities: tuple[Optional[str], ...] = ()
 
 
-# (start, end, text as in 剧本.md, words to highlight); times relative to the cut.
+# (start, end, text as in Kịch bản.md, words to highlight); times relative to the cut.
 Subtitle = tuple[Optional[float], Optional[float], str, tuple[str, ...]]
 
 
@@ -353,12 +436,12 @@ class SoundEffect(NamedTuple):
     end: float
     path: str
     gain_db: float = 0.0
-    # 「起点」: where in the file playback begins.
+    # 「Điểm đầu」: where in the file playback begins.
     offset: float = 0.0
 
 
 class CameraMove(NamedTuple):
-    """「运镜」 on a still: 固定, a push, pull or pan of `amount` percent, or at `rate` %/s."""
+    """「Chuyển động máy」 on a still: Cố định, a push, pull or pan of `amount` percent, or at `rate` %/s."""
 
     kind: str = CAMERA_HOLD
     amount: float = 0
@@ -366,7 +449,7 @@ class CameraMove(NamedTuple):
 
 
 class Bed(NamedTuple):
-    """One 「环境声」 line: from `start` seconds into its cut, `path` looping; None is 「无」."""
+    """One 「Âm thanh môi trường」 line: from `start` seconds into its cut, `path` looping; None is 「Không」."""
 
     start: float
     path: Optional[str]
@@ -388,7 +471,7 @@ class Placed(NamedTuple):
 
 
 class Voice(NamedTuple):
-    """One 「配音」 line: the file from `offset` to its end, `start` seconds into the cut."""
+    """One 「Lồng tiếng」 line: the file from `offset` to its end, `start` seconds into the cut."""
 
     start: float
     path: str
@@ -418,15 +501,15 @@ class Cut(NamedTuple):
     line_number: int
     screen_texts: tuple[ScreenText, ...] = ()
     sound_effects: tuple[SoundEffect, ...] = ()
-    # 「画面：不校」: neither a stated nor an automatic correction.
+    # 「Hình ảnh：Giữ màu gốc」: neither a stated nor an automatic correction.
     untouched: bool = False
     # Stills only; None on a video cut.
     move: Optional[CameraMove] = None
     voices: tuple[Voice, ...] = ()
     bed: Optional[Bed] = None
-    # 「重放：<叙事理由>」 explicitly permits reusing overlapping source video frames.
+    # 「Phát lại：<叙事Lý do>」 explicitly permits reusing overlapping source video frames.
     replay: Optional[str] = None
-    # Per-voice 「（叠音）」 flags aligned with `voices`, keeping `Voice` a 4-tuple.
+    # Per-voice 「（Chồng âm）」 flags aligned with `voices`, keeping `Voice` a 4-tuple.
     voice_overlaps: tuple[bool, ...] = ()
 
     @property
@@ -444,7 +527,7 @@ class Delivery(NamedTuple):
     frame_size: Optional[tuple[int, int]]
     fps: Optional[float]
     grain: Optional[float]
-    # 「接镜匹配：无」 turns the automatic within-scene match off.
+    # 「Khớp nối cảnh：Không」 turns the automatic within-scene match off.
     shot_match: bool = True
     true_peak_dbtp: float = DEFAULT_TRUE_PEAK_DBTP
 
@@ -467,7 +550,7 @@ def _seconds(raw: str, *, field: str, line: int) -> float:
     try:
         return float(raw.strip())
     except ValueError as error:
-        raise EditError(f"{CUT_LIST_NAME}:{line}: {field} 不是秒数: {raw!r}") from error
+        raise EditError(f"{CUT_LIST_NAME}:{line}: {field} Không phải là số giây: {raw!r}") from error
 
 
 def _strip_field_emphasis(key: str) -> str:
@@ -650,17 +733,17 @@ def _parse_delivery(lines: Sequence[str]) -> Delivery:
         if matched is None:
             continue
         name, value = matched
-        if name == "成片目标时长":
+        if name == "Thời lượng phim mục tiêu":
             found = re.search(r"[0-9]+(?:\.[0-9]+)?", value)
             if found:
                 target = float(found.group(0))
-        elif name == "交付响度":
+        elif name == "Độ lớn âm thanh bàn giao":
             tp_found = re.search(r"([+-]?[0-9]+(?:\.[0-9]+)?)\s*dBTP\b", value, re.I)
             if tp_found:
                 parsed_tp = float(tp_found.group(1))
                 if not -9.0 <= parsed_tp <= 0.0:
                     raise EditError(
-                        f"{CUT_LIST_NAME}: 交付响度的真峰 {parsed_tp:g} dBTP 超出允许范围（-9 到 0 dBTP）"
+                        f"{CUT_LIST_NAME}: Độ lớn của đỉnh âm thanh thực {parsed_tp:g} dBTP Vượt quá giới hạn cho phép（-9 đến 0 dBTP）"
                     )
                 true_peak = parsed_tp
             lufs_found = re.search(r"([+-]?[0-9]+(?:\.[0-9]+)?)\s*LUFS\b", value, re.I)
@@ -676,14 +759,14 @@ def _parse_delivery(lines: Sequence[str]) -> Delivery:
                 found = re.search(r"[+-]?[0-9]+(?:\.[0-9]+)?", outside)
                 if found:
                     loudness = float(found.group(0))
-        elif name == "字幕":
-            burn = value.strip() != "无" and "不烧" not in value
-        elif name == "颗粒":
+        elif name == "Phụ đề":
+            burn = value.strip() != "Không" and "Bỏ phụ đề" not in value
+        elif name == "Hạt phim":
             # Grain belongs to the delivery spec rather than to a cut, for the
             # same reason loudness does: applied per cut it would become one
             # more thing that differs between segments, which is the defect it
             # is here to cover.
-            if value.strip() in {"无", "不加"}:
+            if value.strip() in {"Không", "Bỏ qua"}:
                 grain = None
             else:
                 found = re.search(r"[0-9]+(?:\.[0-9]+)?", value)
@@ -691,13 +774,13 @@ def _parse_delivery(lines: Sequence[str]) -> Delivery:
                     amount = float(found.group(0))
                     if not 0.0 <= amount <= GRAIN_LIMIT:
                         raise EditError(
-                            f"{CUT_LIST_NAME}: 颗粒 {amount} 超出 0–{GRAIN_LIMIT:g}；"
-                            "这一档以上不再像胶片，像信号故障"
+                            f"{CUT_LIST_NAME}: Hạt phim {amount} ngoài khoảng 0–{GRAIN_LIMIT:g}. "
+                            "Các mức này không còn giống như phim trên băng, Giống như lỗi tín hiệu"
                         )
                     grain = amount or None
-        elif name == "接镜匹配":
-            shot_match = value.strip() not in {"无", "关"}
-        elif name == "画幅与帧率":
+        elif name == "Khớp nối cảnh":
+            shot_match = value.strip() not in {"Không", "Tắt"}
+        elif name == "Tỷ lệ khung và tốc độ khung":
             size = re.search(r"([0-9]{2,5})\s*[×x*]\s*([0-9]{2,5})", value)
             if size:
                 frame_size = (int(size.group(1)), int(size.group(2)))
@@ -711,7 +794,7 @@ def _split_unused_items(raw: str) -> list[str]:
     trimmed = raw.strip()
     if trimmed.endswith("。"):
         trimmed = trimmed[:-1].strip()
-    if not trimmed or re.fullmatch(r"无(?:[（(][^）)\n]*[）)])?", trimmed):
+    if not trimmed or re.fullmatch(r"Không(?:[（(][^）)\n]*[）)])?", trimmed):
         return []
     items: list[str] = []
     start = 0
@@ -733,10 +816,10 @@ def _split_unused_items(raw: str) -> list[str]:
 
 
 def parse_cut_list(path: Path) -> tuple[Delivery, list[Cut], list[str]]:
-    """Read 剪辑单.md into a delivery spec, ordered cuts, and unused-material notes."""
+    """Read Danh sách dựng.md into a delivery spec, ordered cuts, and unused-material notes."""
 
     if not path.is_file():
-        raise EditError(f"没有 {path}")
+        raise EditError(f"Không tìm thấy {path}")
     lines = _read_markdown(path).splitlines()
     preamble: list[str] = []
     unused: list[str] = []
@@ -769,7 +852,7 @@ def parse_cut_list(path: Path) -> tuple[Delivery, list[Cut], list[str]]:
                 unused.extend(_split_unused_items(unused_match.group(1)))
             else:
                 preamble_field = _match_field(raw)
-                if preamble_field is not None and preamble_field[0] == "未采用镜头":
+                if preamble_field is not None and preamble_field[0] == "Cú máy không dùng":
                     unused.extend(_split_unused_items(preamble_field[1]))
             preamble.append(raw)
             continue
@@ -786,14 +869,14 @@ def parse_cut_list(path: Path) -> tuple[Delivery, list[Cut], list[str]]:
 def _repeated_field(name: str, cut_id: str, line: int) -> str:
     """A field written twice in one cut: the second would silently replace the first."""
 
-    where = f"{CUT_LIST_NAME}:{line}: {cut_id} 的「{name}」写了两遍"
+    where = f"{CUT_LIST_NAME}:{line}: {cut_id} của “{name}”Đã viết hai lần"
     for pattern, label in (
-        (SUBTITLE_FIELD, "字幕"), (SCREEN_TEXT_FIELD, "画面文字"), (SOUND_EFFECT_FIELD, "音效"),
-        (VOICE_FIELD, "配音"),
+        (SUBTITLE_FIELD, "Phụ đề"), (SCREEN_TEXT_FIELD, "Chữ trên hình"), (SOUND_EFFECT_FIELD, "Hiệu ứng âm thanh"),
+        (VOICE_FIELD, "Lồng tiếng"),
     ):
         if pattern.match(name):
-            return f"{where}；一段有多条{label}时全部编号，且编号不重复：「{label} 1」「{label} 2」…"
-    return f"{where}；这一项一段只写一次"
+            return f"{where}; Có nhiều đường đi {label} Tất cả các đường đi phải được đánh số, Và các số không trùng lặp: “{label} 1”“{label} 2”…"
+    return f"{where}; Mỗi mục chỉ được viết một lần"
 
 
 def _finish_cut(pending: dict[str, Any]) -> Cut:
@@ -803,58 +886,58 @@ def _finish_cut(pending: dict[str, Any]) -> Cut:
 
     def required(name: str) -> tuple[str, int]:
         if name not in fields:
-            raise EditError(f"{CUT_LIST_NAME}:{line}: {cut_id} 缺少「{name}」")
+            raise EditError(f"{CUT_LIST_NAME}:{line}: {cut_id} thiếu trường {name}")
         return fields[name]
 
-    source_raw, source_line = required("来源")
+    source_raw, source_line = required("Nguồn")
     source = SOURCE.match(source_raw)
     if not source:
         raise EditError(
-            f"{CUT_LIST_NAME}:{source_line}: {cut_id} 的来源要写成 "
-            f"「MOTION-... · 项目相对路径」或「GROUP-... · 项目相对路径」，"
-            f"静帧写「SHOT-... · 图片路径」或「IMG-... · 图片路径」，"
-            f"当前是 {source_raw!r}"
+            f"{CUT_LIST_NAME}:{source_line}: {cut_id} Nguồn phải được ghi rõ"
+            f"“MOTION-... · Đường dẫn tương đối trong dự án”hoặc “GROUP-... · Đường dẫn tương đối trong dự án”,"
+            f"Ảnh tĩnhViết“SHOT-... · Đường dẫn ảnh”hoặc “IMG-... · Đường dẫn ảnh”,"
+            f"Hiện tại là {source_raw!r}"
         )
     still = not source.group(1).startswith(("MOTION-", "GROUP-"))
     if still != (Path(source.group(2)).suffix.lower() in IMAGE_SUFFIXES):
         raise EditError(
-            f"{CUT_LIST_NAME}:{source_line}: {cut_id} 的来源 {source.group(1)} 与文件类型不符；"
-            "视频素材写 MOTION-... 或 GROUP-...，静帧（" + "/".join(sorted(IMAGE_SUFFIXES))
-            + "）写 SHOT-... 或 IMG-..."
+            f"{CUT_LIST_NAME}:{source_line}: {cut_id} Nguồn gốc {source.group(1)} Không tương thích với loại file;"
+            " với video, dùng MOTION-... hoặc GROUP-..., Ảnh tĩnh（" + "/".join(sorted(IMAGE_SUFFIXES))
+            + ") dùng SHOT-... hoặc IMG-..."
         )
-    start_raw, start_line = required("入点")
-    end_raw, end_line = required("出点")
-    declared_raw, declared_line = required("时长")
+    start_raw, start_line = required("Điểm vào")
+    end_raw, end_line = required("Điểm ra")
+    declared_raw, declared_line = required("Thời lượng")
     subtitles = _parse_subtitles(fields, cut_id=cut_id, line=line)
     picture: dict[str, float] = {}
-    picture_raw = fields.get("画面")
+    picture_raw = fields.get("Hình ảnh")
     untouched = picture_raw is not None and picture_raw[0].strip() == PICTURE_UNTOUCHED
     if picture_raw is not None:
         text, where = picture_raw
-        if text.strip() not in {"", "无", PICTURE_UNTOUCHED}:
+        if text.strip() not in {"", "Không", PICTURE_UNTOUCHED}:
             for label, value in PICTURE_TERM.findall(text):
                 key = PICTURE_KEYS[label]
                 number = float(value)
                 low, high = PICTURE_LIMITS[key]
                 if not low <= number <= high:
                     raise EditError(
-                        f"{CUT_LIST_NAME}:{where}: {cut_id} 的画面「{label}」超出允许范围"
-                        f"（{low:g} 到 {high:g}）：{number}"
+                        f"{CUT_LIST_NAME}:{where}: {cut_id} Hình ảnh này “{label}”Vượt quá giới hạn cho phép"
+                        f" ({low:g} đến {high:g}): {number}"
                     )
                 picture[key] = number
             if not picture:
                 raise EditError(
-                    f"{CUT_LIST_NAME}:{where}: {cut_id} 的画面写了内容但没有可执行的项；"
-                    "只认「亮度 <数>」「饱和 <数>」「色温 <数>」，不需要校正时写「无」，"
-                    f"连自动接镜也不要时写「{PICTURE_UNTOUCHED}」"
+                    f"{CUT_LIST_NAME}:{where}: {cut_id} Hình ảnh đã được viết nội dung nhưng không có phần thực thi;"
+                    "Chỉ nhận biết “Độ sáng <số>”“Độ bão hòa <số>”“Nhiệt màu <số>”, Không cần ghi chú khi cần hiệu chỉnh “Không”,"
+                    f"Không cần ghi chú khi tự động nối cảnh “{PICTURE_UNTOUCHED}”"
                 )
     replay: Optional[str] = None
-    if "重放" in fields:
-        replay_raw, replay_where = fields["重放"]
+    if "Phát lại" in fields:
+        replay_raw, replay_where = fields["Phát lại"]
         cleaned_replay = replay_raw.strip()
         if not cleaned_replay:
-            raise EditError(f"{CUT_LIST_NAME}:{replay_where}: {cut_id} 的「重放」必须写明叙事理由")
-        if cleaned_replay != "无":
+            raise EditError(f"{CUT_LIST_NAME}:{replay_where}: {cut_id} của “Phát lại”Phải nêu rõ lý do kể chuyện")
+        if cleaned_replay != "Không":
             replay = cleaned_replay
     voices, voice_overlaps = _parse_voices(fields, cut_id=cut_id, line=line)
     return Cut(
@@ -862,9 +945,9 @@ def _finish_cut(pending: dict[str, Any]) -> Cut:
         title=pending["title"],
         motion=source.group(1),
         media=source.group(2),
-        start=_seconds(start_raw, field="入点", line=start_line),
-        end=_seconds(end_raw, field="出点", line=end_line),
-        declared=_seconds(declared_raw, field="时长", line=declared_line),
+        start=_seconds(start_raw, field="Điểm vào", line=start_line),
+        end=_seconds(end_raw, field="Điểm ra", line=end_line),
+        declared=_seconds(declared_raw, field="Thời lượng", line=declared_line),
         subtitles=subtitles,
         picture=picture,
         line_number=line,
@@ -880,35 +963,35 @@ def _finish_cut(pending: dict[str, Any]) -> Cut:
 
 
 def _parse_bed(fields: dict[str, tuple[str, int]], *, cut_id: str) -> Optional[Bed]:
-    """Read 「环境声：[<起>] <文件>（起点：<秒>；增益：<dB>）」 or 「环境声：[<起>] 无」."""
+    """Read 「Âm thanh môi trường：[<Bắt đầu>] <文件>（Điểm đầu：<giây>；Độ lợi：<dB>）」 or 「Âm thanh môi trường：[<Bắt đầu>] Không」."""
 
     raw = fields.get(BED_FIELD)
     if raw is None:
         return None
     value, gain, offset, _ = _sound_options(raw[0], BED_FIELD, cut_id=cut_id, where=raw[1])
     found = BED.match(value)
-    # A bed has a start, not a window: it runs until the next 环境声 line.
+    # A bed has a start, not a window: it runs until the next Âm thanh môi trường line.
     if not found or SUBTITLE_CUE.match(value):
         raise EditError(
-            f"{CUT_LIST_NAME}:{raw[1]}: {cut_id} 的「环境声」要写成「[<起>] <项目相对路径>」或「[<起>] 无」"
+            f"{CUT_LIST_NAME}:{raw[1]}: {cut_id} của “Âm thanh môi trường”Cần viết thành “[<Bắt đầu>] <Đường dẫn tương đối trong dự án>”hoặc “[<Bắt đầu>] Không”"
         )
     path = found.group(2)
-    return Bed(float(found.group(1) or 0.0), None if path == "无" else path, gain, offset)
+    return Bed(float(found.group(1) or 0.0), None if path == "Không" else path, gain, offset)
 
 
 def _parse_move(
     fields: dict[str, tuple[str, int]], *, cut_id: str, still: bool
 ) -> Optional[CameraMove]:
-    """Read 「运镜：固定|推近 <n>%|拉远|左移|右移|上移|下移」. Stills only; default 固定."""
+    """Read 「Chuyển động máy：Cố định|Tiến máy <n>%|Lùi máy|Trượt trái|Trượt phải|Trượt lên|Trượt xuống」. Stills only; default Cố định."""
 
-    raw = fields.get("运镜")
+    raw = fields.get("Chuyển động máy")
     if raw is None:
         return CameraMove() if still else None
     value, where = raw[0].strip(), raw[1]
     if not still:
         raise EditError(
-            f"{CUT_LIST_NAME}:{where}: {cut_id} 是视频段，「运镜」只写在静帧段上；"
-            "视频的运镜在生成时就定了"
+            f"{CUT_LIST_NAME}:{where}: {cut_id} CóVideođoạn, “Chuyển động máy”Chỉ ghi trên đoạn hình tĩnh;"
+            "Góc máy trong video đã được xác định khi tạo"
         )
     if value == CAMERA_HOLD:
         return CameraMove()
@@ -918,15 +1001,15 @@ def _parse_move(
         rate = float(paced.group(2))
         if not low <= rate <= high:
             raise EditError(
-                f"{CUT_LIST_NAME}:{where}: {cut_id} 的运镜速度 {rate:g}%/秒 超出 {low:g}–{high:g}"
+                f"{CUT_LIST_NAME}:{where}: {cut_id} Tốc độ di chuyển {rate:g}%/giây Vượt quá {low:g}–{high:g}"
             )
         return CameraMove(paced.group(1), 0, rate)
     found = CAMERA_MOVE.match(value)
     low, high = CAMERA_MOVE_LIMITS
     if not found or not low <= int(found.group(2)) <= high:
         raise EditError(
-            f"{CUT_LIST_NAME}:{where}: {cut_id} 的运镜要写成「{CAMERA_HOLD}」、"
-            f"「{'/'.join(CAMERA_MOVES)} <{low}–{high}>%」或「… <速度>%/秒」，当前是 {value!r}"
+            f"{CUT_LIST_NAME}:{where}: {cut_id} Góc máy phải được ghi rõ “{CAMERA_HOLD}”、"
+            f"“{'/'.join(CAMERA_MOVES)} <{low}–{high}>%”hoặc “… <Tốc độ>%/giây”, Hiện tại là {value!r}"
         )
     return CameraMove(found.group(1), int(found.group(2)))
 
@@ -958,8 +1041,8 @@ def _field_entries(
 
     if numbered and plain is not None:
         raise EditError(
-            f"{CUT_LIST_NAME}:{line}: {cut_id} 同时写了「{label}」和「{label} N」；"
-            f"一段用一种写法——一条用「{label}」，多条全部编号"
+            f"{CUT_LIST_NAME}:{line}: {cut_id} Đồng thời ghi “{label}”và “{label} N”;"
+            f"Một đoạn sử dụng một kiểu viết——Một dòng sử dụng “{label}”, Tất cả các dòng phải được đánh số"
         )
     if not numbered:
         return False, [] if plain is None else [(1, plain[0], plain[1])]
@@ -967,8 +1050,8 @@ def _field_entries(
     expected = list(range(1, len(numbered) + 1))
     if [item[0] for item in numbered] != expected:
         raise EditError(
-            f"{CUT_LIST_NAME}:{line}: {cut_id} 的{label}编号要从 1 连续排到 "
-            f"{len(numbered)}，当前是 {[item[0] for item in numbered]}"
+            f"{CUT_LIST_NAME}:{line}: {cut_id} của {label} Số phải bắt đầu từ 1 Tiếp tục đến"
+            f"{len(numbered)}, Hiện tại là {[item[0] for item in numbered]}"
         )
     return True, numbered
 
@@ -982,51 +1065,51 @@ def _normalize_screen_item_numbers(text: str) -> str:
 def _parse_screen_texts(
     fields: dict[str, tuple[str, int]], *, cut_id: str, line: int
 ) -> tuple[ScreenText, ...]:
-    """Read 「画面文字 N：<起>-<止> <样式> <项>｜<项>…（倒计时：<秒>|接续）」 lines."""
+    """Read 「Chữ trên hình N：<Bắt đầu>-<Kết thúc> <样式> <mục>｜<mục>…（Đếm ngược：<giây>|Nối tiếp）」 lines."""
 
-    _, entries = _field_entries(fields, SCREEN_TEXT_FIELD, "画面文字", cut_id=cut_id, line=line)
+    _, entries = _field_entries(fields, SCREEN_TEXT_FIELD, "Chữ trên hình", cut_id=cut_id, line=line)
     texts: list[ScreenText] = []
     for index, value, where in entries:
-        if value.strip() == "无":
+        if value.strip() == "Không":
             continue
         countdown: Optional[float] = None
         resume = False
         counted = COUNTDOWN.search(value)
         if counted:
             value = value[: counted.start()]
-            if counted.group(1) == "接续":
+            if counted.group(1) == "Nối tiếp":
                 resume = True
             else:
                 countdown = float(counted.group(1))
         found = SCREEN_TEXT.match(value)
         if not found:
             raise EditError(
-                f"{CUT_LIST_NAME}:{where}: {cut_id} 的「画面文字 {index}」要写成"
-                f"「<起>-<止> <样式> <文字>」，样式是 {'/'.join(SCREEN_TEXT_STYLES)}"
+                f"{CUT_LIST_NAME}:{where}: {cut_id} của “Chữ trên hình {index}”Cần viết thành"
+                f"“<Bắt đầu>-<Kết thúc> <Kiểu dáng> <Chữ>”, Kiểu dáng là {'/'.join(SCREEN_TEXT_STYLES)}"
             )
         style = found.group(3)
         items: list[str] = []
         rarities: list[Optional[str]] = []
-        for raw in found.group(4).split(SCREEN_TEXT_ITEM_SEPARATOR):
+        for raw in re.split(r"[|｜]", found.group(4)):
             item = raw.strip()
             rare = RARITY.search(item)
             if rare and style not in RARITY_STYLES:
                 raise EditError(
-                    f"{CUT_LIST_NAME}:{where}: {cut_id} 的「画面文字 {index}」是{style}，"
-                    f"稀有度只用在{'或'.join(sorted(RARITY_STYLES))}上"
+                    f"{CUT_LIST_NAME}:{where}: {cut_id} của “Chữ trên hình {index}”Có{style},"
+                    f"Chỉ sử dụng “hiếm“ trong {'hoặc'.join(sorted(RARITY_STYLES))} ở"
                 )
             cleaned = item[: rare.start()].strip() if rare else item
             items.append(_normalize_screen_item_numbers(cleaned))
             rarities.append(rare.group(1) if rare else None)
         if not all(items):
             raise EditError(
-                f"{CUT_LIST_NAME}:{where}: {cut_id} 的「画面文字 {index}」有空项；"
-                f"「{SCREEN_TEXT_ITEM_SEPARATOR}」两边都要有文字"
+                f"{CUT_LIST_NAME}:{where}: {cut_id} của “Chữ trên hình {index}”Có chỗ trống;"
+                f"“{SCREEN_TEXT_ITEM_SEPARATOR}”Cả hai bên đều phải có chữ"
             )
         if counted and style not in COUNTDOWN_STYLES:
             raise EditError(
-                f"{CUT_LIST_NAME}:{where}: {cut_id} 的「画面文字 {index}」是{style}，"
-                f"倒计时只放在{'或'.join(sorted(COUNTDOWN_STYLES))}上"
+                f"{CUT_LIST_NAME}:{where}: {cut_id} của “Chữ trên hình {index}”Có{style},"
+                f"Đếm ngược chỉ được đặt ở {'hoặc'.join(sorted(COUNTDOWN_STYLES))} ở"
             )
         texts.append(ScreenText(
             float(found.group(1)), float(found.group(2)), style, tuple(items),
@@ -1041,8 +1124,8 @@ def _parse_screen_texts(
         for earlier, later in zip(ordered, ordered[1:]):
             if later.start < earlier.end - TOLERANCE:
                 raise EditError(
-                    f"{CUT_LIST_NAME}:{line}: {cut_id} 的画面文字时间重叠：同一位置（{slot}）"
-                    f"{earlier.start:g}-{earlier.end:g} 与 {later.start:g}-{later.end:g}"
+                    f"{CUT_LIST_NAME}:{line}: {cut_id} Thời gian hiển thị chữ trên hình ảnh chồng lên nhau: Tại cùng một vị trí（{slot}）"
+                    f"{earlier.start:g}-{earlier.end:g} và {later.start:g}-{later.end:g}"
                 )
     return tuple(texts)
 
@@ -1055,7 +1138,7 @@ def _sound_options(
     where: int,
     allow_overlap: bool = False,
 ) -> tuple[str, float, float, bool]:
-    """Split 「（起点：<秒>；增益：<dB>；叠音）」 off a sound line: (rest, dB, 起点, 叠音)."""
+    """Split 「（Điểm đầu：<giây>；Độ lợi：<dB>；Chồng âm）」 off a sound line: (rest, dB, Điểm đầu, Chồng âm)."""
 
     stated = SOUND_OPTIONS.search(value)
     if not stated:
@@ -1064,49 +1147,49 @@ def _sound_options(
     overlap = False
     for part in re.split(r"[；;]", stated.group(1)):
         token = part.strip()
-        if allow_overlap and token == "叠音" and not overlap:
+        if allow_overlap and token == "Chồng âm" and not overlap:
             overlap = True
             continue
         found = SOUND_OPTION.match(token)
-        if not found or found.group(1) in options or (found.group(3) and found.group(1) != "增益"):
+        if not found or found.group(1) in options or (found.group(3) and found.group(1) != "Độ lợi"):
             allowed_desc = (
-                "「起点：<秒>」「增益：<dB>」和「叠音」"
+                "Điểm đầu: <giây>, Độ lợi: <dB> và Chồng âm"
                 if allow_overlap
-                else "「起点：<秒>」和「增益：<dB>」"
+                else "Điểm đầu: <giây> và Độ lợi: <dB>"
             )
             raise EditError(
-                f"{CUT_LIST_NAME}:{where}: {cut_id} 的「{label}」括号里只写{allowed_desc}"
-                f"，各至多一次，用「；」分隔，当前是 {token!r}"
+                f"{CUT_LIST_NAME}:{where}: {cut_id} của “{label}”Chỉ ghi trong ngoặc {allowed_desc}"
+                f", Mỗi lần tối đa một, dùng “; ”phân cách, Hiện tại là {token!r}"
             )
         options[found.group(1)] = float(found.group(2))
-    gain, offset = options.get("增益", 0.0), options.get("起点", 0.0)
+    gain, offset = options.get("Độ lợi", 0.0), options.get("Điểm đầu", 0.0)
     low, high = GAIN_LIMITS
     if not low <= gain <= high:
         raise EditError(
-            f"{CUT_LIST_NAME}:{where}: {cut_id} 的「{label}」增益 {gain:g} dB "
-            f"超出 {low:g} 到 {high:g}"
+            f"{CUT_LIST_NAME}:{where}: {cut_id}  — {label} có độ lợi {gain:g} dB, "
+            f"vượt giới hạn {low:g} đến {high:g}"
         )
     if offset < 0:
-        raise EditError(f"{CUT_LIST_NAME}:{where}: {cut_id} 的「{label}」起点不能为负")
+        raise EditError(f"{CUT_LIST_NAME}:{where}: {cut_id} của “{label}”Điểm bắt đầu không được âm")
     return value[: stated.start()], gain, offset, overlap
 
 
 def _parse_sound_effects(
     fields: dict[str, tuple[str, int]], *, cut_id: str, line: int
 ) -> tuple[SoundEffect, ...]:
-    """Read 「音效 N：<起>-<止> <文件>（起点：<秒>；增益：<dB>）」 lines."""
+    """Read 「Hiệu ứng âm thanh N：<Bắt đầu>-<Kết thúc> <文件>（Điểm đầu：<giây>；Độ lợi：<dB>）」 lines."""
 
-    _, entries = _field_entries(fields, SOUND_EFFECT_FIELD, "音效", cut_id=cut_id, line=line)
+    _, entries = _field_entries(fields, SOUND_EFFECT_FIELD, "Hiệu ứng âm thanh", cut_id=cut_id, line=line)
     effects: list[SoundEffect] = []
     for index, value, where in entries:
-        if value.strip() == "无":
+        if value.strip() == "Không":
             continue
-        value, gain, offset, _ = _sound_options(value, f"音效 {index}", cut_id=cut_id, where=where)
+        value, gain, offset, _ = _sound_options(value, f"Hiệu ứng âm thanh {index}", cut_id=cut_id, where=where)
         found = SUBTITLE_CUE.match(value)
         if not found:
             raise EditError(
-                f"{CUT_LIST_NAME}:{where}: {cut_id} 的「音效 {index}」要写成"
-                "「<起>-<止> <项目相对路径>」"
+                f"{CUT_LIST_NAME}:{where}: {cut_id} của “Hiệu ứng âm thanh {index}”Cần viết thành"
+                "「<Bắt đầu>-<Kết thúc> <Đường dẫn tương đối trong dự án>」"
             )
         effects.append(SoundEffect(
             float(found.group(1)), float(found.group(2)), found.group(3), gain, offset
@@ -1117,22 +1200,22 @@ def _parse_sound_effects(
 def _parse_voices(
     fields: dict[str, tuple[str, int]], *, cut_id: str, line: int
 ) -> tuple[tuple[Voice, ...], tuple[bool, ...]]:
-    """Read 「配音 N：<起> <文件>（起点：<秒>；增益：<dB>；叠音）」 lines."""
+    """Read 「Lồng tiếng N：<Bắt đầu> <文件>（Điểm đầu：<giây>；Độ lợi：<dB>；Chồng âm）」 lines."""
 
-    _, entries = _field_entries(fields, VOICE_FIELD, "配音", cut_id=cut_id, line=line)
+    _, entries = _field_entries(fields, VOICE_FIELD, "Lồng tiếng", cut_id=cut_id, line=line)
     voices: list[Voice] = []
     overlaps: list[bool] = []
     for index, value, where in entries:
-        if value.strip() == "无":
+        if value.strip() == "Không":
             continue
         value, gain, offset, overlap = _sound_options(
-            value, f"配音 {index}", cut_id=cut_id, where=where, allow_overlap=True
+            value, f"Lồng tiếng {index}", cut_id=cut_id, where=where, allow_overlap=True
         )
         found = VOICE.match(value)
         if not found:
             raise EditError(
-                f"{CUT_LIST_NAME}:{where}: {cut_id} 的「配音 {index}」要写成"
-                "「<起> <项目相对路径>」，从起点放到文件结束"
+                f"{CUT_LIST_NAME}:{where}: {cut_id} của “Lồng tiếng {index}”Cần viết thành"
+                "“<Bắt đầu> <Đường dẫn tương đối trong dự án>”, Từ điểm bắt đầu đến cuối file"
             )
         voices.append(Voice(float(found.group(1)), found.group(2), gain, offset))
         overlaps.append(overlap)
@@ -1151,9 +1234,9 @@ def _parse_subtitles(
     """
 
     is_numbered, entries = _field_entries(
-        fields, SUBTITLE_FIELD, "字幕", cut_id=cut_id, line=line
+        fields, SUBTITLE_FIELD, "Phụ đề", cut_id=cut_id, line=line
     )
-    window_raw = fields.get("字幕时间")
+    window_raw = fields.get("Thời gian phụ đề")
 
     def keywords(value: str, where: int) -> tuple[str, tuple[str, ...]]:
         marked = SUBTITLE_KEYWORDS.search(value)
@@ -1161,60 +1244,60 @@ def _parse_subtitles(
             return value.strip(), ()
         text = value[: marked.start()].strip()
         words = tuple(
-            word.strip() for word in marked.group(1).split(SCREEN_TEXT_ITEM_SEPARATOR)
+            word.strip() for word in re.split(r"[|｜]", marked.group(1))
         )
         stray = [
             word for word in words if word not in text or not _display_line(word)
         ]
         if stray:
             raise EditError(
-                f"{CUT_LIST_NAME}:{where}: {cut_id} 的字幕重点词不在这句里或只有标点: {stray}"
+                f"{CUT_LIST_NAME}:{where}: {cut_id} Từ khóa phụ đề không nằm trong câu này hoặc chỉ có dấu câu: {stray}"
             )
         return text, words
 
     if is_numbered:
         if window_raw is not None:
             raise EditError(
-                f"{CUT_LIST_NAME}:{window_raw[1]}: {cut_id} 已使用编号「字幕 N」自带时间，"
-                "不能再同时写「字幕时间」"
+                f"{CUT_LIST_NAME}:{window_raw[1]}: {cut_id} Đã sử dụng số “Phụ đề N”Có thời gian đi kèm,"
+                "Không thể ghi đồng thời “Thời gian phụ đề”"
             )
         cues: list[Subtitle] = []
         for index, value, where in entries:
             found = SUBTITLE_CUE.match(value)
             if not found:
                 raise EditError(
-                    f"{CUT_LIST_NAME}:{where}: {cut_id} 的「字幕 {index}」要写成"
-                    "「<起>-<止> <台词>」，多句必须各自带时间"
+                    f"{CUT_LIST_NAME}:{where}: {cut_id} của “Phụ đề {index}”Cần viết thành"
+                    "“<Bắt đầu>-<Kết thúc> <Lời thoại>”, Nhiều câu phải có thời gian riêng"
                 )
             text, words = keywords(found.group(3), where)
             cues.append((float(found.group(1)), float(found.group(2)), text, words))
         for earlier, later in zip(cues, cues[1:]):
             if later[0] is not None and earlier[1] is not None and later[0] < earlier[1]:
                 raise EditError(
-                    f"{CUT_LIST_NAME}:{line}: {cut_id} 的字幕时间重叠：两句不能同时在屏上"
+                    f"{CUT_LIST_NAME}:{line}: {cut_id} Thời gian hiển thị phụ đề chồng lên nhau: Hai câu không thể xuất hiện đồng thời trên màn hình"
                 )
         return tuple(cues)
 
-    if not entries or entries[0][1].strip() == "无":
-        if window_raw is not None and window_raw[0].strip() not in {"", "无"}:
+    if not entries or entries[0][1].strip() == "Không":
+        if window_raw is not None and window_raw[0].strip() not in {"", "Không"}:
             raise EditError(
-                f"{CUT_LIST_NAME}:{window_raw[1]}: {cut_id} 写了「字幕时间」，"
-                "但缺少有效的「字幕」台词"
+                f"{CUT_LIST_NAME}:{window_raw[1]}: {cut_id} Đã ghi “Thời gian phụ đề”,"
+                "Nhưng thiếu hiệu quả “Phụ đề”Lời thoại"
             )
         return ()
     raw_value, where = entries[0][1], entries[0][2]
     inline_cue = SUBTITLE_CUE.match(raw_value)
-    # On an unnumbered `字幕：` line, a plain integer range like `3-5 天内交货`
+    # On an unnumbered `Phụ đề：` line, a plain integer range like `3-5 天内交货`
     # or `10-15 minutes left` is dialogue, not inline timing. Require at least
     # one decimal timestamp (e.g. `0.20-1.40` or `0-1.5`) for inline unnumbered
-    # cues; numbered `字幕 N` always parses via SUBTITLE_CUE above.
+    # cues; numbered `Phụ đề N` always parses via SUBTITLE_CUE above.
     if inline_cue is not None and (
         "." in inline_cue.group(1) or "." in inline_cue.group(2)
     ):
         if window_raw is not None:
             raise EditError(
-                f"{CUT_LIST_NAME}:{where}: {cut_id} 同时在「字幕」行内和「字幕时间」写了起止时间；"
-                "单句定时请只保留一种写法"
+                f"{CUT_LIST_NAME}:{where}: {cut_id} Đồng thời ở “Phụ đề”Trong và “Thời gian phụ đề”Ghi thời gian bắt đầu và kết thúc;"
+                "Thời gian cho một câu, chỉ giữ một cách viết"
             )
         text, words = keywords(inline_cue.group(3), where)
         return ((float(inline_cue.group(1)), float(inline_cue.group(2)), text, words),)
@@ -1224,7 +1307,7 @@ def _parse_subtitles(
     found = SUBTITLE_WINDOW.match(window_raw[0])
     if not found:
         raise EditError(
-            f"{CUT_LIST_NAME}:{window_raw[1]}: {cut_id} 的字幕时间要写成「起-止」秒数"
+            f"{CUT_LIST_NAME}:{window_raw[1]}: {cut_id} Thời gian phụ đề phải được ghi rõ “Bắt đầu-Kết thúc”Số giây"
         )
     return ((float(found.group(1)), float(found.group(2)), text, words),)
 
@@ -1247,7 +1330,7 @@ def _require(name: str) -> str:
     found = _which(name)
     if found is None:
         raise EditError(
-            f"PATH 上找不到 {name}，请先安装 ffmpeg（含 ffprobe）后再运行。"
+            f"PATH Không tìm thấy {name}, Vui lòng cài đặt trước ffmpeg（gồm ffprobe） Chạy sau."
         )
     return found
 
@@ -1284,14 +1367,14 @@ def probe_duration(media: Path) -> float:
         capture_output=True, text=True, check=False,
     )
     if result.returncode != 0:
-        raise EditError(f"ffprobe 读不出时长: {media} ({result.stderr.strip()})")
+        raise EditError(f"ffprobe Không thể đọc được thời lượng: {media} ({result.stderr.strip()})")
     raw = result.stdout.strip()
     try:
         duration = float(raw)
     except (TypeError, ValueError) as error:
-        raise EditError(f"ffprobe 读不出时长: {media} ({raw!r})") from error
+        raise EditError(f"ffprobe Không thể đọc được thời lượng: {media} ({raw!r})") from error
     if not math.isfinite(duration) or duration <= 0:
-        raise EditError(f"ffprobe 读不出时长: {media} ({raw!r})")
+        raise EditError(f"ffprobe Không thể đọc được thời lượng: {media} ({raw!r})")
     return duration
 
 
@@ -1304,14 +1387,14 @@ def probe_stream(media: Path) -> dict[str, Any]:
         capture_output=True, text=True, check=False,
     )
     if result.returncode != 0:
-        raise EditError(f"ffprobe 读不出流信息: {media} ({result.stderr.strip()})")
+        raise EditError(f"ffprobe Không đọc được thông tin luồng: {media} ({result.stderr.strip()})")
     try:
         document = json.loads(result.stdout)
     except json.JSONDecodeError as error:
-        raise EditError(f"ffprobe 返回了损坏的 JSON: {media}") from error
+        raise EditError(f"ffprobe Trở lại file bị hỏng JSON: {media}") from error
     streams = document.get("streams") or []
     if not streams or not isinstance(streams[0], dict):
-        raise EditError(f"ffprobe 找不到视频流: {media}")
+        raise EditError(f"ffprobe Không tìm thấy luồng video: {media}")
     stream = streams[0]
     width = stream.get("width")
     height = stream.get("height")
@@ -1323,7 +1406,7 @@ def probe_stream(media: Path) -> dict[str, Any]:
         or width <= 0
         or height <= 0
     ):
-        raise EditError(f"ffprobe 读不出画面宽高: {media}")
+        raise EditError(f"ffprobe Không đọc được kích thước hình ảnh: {media}")
     rate = str(stream.get("r_frame_rate") or "0/1")
     numerator, _, denominator = rate.partition("/")
     try:
@@ -1336,15 +1419,15 @@ def probe_stream(media: Path) -> dict[str, Any]:
         duration = 0.0
     else:
         if raw_duration is None:
-            raise EditError(f"ffprobe 读不出时长: {media} ({raw_duration!r})")
+            raise EditError(f"ffprobe Không thể đọc được thời lượng: {media} ({raw_duration!r})")
         try:
             duration = float(raw_duration)
         except (TypeError, ValueError) as error:
             raise EditError(
-                f"ffprobe 读不出时长: {media} ({raw_duration!r})"
+                f"ffprobe Không thể đọc được thời lượng: {media} ({raw_duration!r})"
             ) from error
         if not math.isfinite(duration) or (duration <= 0 and not is_still):
-            raise EditError(f"ffprobe 读不出时长: {media} ({raw_duration!r})")
+            raise EditError(f"ffprobe Không thể đọc được thời lượng: {media} ({raw_duration!r})")
     return {
         "width": width,
         "height": height,
@@ -1354,7 +1437,7 @@ def probe_stream(media: Path) -> dict[str, Any]:
 
 
 def _parse_excused_item(note: str) -> Optional[tuple[str, str]]:
-    """Parse one `ID（理由：...）` item with balanced outer parens and non-empty reason."""
+    """Parse one `ID（Lý do：...）` item with balanced outer parens and non-empty reason."""
 
     cleaned = note.strip()
     match = re.match(r"^((?:MOTION|GROUP|SHOT|IMG)-[\w-]+)\s*([（(])(.*)$", cleaned, re.DOTALL)
@@ -1374,14 +1457,14 @@ def _parse_excused_item(note: str) -> Optional[tuple[str, str]]:
     if depth != 0:
         return None
     inner = tail[1:-1].strip()
-    reason_match = re.match(r"^理由[：:]\s*(.+)$", inner, re.DOTALL)
+    reason_match = re.match(r"^Lý do[：:]\s*(.+)$", inner, re.DOTALL)
     if not reason_match or not reason_match.group(1).strip():
         return None
     return match.group(1), reason_match.group(1).strip()
 
 
 def _excused(unused: Sequence[str]) -> set[str]:
-    """IDs listed under 「未采用镜头」 with a non-empty reason."""
+    """IDs listed under 「Cú máy không dùng」 with a non-empty reason."""
 
     excused: set[str] = set()
     for note in unused:
@@ -1392,12 +1475,12 @@ def _excused(unused: Sequence[str]) -> set[str]:
 
 
 def _malformed_unused(unused: Sequence[str]) -> list[str]:
-    """Items under 「未采用镜头」 that fail `ID（理由：...）` syntax."""
+    """Items under 「Cú máy không dùng」 that fail `ID（Lý do：...）` syntax."""
 
     malformed: list[str] = []
     for note in unused:
         cleaned = note.strip()
-        if not cleaned or re.fullmatch(r"无(?:[（(][^）)\n]*[）)])?", cleaned):
+        if not cleaned or re.fullmatch(r"Không(?:[（(][^）)\n]*[）)])?", cleaned):
             continue
         if _parse_excused_item(cleaned) is None:
             malformed.append(cleaned)
@@ -1435,7 +1518,7 @@ def _unaccounted_shots(
     if not missing:
         return []
     return [
-        f"{CUT_LIST_NAME}: 以下镜头未采用，且缺少「未采用镜头」及理由："
+        f"{CUT_LIST_NAME}: Các góc máy sau không được sử dụng, Và thiếu “Cú máy không dùng”Cùng với lý do:"
         + "、".join(missing)
     ]
 
@@ -1454,9 +1537,9 @@ def _headings(path: Path, heading: re.Pattern[str]) -> Optional[set[str]]:
 
 
 def _motion_shots(episode: Path) -> dict[str, str]:
-    """`{MOTION-...: SHOT-...}` from each video prompt's 「分镜」 line."""
+    """`{MOTION-...: SHOT-...}` from each video prompt's 「Phân cảnh」 line."""
 
-    fields = _heading_fields(episode / MOTION_DOCUMENT, MOTION_HEADING, "分镜")
+    fields = _heading_fields(episode / MOTION_DOCUMENT, MOTION_HEADING, "Phân cảnh")
     return {
         motion: found.group(0)
         for motion, value in fields.items()
@@ -1466,9 +1549,9 @@ def _motion_shots(episode: Path) -> dict[str, str]:
 
 
 def _group_members(episode: Path) -> dict[str, tuple[str, ...]]:
-    """`{GROUP-...: (MOTION-..., ...)}` from each delivery group's 「成员」 line."""
+    """`{GROUP-...: (MOTION-..., ...)}` from each delivery group's 「Thành viên」 line."""
 
-    fields = _heading_fields(episode / MOTION_DOCUMENT, GROUP_HEADING, "成员")
+    fields = _heading_fields(episode / MOTION_DOCUMENT, GROUP_HEADING, "Thành viên")
     return {
         group: tuple(dict.fromkeys(MOTION_REFERENCE.findall(value)))
         for group, value in fields.items()
@@ -1484,8 +1567,8 @@ def _source_checks(
     notices: list[str] = []
     for bad in _malformed_unused(unused):
         findings.append(
-            f"{CUT_LIST_NAME}: 「未采用镜头」条目格式无效"
-            f"（需写成「<MOTION/GROUP/SHOT/IMG-...>（理由：…）」并用分号分隔）：{bad}"
+            f"{CUT_LIST_NAME}: “Cú máy không dùng”Định dạng mục không hợp lệ"
+            f"（Cần viết như thế này “<MOTION/GROUP/SHOT/IMG-...>（Lý do: …）”Và sử dụng dấu chấm phẩy để phân tách）: {bad}"
         )
 
     excused_ids = _excused(unused)
@@ -1505,11 +1588,11 @@ def _source_checks(
             continue
         if declared is None:
             source_label = "GROUP" if prefix == "MOTION-" and not using else prefix[:-1]
-            findings.append(f"没有 {episode / name}，来源 {source_label} 无法核对")
+            findings.append(f"Không tìm thấy {episode / name}, Nguồn {source_label} Không thể xác minh")
             continue
         findings.extend(
-            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的来源 "
-            f"{cut.motion} 不在《{name}》中"
+            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Nguồn gốc"
+            f" {cut.motion} không tồn tại trong {name}"
             for cut in using if cut.motion not in declared
         )
 
@@ -1519,19 +1602,19 @@ def _source_checks(
         declared_groups = _headings(episode / MOTION_DOCUMENT, GROUP_HEADING)
         if declared_groups is None:
             if not any(
-                f"没有 {episode / MOTION_DOCUMENT}" in item for item in findings
+                f"Không tìm thấy {episode / MOTION_DOCUMENT}" in item for item in findings
             ):
                 findings.append(
-                    f"没有 {episode / MOTION_DOCUMENT}，来源 GROUP 无法核对"
+                    f"Không tìm thấy {episode / MOTION_DOCUMENT}, Nguồn GROUP Không thể xác minh"
                 )
         else:
             findings.extend(
-                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的来源 "
-                f"{cut.motion} 不在《{MOTION_DOCUMENT}》中"
+                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Nguồn gốc"
+                f" {cut.motion} không tồn tại trong {MOTION_DOCUMENT}"
                 for cut in using_groups if cut.motion not in declared_groups
             )
             findings.extend(
-                f"{CUT_LIST_NAME}: 「未采用镜头」中的 {gid} 不在《{MOTION_DOCUMENT}》中"
+                f"{CUT_LIST_NAME}: “Cú máy không dùng”Trong {gid} Không có «{MOTION_DOCUMENT}»trong"
                 for gid in excused_groups if gid not in declared_groups
             )
 
@@ -1580,7 +1663,7 @@ def _pcm_samples(ffmpeg: str, media: Path, rate: int, channels: int) -> Sequence
         capture_output=True, check=False,
     )
     if result.returncode != 0:
-        raise EditError(f"ffmpeg 读不出声音: {media} ({result.stderr.decode(errors='replace').strip()})")
+        raise EditError(f"ffmpeg Không thể nghe thấy âm thanh: {media} ({result.stderr.decode(errors='replace').strip()})")
     samples = array("h")
     samples.frombytes(result.stdout[: len(result.stdout) // 2 * 2])
     if sys.byteorder == "big":
@@ -1606,7 +1689,7 @@ def _audible_span(samples: Sequence[int], rate: int) -> Audible:
 
 
 def _voice_sounds(episode: Path, project_root: Path, cuts: Sequence[Cut]) -> dict[str, Audible]:
-    """Every 「配音」 file, measured, keyed as written. Raises when one cannot be read."""
+    """Every 「Lồng tiếng」 file, measured, keyed as written. Raises when one cannot be read."""
 
     sounds: dict[str, Audible] = {}
     for cut in cuts:
@@ -1615,7 +1698,7 @@ def _voice_sounds(episode: Path, project_root: Path, cuts: Sequence[Cut]) -> dic
                 continue
             media = _resolve_media(episode, project_root, voice.path)
             if media is None:
-                raise EditError(f"配音文件不存在或不在项目目录内: {voice.path}")
+                raise EditError(f"File giọng nói không tồn tại hoặc không nằm trong thư mục dự án: {voice.path}")
             sounds[voice.path] = probe_audible(media)
     return sounds
 
@@ -1663,18 +1746,18 @@ def _voice_checks(
         start, end, cut, voice, allow_overlap = span
         where = f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id}"
         if end <= start:
-            findings.append(f"{where} 的配音 {voice.path} 起点 {voice.offset:g} 秒之后没有声音")
+            findings.append(f"{where} Bản ghi âm {voice.path} Điểm đầu {voice.offset:g} Sau giây không có âm thanh")
             continue
         if end > total + VOICE_OVERRUN:
             findings.append(
-                f"{where} 的配音 {voice.path} 在成片 {start:.2f} 秒开口、{end:.2f} 秒才说完，"
-                f"超出成片结尾 {total:.2f}；加长末几段或提前起点"
+                f"{where} Bản ghi âm {voice.path} Trong bản phim hoàn chỉnh {start:.2f} Khoảng thời gian、{end:.2f} Chỉ nói sau giây,"
+                f"Vượt quá kết thúc của bộ phim {total:.2f}; Kéo dài một vài đoạn cuối hoặc đẩy sớm điểm bắt đầu"
             )
         if latest is not None and start < latest[1] - TOLERANCE:
             overlap_seconds = latest[1] - start
             message = (
-                f"{where} 的配音 {voice.path}（成片 {start:.2f} 秒开口）压在 {latest[2].cut_id} 的"
-                f"配音 {latest[3].path} 上（说到 {latest[1]:.2f} 秒）"
+                f"{where} Phần lồng tiếng {voice.path} (giây {start:.2f} của phim) chồng lên {latest[2].cut_id}, "
+                f"tệp {latest[3].path} (kết thúc ở giây {latest[1]:.2f})"
             )
             if allow_overlap or latest[4] or overlap_seconds < VOICE_OVERLAP_NOTICE - TOLERANCE:
                 notices.append(message)
@@ -1698,16 +1781,16 @@ def _subtitle_findings(cuts: Sequence[Cut], lengths: Sequence[float]) -> list[st
             shown = (_at(cut, cursor, length, start), _at(cut, cursor, length, end))
             if not 0 <= start < min(end, cut.declared) or shown[1] > total + TOLERANCE:
                 findings.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的字幕时间要从本段内开始、"
-                    f"在成片结尾之前结束: {start:g}-{end:g}"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Thời gian phụ đề phải bắt đầu trong đoạn đang dựng "
+                    f"và kết thúc trước hoặc đúng lúc hết phim: {start:g}-{end:g}"
                 )
             placed.append((*shown, cut))
     placed.sort(key=lambda item: item[0])
     for (_, end, earlier), (start, _, later) in zip(placed, placed[1:]):
         if earlier is not later and start < end - TOLERANCE:
             findings.append(
-                f"{CUT_LIST_NAME}:{later.line_number}: {later.cut_id} 的字幕与 {earlier.cut_id} "
-                f"跨过来的字幕同时在屏上（成片 {start:.2f} 秒）"
+                f"{CUT_LIST_NAME}:{later.line_number}: {later.cut_id} Phụ đề và {earlier.cut_id}"
+                f"Phụ đề xuất hiện đồng thời trên màn hình（Phim hoàn chỉnh {start:.2f} giây）"
             )
     return findings
 
@@ -1748,13 +1831,13 @@ def _inspect_cuts(
     findings: list[str] = []
     notices: list[str] = []
     if not cuts:
-        findings.append(f"{CUT_LIST_NAME}: 没有 CUT 条目")
+        findings.append(f"{CUT_LIST_NAME}: Không tìm thấy mục CUT")
         return findings, notices
 
     seen: set[str] = set()
     for cut in cuts:
         if cut.cut_id in seen:
-            findings.append(f"{CUT_LIST_NAME}:{cut.line_number}: CUT ID 重复: {cut.cut_id}")
+            findings.append(f"{CUT_LIST_NAME}:{cut.line_number}: Mã CUT bị trùng: {cut.cut_id}")
         seen.add(cut.cut_id)
 
     source_findings, source_notices = _source_checks(episode, cuts, unused, partial=partial)
@@ -1766,14 +1849,14 @@ def _inspect_cuts(
         side % 2 for side in delivery.frame_size
     ):
         findings.append(
-            f"{CUT_LIST_NAME}: 交付画幅 {delivery.frame_size[0]}×{delivery.frame_size[1]} "
-            "有奇数边；编码成 4:2:0 时宽高都要是偶数"
+            f"{CUT_LIST_NAME}: Bàn giaoTỷ lệ khung {delivery.frame_size[0]}×{delivery.frame_size[1]} "
+            "Có cạnh lẻ; Mã hóa thành 4:2:0 Chiều rộng và chiều cao phải là số chẵn"
         )
     if any(cut.still for cut in cuts):
         if delivery is None or delivery.frame_size is None or delivery.fps is None:
             findings.append(
-                f"{CUT_LIST_NAME}: 有静帧段时，交付规格必须写「画幅与帧率」"
-                "（如 1080×1920 · 24fps）；静帧按它出画"
+                f"{CUT_LIST_NAME}: Khi có đoạn tĩnh hình, Yêu cầu thông số kỹ thuật phải ghi rõ “Tỷ lệ khung và tốc độ khung”"
+                "（ví dụ 1080×1920 · 24fps）; Tạo hình tĩnh theo yêu cầu"
             )
         else:
             spec = (*delivery.frame_size, round(delivery.fps, 3))
@@ -1790,50 +1873,50 @@ def _inspect_cuts(
     for cut in cuts:
         span = cut.end - cut.start
         if cut.start < 0:
-            findings.append(f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 入点为负")
+            findings.append(f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} điểm vào mang giá trị âm")
         if span <= 0:
             findings.append(
-                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 出点不晚于入点"
+                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} điểm ra phải sau điểm vào"
             )
         elif abs(span - cut.declared) > TOLERANCE:
             findings.append(
-                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 出点 - 入点 = "
-                f"{span:.2f}，与「时长：{cut.declared:.2f}」不符"
+                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Điểm ra - Điểm vào = "
+                f"{span:.2f}, khác với Thời lượng đã khai báo ({cut.declared:.2f})"
             )
         if cut.still and abs(cut.start) > TOLERANCE:
             findings.append(
-                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 是静帧，入点必须是 0.00，"
-                "出点等于时长"
+                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} CóẢnh tĩnh, Điểm vào phải là 0.00,"
+                "Điểm ra bằng thời lượng"
             )
         media, media_status = _inspect_media_path(episode, project_root, cut.media)
         if media is None:
             if plan_only and media_status == "missing":
                 notices.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的素材尚未生成"
-                    f"（--plan-only 纸面预检）: {cut.media}"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Tư liệu chưa được tạo"
+                    f"（--plan-only Kiểm tra trên giấy）: {cut.media}"
                 )
             elif plan_only:
                 findings.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的素材路径不安全或不在项目目录内: "
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Đường dẫn đến file này không an toàn hoặc không nằm trong thư mục dự án:"
                     f"{cut.media}"
                 )
             else:
                 findings.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的素材不存在或不在项目目录内: {cut.media}"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Vật liệu không tồn tại hoặc không nằm trong thư mục dự án: {cut.media}"
                 )
         elif probe and cut.still:
             try:
                 probe_stream(media)
             except EditError as error:
                 findings.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的图片读不出: {error}"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Hình ảnh không thể đọc được: {error}"
                 )
         elif probe:
             try:
                 stream = probe_stream(media)
             except EditError as error:
                 findings.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的视频读不出: {error}"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} của Video Không thể đọc được: {error}"
                 )
             else:
                 available = float(stream.get("duration", 0.0))
@@ -1850,73 +1933,73 @@ def _inspect_cuts(
                         and (current_format[0] % 2 or current_format[1] % 2)
                     ):
                         findings.append(
-                            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的素材画幅 "
-                            f"{current_format[0]}×{current_format[1]} 有奇数边；"
-                            "编码成 4:2:0 时宽高都要是偶数"
+                            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Kích thước khung hình của vật liệu"
+                            f"{current_format[0]}×{current_format[1]} Có cạnh lẻ;"
+                            "Mã hóa thành 4:2:0 Chiều rộng và chiều cao phải là số chẵn"
                         )
                 if spec is not None:
                     target_format: tuple[Any, Any, float] = spec
-                    target_label = f"交付规格 {spec}"
+                    target_label = f"Quy cách bàn giao {spec}"
                 elif delivery is not None and delivery.frame_size is not None:
                     target_format = (*delivery.frame_size, media_format[2])
-                    target_label = f"交付规格 {delivery.frame_size[0]}×{delivery.frame_size[1]}"
+                    target_label = f"Quy cách bàn giao {delivery.frame_size[0]}×{delivery.frame_size[1]}"
                 elif delivery is not None and delivery.fps is not None:
                     target_format = (media_format[0], media_format[1], round(delivery.fps, 3))
-                    target_label = f"交付规格 {delivery.fps:g}fps"
+                    target_label = f"Quy cách bàn giao {delivery.fps:g}fps"
                 else:
                     target_format = media_format
-                    target_label = f"首段 {media_format}"
+                    target_label = f"đoạn đầu {media_format}"
                 if current_format != target_format:
                     if _same_aspect_ratio(current_format[:2], target_format[:2]):
                         notices.append(
-                            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的分辨率或帧率 "
-                            f"{current_format} 与{target_label} 不同（同宽高比）；"
-                            "render 会自动缩放并统一帧率"
+                            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Độ phân giải hoặc tốc độ khung hình"
+                            f"{current_format} và {target_label} Khác nhau（Tương tự tỷ lệ khung hình）;"
+                            "render Tự động điều chỉnh và thống nhất tốc độ khung hình"
                         )
                     else:
                         findings.append(
-                            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的画幅宽高比 "
-                            f"{current_format} 与{target_label} 不一致；"
-                            "先在外部裁切或留边统一画幅"
+                            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Tỷ lệ khung hình của hình ảnh"
+                            f"{current_format} và {target_label} Không nhất quán;"
+                            "Trước tiên, cắt hoặc giữ cạnh để thống nhất kích thước khung hình"
                         )
                 if cut.end > available + TOLERANCE:
                     findings.append(
-                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 出点 {cut.end:.2f} "
-                        f"超过素材实际时长 {available:.2f}"
+                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Điểm ra {cut.end:.2f} "
+                        f"Vượt quá thời lượng thực tế của vật liệu {available:.2f}"
                     )
         for _, _, text, _ in cut.subtitles:
             if screenplay and _normalize(text) not in _normalize(screenplay):
                 findings.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的字幕在《"
-                    f"{SCREENPLAY_DOCUMENT}》里找不到原文: {text}"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Không tìm thấy nguyên văn phụ đề trong "
+                    f"{SCREENPLAY_DOCUMENT}: {text}"
                 )
         for effect in cut.sound_effects:
             if not 0 <= effect.start < effect.end <= span + TOLERANCE:
                 findings.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的音效时间超出本段区间"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Thời gian âm thanh vượt quá khoảng thời gian của đoạn này"
                     f": {effect.start:g}-{effect.end:g}"
                 )
             effect_media, effect_status = _inspect_media_path(episode, project_root, effect.path)
             if effect_media is None:
                 if plan_only and effect_status == "missing":
                     notices.append(
-                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的音效文件尚未生成"
-                        f"（--plan-only 纸面预检）: {effect.path}"
+                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} File âm thanh chưa được tạo"
+                        f"（--plan-only Kiểm tra trên giấy）: {effect.path}"
                     )
                 elif plan_only:
                     findings.append(
-                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的音效文件路径不安全或不在项目目录内: "
+                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Đường dẫn đến file âm thanh không an toàn hoặc không nằm trong thư mục dự án:"
                         f"{effect.path}"
                     )
                 else:
                     findings.append(
-                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的音效文件不存在或不在项目目录内: "
+                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} File âm thanh không tồn tại hoặc không nằm trong thư mục dự án:"
                         f"{effect.path}"
                     )
             elif probe:
                 if probe_audio(effect_media) is None:
                     findings.append(
-                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的音效文件没有音轨: "
+                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} File âm thanh không có track âm:"
                         f"{effect.path}"
                     )
                 else:
@@ -1924,12 +2007,12 @@ def _inspect_cuts(
                         available_sound = probe_duration(effect_media)
                         if effect.offset > 0 and effect.offset >= available_sound:
                             findings.append(
-                                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的音效起点 "
-                                f"{effect.offset:g} 必须小于 {effect.path} 的实际时长 {available_sound:g}"
+                                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Điểm bắt đầu hiệu ứng âm thanh "
+                                f"{effect.offset:g} Phải nhỏ hơn {effect.path} Thời lượng thực tế {available_sound:g}"
                             )
                     except EditError as error:
                         findings.append(
-                            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的音效读不出: {error}"
+                            f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Không thể nhận biết âm thanh: {error}"
                         )
         for voice in cut.voices:
             voice_media, voice_status = _inspect_media_path(episode, project_root, voice.path)
@@ -1937,17 +2020,17 @@ def _inspect_cuts(
                 voiced = False
                 if plan_only and voice_status == "missing":
                     notices.append(
-                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的配音文件尚未生成"
-                        f"（--plan-only 纸面预检）: {voice.path}"
+                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} File thoại chưa được tạo"
+                        f"（--plan-only Kiểm tra trên giấy）: {voice.path}"
                     )
                 elif plan_only:
                     findings.append(
-                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的配音文件路径不安全或不在项目目录内: "
+                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Đường dẫn đến file thoại không an toàn hoặc không nằm trong thư mục dự án:"
                         f"{voice.path}"
                     )
                 else:
                     findings.append(
-                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的配音文件不存在或不在项目目录内: "
+                        f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} File thoại không tồn tại hoặc không nằm trong thư mục dự án:"
                         f"{voice.path}"
                     )
 
@@ -1959,13 +2042,13 @@ def _inspect_cuts(
             continue
         if cut.declared < still_hard_min - TOLERANCE:
             findings.append(
-                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 是静帧，时长 "
-                f"{cut.declared:.2f} 短于 2 帧硬下限 {still_hard_min:.2f} 秒"
+                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} CóẢnh tĩnh，Thời lượng "
+                f"{cut.declared:.2f} Shorter than 2 Giới hạn khung hình tối thiểu {still_hard_min:.2f} giây"
             )
         elif cut.declared < STILL_MINIMUM - TOLERANCE:
             notices.append(
-                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 是静帧，时长 "
-                f"{cut.declared:.2f} 短于 {STILL_MINIMUM:.2f} 秒（快闪静帧提醒复核）"
+                f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} CóẢnh tĩnh，Thời lượng "
+                f"{cut.declared:.2f} Shorter than {STILL_MINIMUM:.2f} giây（Nhắc nhở kiểm tra lại khi có hiệu ứng “flash“）"
             )
 
     lengths = _film_spans(cuts, fps)
@@ -1975,48 +2058,48 @@ def _inspect_cuts(
             reach = cut.move.rate * lengths[index]
             if reach > CAMERA_MOVE_LIMITS[1]:
                 findings.append(
-                    f"{where} 的运镜 {cut.move.rate:g}%/秒 走完这一段是 {reach:.0f}%，"
-                    f"超过 {CAMERA_MOVE_LIMITS[1]}%；放慢或缩短这一段"
+                    f"{where} Góc quay {cut.move.rate:g}%/giây Sau khi hoàn thành đoạn này là {reach:.0f}%,"
+                    f"Quá {CAMERA_MOVE_LIMITS[1]}%; Làm chậm hoặc rút ngắn đoạn này"
                 )
         if cut.bed is not None:
             earliest = -lengths[index - 1] if index else 0.0
             if not earliest - TOLERANCE <= cut.bed.start < cut.end - cut.start:
                 findings.append(
-                    f"{where} 的环境声起点 {cut.bed.start:g} 要在 {earliest:g}（上一段开头）到本段结尾之间"
+                    f"{where} Điểm bắt đầu âm thanh môi trường {cut.bed.start:g} Cần ở {earliest:g}（Phần mở đầu của đoạn trước） Từ điểm bắt đầu đến điểm kết thúc của đoạn này"
                 )
             if cut.bed.path is not None:
                 bed_media, bed_status = _inspect_media_path(episode, project_root, cut.bed.path)
                 if bed_media is None:
                     if plan_only and bed_status == "missing":
                         notices.append(
-                            f"{where} 的环境声文件尚未生成（--plan-only 纸面预检）: {cut.bed.path}"
+                            f"{where} File âm thanh môi trường chưa được tạo（--plan-only Kiểm tra trên giấy）: {cut.bed.path}"
                         )
                     elif plan_only:
                         findings.append(
-                            f"{where} 的环境声文件路径不安全或不在项目目录内: {cut.bed.path}"
+                            f"{where} Đường dẫn đến file âm thanh môi trường không an toàn hoặc không nằm trong thư mục dự án: {cut.bed.path}"
                         )
                     else:
-                        findings.append(f"{where} 的环境声文件不存在或不在项目目录内: {cut.bed.path}")
+                        findings.append(f"{where} File âm thanh môi trường không tồn tại hoặc không nằm trong thư mục dự án: {cut.bed.path}")
                 elif probe:
                     if probe_audio(bed_media) is None:
-                        findings.append(f"{where} 的环境声文件没有音轨: {cut.bed.path}")
+                        findings.append(f"{where} File âm thanh môi trường không có track âm: {cut.bed.path}")
                     else:
                         try:
                             available_bed = probe_duration(bed_media)
                             if cut.bed.offset > 0 and cut.bed.offset >= available_bed:
                                 findings.append(
-                                    f"{where} 的环境声起点 {cut.bed.offset:g} 必须小于 "
-                                    f"{cut.bed.path} 的实际时长 {available_bed:g}"
+                                    f"{where} Điểm bắt đầu âm thanh môi trường {cut.bed.offset:g} Phải nhỏ hơn"
+                                    f"{cut.bed.path} Thời lượng thực tế {available_bed:g}"
                                 )
                         except EditError as error:
-                            findings.append(f"{where} 的环境声读不出: {error}")
+                            findings.append(f"{where} Không thể nhận biết âm thanh môi trường: {error}")
         for voice in cut.voices:
             # A J-cut reaches back at most to the previous cut's start.
             earliest = -lengths[index - 1] if index else 0.0
             if not earliest - TOLERANCE <= voice.start < cut.end - cut.start:
                 findings.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的配音起点 {voice.start:g} "
-                    f"要在 {earliest:g}（上一段开头）到本段结尾之间"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Điểm bắt đầu của giọng nói {voice.start:g}"
+                    f"Cần ở {earliest:g}（Phần mở đầu của đoạn trước） Từ điểm bắt đầu đến điểm kết thúc của đoạn này"
                 )
     findings.extend(_subtitle_findings(cuts, lengths))
     if listen and voiced and any(cut.voices for cut in cuts):
@@ -2056,9 +2139,9 @@ def _soft_timing_notices(
         > max(5.0, delivery.target_seconds * 0.15)
     ):
         notices.append(
-            f"{CUT_LIST_NAME}: 各段时长之和 {total_declared:.2f} 秒与目标时长 "
-            f"{delivery.target_seconds:.2f} 秒相差 {total_declared - delivery.target_seconds:+.2f} 秒；"
-            "如为参考区间可忽略，硬性时长交付请复核节奏与取舍"
+            f"{CUT_LIST_NAME}: Tổng thời lượng của các đoạn {total_declared:.2f} giây, Thời lượng mục tiêu là "
+            f"{delivery.target_seconds:.2f} Chênh lệch thời gian {total_declared - delivery.target_seconds:+.2f} giây;"
+            "Nếu là khoảng tham khảo, có thể bỏ qua, Nếu cần giao thời gian cứng, vui lòng kiểm tra lại nhịp độ và lựa chọn"
         )
     for cut in cuts:
         for window_start, window_end, text, _ in cut.subtitles:
@@ -2077,8 +2160,8 @@ def _soft_timing_notices(
             )
             if min_readable > 0 and window_dur < min_readable - TOLERANCE:
                 notices.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的字幕时间窗偏短"
-                    f"（{window_dur:.2f} 秒显示「{shown}」），请复核观众是否来得及读完"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Khoảng thời gian hiển thị phụ đề quá ngắn"
+                    f"（{window_dur:.2f} Hiển thị trong 1 giây “{shown}”）, Vui lòng kiểm tra xem khán giả có đủ thời gian để đọc không"
                 )
     return notices
 
@@ -2148,19 +2231,19 @@ def _item_matches_screenplay(
         return False
     if any(norm in source for source in sources):
         return True
-    if style == "任务面板":
+    if style == "Bảng nhiệm vụ":
         progress = PROGRESS_ITEM.match(item)
         if progress and all(
             any(_normalize(part) in source for source in sources)
             for part in progress.groups()
         ):
             return True
-    if style == "字卡":
+    if style == "Thẻ chữ":
         if any(norm in heading for heading in scene_headings):
             return True
         parts = [
             _normalize(part)
-            for part in re.split(r"[·・\s　/／｜]+", item)
+            for part in re.split(r"[·・\s　/／|｜]+", item)
             if _normalize(part)
         ]
         if parts and any(all(part in heading for part in parts) for heading in scene_headings):
@@ -2169,7 +2252,7 @@ def _item_matches_screenplay(
 
 
 def _screen_text_findings(cuts: Sequence[Cut], screenplay: str) -> list[str]:
-    """Screen text is held to 剧本.md's [画面文字] lines (and scene headings for 字卡).
+    """Screen text is held to Kịch bản.md's [Chữ trên hình] lines (and scene headings for Thẻ chữ).
 
     Without a screenplay the check is skipped exactly as the subtitle one is;
     with one, a screenplay that declares no matching source rejects invented text.
@@ -2190,23 +2273,23 @@ def _screen_text_findings(cuts: Sequence[Cut], screenplay: str) -> list[str]:
             where = f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id}"
             if not 0 <= text.start < text.end <= span + TOLERANCE:
                 findings.append(
-                    f"{where} 的画面文字时间超出本段区间: {text.start:g}-{text.end:g}"
+                    f"{where} Thời gian hiển thị chữ trên hình ảnh vượt quá khoảng thời gian của đoạn này: {text.start:g}-{text.end:g}"
                 )
             if screenplay:
                 for item in text.items:
                     if not _item_matches_screenplay(item, text.style, sources, scene_headings):
                         origin = (
-                            "「[画面文字]」或场头时间地点"
-                            if text.style == "字卡"
-                            else "「[画面文字]」行"
+                            "“[Chữ trên hình]”Hoặc thời gian và địa điểm của cảnh mở"
+                            if text.style == "Thẻ chữ"
+                            else "“[Chữ trên hình]”dòng"
                         )
                         findings.append(
-                            f"{where} 的画面文字在《{SCREENPLAY_DOCUMENT}》的"
-                            f"{origin}里找不到: {item}"
+                            f"{where} Không tìm thấy chữ trên hình trong {SCREENPLAY_DOCUMENT}, tại "
+                            f"{origin}: {item}"
                         )
             if text.resume and not counting:
                 findings.append(
-                    f"{where} 的画面文字写了「倒计时：接续」，但成片里在它之前没有倒计时"
+                    f"{where} Chữ trên hình ảnh đã được viết “Đếm ngược: Nối tiếp”, Tuy nhiên, trong bản phim hoàn chỉnh, không có thời gian đếm ngược trước đó"
                 )
             counting = counting or text.countdown is not None or text.resume
     return findings
@@ -2258,8 +2341,8 @@ def _stale_window_findings(
                 continue
             if changed > authored + 1.0:
                 findings.append(
-                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} 的素材比剪辑单新"
-                    f"（{relative}）；正式交付前请重测并核对字幕、画面文字与声音时间窗是否仍对齐"
+                    f"{CUT_LIST_NAME}:{cut.line_number}: {cut.cut_id} Tư liệu mới hơn Danh sách dựng"
+                    f"（{relative}）; Vui lòng kiểm tra và đối chiếu phụ đề trước khi giao、Kiểm tra xem văn bản trên hình ảnh và thời gian âm thanh có còn phù hợp hay không"
                 )
     return findings
 
@@ -2269,7 +2352,7 @@ def _overlap_findings(
     episode: Optional[Path] = None,
     project_root: Optional[Path] = None,
 ) -> list[str]:
-    """Two cuts drawn from one file must not reuse the same frames unless marked 重放 (EDT-06)."""
+    """Two cuts drawn from one file must not reuse the same frames unless marked Phát lại (EDT-06)."""
 
     findings: list[str] = []
     by_media: dict[str, list[Cut]] = {}
@@ -2291,8 +2374,8 @@ def _overlap_findings(
                         (earlier, cut) if earlier.start <= cut.start else (cut, earlier)
                     )
                     findings.append(
-                        f"{CUT_LIST_NAME}: {first.cut_id} 与 {second.cut_id} 在同一素材 "
-                        f"{cut.media} 上区间重叠（{second.start:.2f} < {first.end:.2f}）"
+                        f"{CUT_LIST_NAME}: {first.cut_id} và {second.cut_id} Trong cùng một file"
+                        f"{cut.media} có khoảng thời gian chồng lấn（{second.start:.2f} < {first.end:.2f}）"
                     )
                     break
         earlier_cuts.append(cut)
@@ -2411,7 +2494,7 @@ def render(
     _require("ffprobe")
     external_cmd = overlay_renderer.strip() if overlay_renderer is not None else None
     if overlay_renderer is not None and not external_cmd:
-        raise EditError("--overlay-renderer 不能为空")
+        raise EditError("--overlay-renderer không được để trống")
     screen_text_route, auto_fallback = _resolve_screen_text_route(
         cuts,
         screen_text_mode=screen_text_mode,
@@ -2440,14 +2523,14 @@ def render(
     ):
         if needs_ffmpeg_subtitles:
             raise EditError(
-                "当前 ffmpeg 未编译 libass（缺少 ass 字幕滤镜），无法用默认路线压制字幕；"
-                "请安装带 libass 的 ffmpeg（如 macOS 上安装 ffmpeg-full），"
-                "或改传 --subtitles remotion / --no-subtitles。"
+                "Hiện tại ffmpeg Chưa biên tập libass（thiếu ass Hiệu ứng âm thanh）, Không thể áp dụng hiệu ứng âm thanh theo đường dẫn mặc định;"
+                "Vui lòng cài đặt kèm libass của ffmpeg（ví dụ macOS Cài đặt trên ffmpeg-full）,"
+                "Hoặc thay đổi truyền --subtitles remotion / --no-subtitles."
             )
         raise EditError(
-            "当前 ffmpeg 未编译 libass（缺少 ass 滤镜），无法用 ffmpeg 路线压制字卡；"
-            "请安装带 libass 的 ffmpeg（如 macOS 上安装 ffmpeg-full），"
-            "或改传 --screen-text-mode remotion / --screen-text-mode off。"
+            "Hiện tại ffmpeg Chưa biên tập libass（thiếu ass Hiệu ứng lọc）, Không thể sử dụng ffmpeg Thẻ hướng dẫn chữ;"
+            "Vui lòng cài đặt kèm libass của ffmpeg（ví dụ macOS Cài đặt trên ffmpeg-full）,"
+            "Hoặc thay đổi truyền --screen-text-mode remotion / --screen-text-mode off."
         )
     output_root = episode / OUTPUT_DIRECTORY
     segments_root = output_root / SEGMENT_DIRECTORY
@@ -2494,7 +2577,7 @@ def render(
     for cut, match, length, ease in zip(cuts, pictures, spans, eases):
         media = _resolve_media(episode, project_root, cut.media)
         if media is None:
-            raise EditError(f"{cut.cut_id} 的素材不存在或不在项目目录内: {cut.media}")
+            raise EditError(f"{cut.cut_id} Vật liệu không tồn tại hoặc không nằm trong thư mục dự án: {cut.media}")
         segment = segments_root / f"{cut.cut_id}.mp4"
         if cut.still:
             command = _still_command(ffmpeg, media, cut, delivery, silence, match, length, ease)
@@ -2564,8 +2647,8 @@ def render(
         rendered = probe_duration(segment)
         if fps and abs(rendered - length) > 1.5 / fps:
             raise EditError(
-                f"{cut.cut_id} 渲染出 {rendered:.3f} 秒，按 {fps:g} fps 应为 {length:.3f} 秒；"
-                "素材在出点附近可能不够帧，先把出点提前一帧"
+                f"{cut.cut_id} Tạo ra {rendered:.3f} giây, theo {fps:g} fps Nên là {length:.3f} giây;"
+                "Vật liệu xung quanh điểm ra có thể không đủ khung hình, Trước tiên, đẩy điểm ra một khung"
             )
 
     with tempfile.TemporaryDirectory() as scratch:
@@ -2577,7 +2660,7 @@ def render(
             ),
             encoding="utf-8",
         )
-        joined = output_root / "成片-未混音.mp4"
+        joined = output_root / "Phim hoàn chỉnh-Chưa trộn âm.mp4"
         # Pictures are stream-copied, but sound is not: every AAC segment opens
         # with an encoder-priming frame, and copying the segments end to end
         # left that frame as a ~32 ms dropout at each cut. The segments are
@@ -2617,12 +2700,12 @@ def render(
         for sound in placed:
             resolved = _resolve_media(episode, project_root, sound.path)
             if resolved is None:
-                raise EditError(f"音效、配音或环境声文件不存在或不在项目目录内: {sound.path}")
+                raise EditError(f"Hiệu ứng âm thanh、Không có file thoại hoặc âm thanh môi trường, hoặc file không nằm trong thư mục dự án: {sound.path}")
             effects.append(sound._replace(path=str(resolved)))
         if effects:
             # Mixed into its own file first, so the loudness pass below measures
             # the film the audience hears rather than the one before the chimes.
-            mixed = output_root / "成片-含音效.mp4"
+            mixed = output_root / "Phim hoàn chỉnh-Có hiệu ứng âm thanh.mp4"
             _run(_sound_effect_command(ffmpeg, joined, effects, mixed))
             joined = mixed
 
@@ -2641,19 +2724,19 @@ def render(
         active_layers = [] if screen_text_route == "off" else layers
         canvas = probe_stream(segments[0]) if cues or active_layers else {}
         if cues:
-            subtitle_path = output_root / "字幕.srt"
+            subtitle_path = output_root / "Phụ đề.srt"
             subtitle_path.write_text(_build_srt(cues), encoding="utf-8")
         if screen_text_route == "off" and layers:
             render_notices.append(
-                f"已按 --screen-text-mode off 跳过 {len(layers)} 条画面文字叠层"
+                f"Đã thực hiện --screen-text-mode off Bỏ qua {len(layers)} mụcChữ trên hìnhLớp phủ"
             )
         elif auto_fallback and active_layers:
             render_notices.append(
-                "未检测到可用的 Remotion 运行环境，已自动改用 ffmpeg ASS 兜底渲染字卡"
-                "（复杂面板需安装 Remotion，跳过叠层可传 --screen-text-mode off）"
+                "Không tìm được Remotion để tạo lớp chữ, đã chuyển sang ffmpeg ASS để dựng thẻ chữ."
+                "（Các bảng điều khiển phức tạp cần cài đặt Remotion, Bỏ qua lớp văn bản có thể truyền --screen-text-mode off）"
             )
         # Complex screen-text styles (panels, countdowns, badges) go through
-        # Remotion or an external `--overlay-renderer`; plain 字卡 can also
+        # Remotion or an external `--overlay-renderer`; plain Thẻ chữ can also
         # render via ffmpeg ASS without Node.js.
         overlay_cues = cues if renderer == "remotion" else []
         overlay_layers = active_layers if screen_text_route in {"remotion", "external"} else []
@@ -2669,21 +2752,21 @@ def render(
                     output_root, overlay_cues, overlay_layers, canvas, sum(spans),
                     remotion_workspace,
                     concurrency=remotion_concurrency,
-                    needed_for="画面文字" if overlay_layers else "字幕",
+                    needed_for="Chữ trên hình" if overlay_layers else "Phụ đề",
                     project_root=project_root,
                 )
         if active_layers and screen_text_route == "ffmpeg":
             screen_text_ass = _build_screen_text_ass(
                 active_layers, canvas.get("width") or 1080, canvas.get("height") or 1920
             )
-            screen_text_ass_path = output_root / "画面文字.ass"
+            screen_text_ass_path = output_root / "Chữ trên hình.ass"
             screen_text_ass_path.write_text(screen_text_ass, encoding="utf-8")
             staged_screen_text = Path(scratch) / "screen_text.ass"
             staged_screen_text.write_text(screen_text_ass, encoding="utf-8")
             filters.append(f"ass=filename={_ffmpeg_filter_path(staged_screen_text)}")
         if cues and renderer != "remotion":
             ass_text = _build_ass(cues, canvas["width"] or 1080, canvas["height"] or 1920)
-            styled = styled_path = output_root / "字幕.ass"
+            styled = styled_path = output_root / "Phụ đề.ass"
             styled.write_text(ass_text, encoding="utf-8")
             staged_ass = Path(scratch) / "subtitles.ass"
             staged_ass.write_text(ass_text, encoding="utf-8")
@@ -2700,7 +2783,7 @@ def render(
         if grain is not None:
             filters.append(grain)
 
-        final = output_root / "成片.mp4"
+        final = output_root / "Phim hoàn chỉnh.mp4"
         command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(joined)]
         if overlay_path is not None:
             command += _overlay_input_args(overlay_path, external=used_external_overlay)
@@ -2727,7 +2810,7 @@ def render(
             else:
                 command += ["-c:a", "copy"]
                 render_notices.append(
-                    "整片音轨为静音（loudnorm 实测为 -inf），已跳过两遍响度标准化"
+                    "Toàn bộ bản nhạc là im lặng（loudnorm Kết quả thực nghiệm là -inf）, Đã bỏ qua hai lần chuẩn hóa âm lượng"
                 )
         else:
             command += ["-c:a", "copy"]
@@ -2740,25 +2823,25 @@ def render(
             "external" if used_external_overlay and renderer == "remotion" else renderer
         )
     report: dict[str, Any] = {
-        "成片": str(final),
-        "分段": [str(segment) for segment in segments],
-        "字幕": str(subtitle_path) if subtitle_path else None,
-        "压制字幕": str(styled_path) if styled_path else None,
-        "压制画面文字": str(screen_text_ass_path) if screen_text_ass_path else None,
-        "叠层": str(overlay_path) if overlay_path else None,
-        "字幕渲染": subtitle_renderer_label,
-        "画面文字": len(active_layers),
-        "画面文字渲染": screen_text_route,
-        "音效": sum(len(cut.sound_effects) for cut in cuts),
-        "配音": sum(len(cut.voices) for cut in cuts),
-        "环境声": len(_placed_beds(cuts, spans)),
-        "静帧段": sum(cut.still for cut in cuts),
-        "自动接镜": _shot_match_report(auto, scenes, enabled=delivery.shot_match),
-        "段数": len(segments),
-        "各段时长之和": round(sum(cut.end - cut.start for cut in cuts), 2),
+        "Phim hoàn chỉnh": str(final),
+        "Đoạn": [str(segment) for segment in segments],
+        "Phụ đề": str(subtitle_path) if subtitle_path else None,
+        "Ghép phụ đề": str(styled_path) if styled_path else None,
+        "Ghép chữ trên hình": str(screen_text_ass_path) if screen_text_ass_path else None,
+        "Lớp phủ": str(overlay_path) if overlay_path else None,
+        "Dựng phụ đề": subtitle_renderer_label,
+        "Chữ trên hình": len(active_layers),
+        "Dựng chữ trên hình": screen_text_route,
+        "Hiệu ứng âm thanh": sum(len(cut.sound_effects) for cut in cuts),
+        "Lồng tiếng": sum(len(cut.voices) for cut in cuts),
+        "Âm thanh môi trường": len(_placed_beds(cuts, spans)),
+        "Ảnh tĩnhđoạn": sum(cut.still for cut in cuts),
+        "Tự khớp nối cảnh": _shot_match_report(auto, scenes, enabled=delivery.shot_match),
+        "Số đoạn": len(segments),
+        "Tổng thời lượng các đoạn": round(sum(cut.end - cut.start for cut in cuts), 2),
     }
     if render_notices:
-        report["提醒"] = render_notices
+        report["Lưu ý"] = render_notices
     return report
 
 
@@ -2774,7 +2857,7 @@ def _silent_track(
     """
 
     if any(cut.still for cut in cuts) and (delivery.frame_size is None or delivery.fps is None):
-        raise EditError("有静帧段时，交付规格必须写「画幅与帧率」；静帧按它出画")
+        raise EditError("Khi có đoạn tĩnh hình, Yêu cầu thông số kỹ thuật phải ghi rõ “Tỷ lệ khung và tốc độ khung”; Tạo hình tĩnh theo yêu cầu")
     for cut in cuts:
         media = None if cut.still else _resolve_media(episode, project_root, cut.media)
         heard = probe_audio(media) if media is not None else None
@@ -2788,9 +2871,9 @@ def _move_ease(
 ) -> list[tuple[bool, bool]]:
     """(ease in, ease out) per cut: a move ramps only where it starts or stops from rest.
 
-    Two adjacent rate moves (「%/秒」) in the same direction and the same scene
+    Two adjacent rate moves (「%/giây」) in the same direction and the same scene
     run straight through the cut between them: the camera does not stop at the
-    join. A move eases in where the cut before it is in another scene, is 固定,
+    join. A move eases in where the cut before it is in another scene, is Cố định,
     or moves some other way, and eases out likewise. The percentage form always
     eases at both ends: it states where the move ends, not how fast it goes.
     """
@@ -2866,14 +2949,14 @@ def _still_filter(
     # Share of the move done, 0 to 1.
     eased = f"({gone}/{total:.6f})" if total > 0 else "0"
     zoom = {
-        "推近": f"(1+{reach:.6f}*{eased})",
-        "拉远": f"(1+{reach:.6f}*(1-{eased}))",
+        "Tiến máy": f"(1+{reach:.6f}*{eased})",
+        "Lùi máy": f"(1+{reach:.6f}*(1-{eased}))",
     }.get(move.kind, f"{1 + reach:.6f}")
     across, down = f"(W/{zoom})", f"(H/{zoom})"
     room_x, room_y = f"(W-{across})", f"(H-{down})"
-    # A camera move: 左移 slides the window left, so the picture drifts right.
-    x = {"左移": f"{room_x}*(1-{eased})", "右移": f"{room_x}*{eased}"}.get(move.kind, f"{room_x}/2")
-    y = {"上移": f"{room_y}*(1-{eased})", "下移": f"{room_y}*{eased}"}.get(move.kind, f"{room_y}/2")
+    # A camera move: Trượt trái slides the window left, so the picture drifts right.
+    x = {"Trượt trái": f"{room_x}*(1-{eased})", "Trượt phải": f"{room_x}*{eased}"}.get(move.kind, f"{room_x}/2")
+    y = {"Trượt lên": f"{room_y}*(1-{eased})", "Trượt xuống": f"{room_y}*{eased}"}.get(move.kind, f"{room_y}/2")
     corners = ((x, y), (f"{x}+{across}", y), (x, f"{y}+{down}"), (f"{x}+{across}", f"{y}+{down}"))
     points = ":".join(f"x{i}='{cx}':y{i}='{cy}'" for i, (cx, cy) in enumerate(corners))
     return f"{fitted},perspective={points}:interpolation=cubic:eval=frame"
@@ -2915,8 +2998,8 @@ def _placed_voices(
 
     Its start follows the rendered cut positions, like an effect's. Its length
     does not: an effect's window is a stretch of its cut and scales with the
-    frame rounding, but a voice plays its file from 起点 to the end, and
-    scaling that would clip the line. It is laid at its cut's start plus 起
+    frame rounding, but a voice plays its file from Điểm đầu to the end, and
+    scaling that would clip the line. It is laid at its cut's start plus Bắt đầu
     however far past the cut it runs, which is what makes an L-cut.
     """
 
@@ -2929,7 +3012,7 @@ def _placed_voices(
 
 
 def _shot_match_filter(cut: Cut) -> str:
-    """The correction a cut states in 「画面：」. It replaces the automatic match."""
+    """The correction a cut states in 「Hình ảnh：」. It replaces the automatic match."""
 
     stages: list[str] = []
     eq = [
@@ -2976,7 +3059,7 @@ def _shot_scenes(shot: Optional[str], sources: dict[str, str]) -> tuple[str, ...
 
 
 def _scene_keys(episode: Path, cuts: Sequence[Cut]) -> list[Optional[tuple[str, ...]]]:
-    """Each cut's scene: MOTION → its 分镜 SHOT → the scene IDs that SHOT's 来源 names.
+    """Each cut's scene: MOTION → its Phân cảnh SHOT → the scene IDs that SHOT's Nguồn names.
 
     A GROUP- video cut resolves to the shared scene key when all its member
     MOTION entries resolve to the same single scene (None if multi-scene or
@@ -2986,7 +3069,7 @@ def _scene_keys(episode: Path, cuts: Sequence[Cut]) -> list[Optional[tuple[str, 
 
     shots = _motion_shots(episode)
     groups = _group_members(episode)
-    sources = _heading_fields(episode / STORYBOARD_DOCUMENT, SHOT_HEADING, "来源")
+    sources = _heading_fields(episode / STORYBOARD_DOCUMENT, SHOT_HEADING, "Nguồn")
     keys: list[Optional[tuple[str, ...]]] = []
     for cut in cuts:
         if cut.motion.startswith("GROUP-"):
@@ -3029,15 +3112,15 @@ def move_notices(
         first, second = speed(before, lengths[index - 1]), speed(after, lengths[index])
         if first is None or second is None or before.move is None or after.move is None:
             continue
-        pair = f"{before.cut_id}（{before.move.kind} 约 {first:.1f}%/秒）→ {after.cut_id}（{after.move.kind} 约 {second:.1f}%/秒）"
+        pair = f"{before.cut_id}（{before.move.kind} khoảng {first:.1f}%/giây）→ {after.cut_id}（{after.move.kind} khoảng {second:.1f}%/giây）"
         if CAMERA_OPPOSITES[before.move.kind] == after.move.kind:
             notices.append(
-                f"{pair}：同一场相邻镜头运镜方向相反，请复核切点是否出现顿挫，按需评估是否改为同向或固定"
+                f"{pair}: Hai khung hình liền kề có hướng quay ngược nhau, Vui lòng kiểm tra xem điểm cắt có gây ra sự gián đoạn hay không, Đánh giá theo nhu cầu để thay đổi hướng hoặc cố định"
             )
         elif max(first, second) > (1 + CAMERA_SPEED_NOTICE) * min(first, second):
             notices.append(
-                f"{pair}：同一场相邻运镜速度相差 {max(first, second) / min(first, second) - 1:.0%}，"
-                "请复核切点速度衔接，需要连贯推进时可考虑统一「%/秒」速度"
+                f"{pair}: Tốc độ của các cảnh quay liên tiếp khác nhau {max(first, second) / min(first, second) - 1:.0%},"
+                "Vui lòng kiểm tra lại tốc độ kết nối của điểm cắt, Nếu cần tính liên tục, hãy cân nhắc thống nhất “%/giây”Tốc độ"
             )
     return notices
 
@@ -3090,8 +3173,8 @@ def _plan_shot_match(
     """The automatic match for every cut it applies to, by CUT ID.
 
     Within each run of one scene, the cuts that state no correction are pulled
-    toward the median of those same cuts. A cut with 「画面：<校正>」 or
-    「画面：不校」 is neither corrected nor counted in the median. `measure(cut)`
+    toward the median of those same cuts. A cut with 「Hình ảnh：<校正>」 or
+    「Hình ảnh：Giữ màu gốc」 is neither corrected nor counted in the median. `measure(cut)`
     returns ChannelStats, or None when the clip cannot be read.
     """
 
@@ -3149,13 +3232,13 @@ def _shot_match_report(
     """What the automatic match did, so the correction is on the record."""
 
     if not enabled:
-        return "关（剪辑单写了「接镜匹配：无」）"
+        return "Tắt（Đã dựng phim “Khớp nối cảnh: Không”）"
     if not any(scenes):
-        return f"未执行（按《{MOTION_DOCUMENT}》与《{STORYBOARD_DOCUMENT}》找不到各段所属场景）"
+        return f"Chưa thực hiện（theo «{MOTION_DOCUMENT}»và «{STORYBOARD_DOCUMENT}»Không tìm thấy cảnh tương ứng cho từng đoạn）"
     return {
         cut_id: {
-            "增益": [round(gain, 3) for gain in match.gains],
-            "偏移": [round(offset, 1) for offset in match.offsets],
+            "Độ lợi": [round(gain, 3) for gain in match.gains],
+            "Độ lệch": [round(offset, 1) for offset in match.offsets],
         }
         for cut_id, match in auto.items()
     }
@@ -3231,14 +3314,14 @@ def _loudnorm_filter(
     if not measured or not all(key in measured for key in required):
         # Say so rather than silently delivering a single-pass approximation.
         raise EditError(
-            "loudnorm 第一遍没有返回可用的测量结果，无法做两遍响度标准化；"
-            "检查成片音轨是否为空"
+            "loudnorm Lần đầu không có kết quả đo lường có sẵn, Không thể thực hiện chuẩn hóa âm lượng hai lần;"
+            "Kiểm tra xem âm thanh của phim có trống hay không"
         )
     try:
         parsed = {key: float(measured[key]) for key in required}
     except (TypeError, ValueError) as error:
         raise EditError(
-            "loudnorm 第一遍返回的测量值无法解析为数字，无法做两遍响度标准化"
+            "loudnorm Giá trị đo được khi trả về lần đầu không thể chuyển đổi thành số, Không thể thực hiện chuẩn hóa âm lượng hai lần"
         ) from error
     if not all(math.isfinite(value) for value in parsed.values()):
         return None
@@ -3265,7 +3348,7 @@ def _validate_remotion_workspace(
         if current in darwin_root_links:
             continue
         if current.is_symlink():
-            raise EditError(f"Remotion 工作区路径不能包含符号链接: {current}")
+            raise EditError(f"Remotion Đường dẫn trong khu vực làm việc không được chứa liên kết tượng trưng: {current}")
     resolved = lexical.resolve()
     source_resolved = REMOTION_SOURCE.resolve()
     if (
@@ -3273,7 +3356,7 @@ def _validate_remotion_workspace(
         or source_resolved in resolved.parents
         or resolved in source_resolved.parents
     ):
-        raise EditError(f"Remotion 工作区不能位于技能源码目录或其父目录内: {workspace}")
+        raise EditError(f"Remotion Khu vực làm việc không được nằm trong thư mục mã nguồn hoặc thư mục cha của nó: {workspace}")
     if project_root is not None:
         proj_resolved = project_root.expanduser().resolve()
         if (
@@ -3281,13 +3364,13 @@ def _validate_remotion_workspace(
             or proj_resolved in resolved.parents
             or resolved in proj_resolved.parents
         ):
-            raise EditError(f"Remotion 工作区必须在项目目录之外: {workspace}")
+            raise EditError(f"Remotion Khu vực làm việc phải nằm ngoài thư mục dự án: {workspace}")
     if resolved.exists():
         if not resolved.is_dir():
-            raise EditError(f"Remotion 工作区不是目录: {workspace}")
+            raise EditError(f"Remotion Khu vực làm việc không phải là thư mục: {workspace}")
         nm_root = (resolved / "node_modules").resolve() if (resolved / "node_modules").exists() else None
         if (resolved / "node_modules").is_symlink():
-            raise EditError(f"Remotion 工作区不能包含符号链接: {resolved / 'node_modules'}")
+            raise EditError(f"Remotion thư mục làm việc không được chứa liên kết tượng trưng: {resolved / 'node_modules'}")
         for walk_root, dirnames, filenames in os.walk(resolved, followlinks=False):
             parent = Path(walk_root)
             in_node_modules = (
@@ -3299,11 +3382,11 @@ def _validate_remotion_workspace(
                 if not candidate.is_symlink():
                     continue
                 if not in_node_modules:
-                    raise EditError(f"Remotion 工作区不能包含符号链接: {candidate}")
+                    raise EditError(f"Remotion thư mục làm việc không được chứa liên kết tượng trưng: {candidate}")
                 assert nm_root is not None
                 target_resolved = candidate.resolve()
                 if target_resolved != nm_root and nm_root not in target_resolved.parents:
-                    raise EditError(f"Remotion 工作区内的符号链接越出 node_modules: {candidate}")
+                    raise EditError(f"Remotion Liên kết trong khu vực làm việc vượt ra ngoài node_modules: {candidate}")
     return resolved
 
 
@@ -3321,11 +3404,11 @@ def _sync_remotion_workspace(
     for name in REMOTION_SOURCE_FILES:
         source = REMOTION_SOURCE / name
         if not source.is_file():
-            raise EditError(f"技能里缺少 Remotion 源文件: {name}")
+            raise EditError(f"Thiếu trong kỹ năng Remotion Tệp nguồn: {name}")
         destination = workspace / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.is_symlink():
-            raise EditError(f"Remotion 工作区不能包含符号链接: {destination}")
+            raise EditError(f"Remotion thư mục làm việc không được chứa liên kết tượng trưng: {destination}")
         shutil.copyfile(source, destination)
     return workspace
 
@@ -3412,16 +3495,16 @@ def _resolve_screen_text_route(
 ) -> tuple[Optional[str], bool]:
     """Choose how screen text is rendered: (route, fell_back_from_auto).
 
-    Plain ``字卡`` can fall back to ffmpeg ASS when Remotion/Node is absent or
-    when ``--screen-text-mode ffmpeg`` is passed. Complex styles (``卡片``,
-    ``系统面板``, ``任务面板``, ``角标``) still require Remotion (or an explicit
+    Plain ``Thẻ chữ`` can fall back to ffmpeg ASS when Remotion/Node is absent or
+    when ``--screen-text-mode ffmpeg`` is passed. Complex styles (``Thẻ``,
+    ``Bảng hệ thống``, ``Bảng nhiệm vụ``, ``Nhãn góc``) still require Remotion (or an explicit
     ``--overlay-renderer``) unless skipped via ``--screen-text-mode off``.
     """
 
     if screen_text_mode not in SCREEN_TEXT_MODES:
         raise EditError(
-            f"不支持的画面文字渲染模式: {screen_text_mode!r}；"
-            f"可选值：{' / '.join(SCREEN_TEXT_MODES)}"
+            f"Không hỗ trợ chế độ hiển thị văn bản trên hình ảnh: {screen_text_mode!r};"
+            f"Các tùy chọn: {' / '.join(SCREEN_TEXT_MODES)}"
         )
     styles = {
         SCREEN_TEXT_STYLES[text.style]
@@ -3440,10 +3523,10 @@ def _resolve_screen_text_route(
         )
         if unsupported:
             raise EditError(
-                "--screen-text-mode ffmpeg 仅支持无框「字卡」；"
-                f"当前剪辑单包含 {'、'.join(unsupported)}，"
-                "需改用 Remotion（--screen-text-mode remotion / auto）"
-                "或传 --screen-text-mode off 跳过画面文字叠层。"
+                "--screen-text-mode ffmpeg Chỉ hỗ trợ không khung “Thẻ chữ”;"
+                f"Bản dựng hiện tại chứa {'、'.join(unsupported)},"
+                "Cần thay đổi Remotion（--screen-text-mode remotion / auto）"
+                "Hoặc truyền --screen-text-mode off Bỏ qua lớp văn bản trên hình ảnh."
             )
         return "ffmpeg", False
     if overlay_renderer:
@@ -3511,24 +3594,24 @@ def _render_external_overlay(
     try:
         argv = shlex.split(command_template, posix=(os.name != "nt"))
     except ValueError as error:
-        raise EditError(f"--overlay-renderer 命令语法无效: {error}") from error
+        raise EditError(f"--overlay-renderer Cú pháp lệnh không hợp lệ: {error}") from error
     if not argv:
-        raise EditError("--overlay-renderer 不能为空")
+        raise EditError("--overlay-renderer không được để trống")
     has_props = any("{props}" in token for token in argv)
     has_output = any("{output}" in token for token in argv)
     if has_props != has_output:
-        raise EditError("--overlay-renderer 使用占位符时必须同时包含 {props} 和 {output}")
-    props = output_root / "叠层.props.json"
+        raise EditError("--overlay-renderer Phải bao gồm cả khi sử dụng ký hiệu {props} và {output}")
+    props = output_root / "Lớp phủ.props.json"
     if props.is_symlink():
-        raise EditError(f"叠层参数路径不得为符号链接: {props}")
+        raise EditError(f"Đường dẫn tham số lớp không được là liên kết tượng trưng: {props}")
     if props.exists() and not props.is_file():
-        raise EditError(f"叠层参数路径不是普通文件: {props}")
-    overlay = output_root / "叠层.webm"
+        raise EditError(f"Đường dẫn tham số lớp không phải là tệp thông thường: {props}")
+    overlay = output_root / "Lớp phủ.webm"
     if overlay.is_symlink():
-        raise EditError(f"叠层输出路径不得为符号链接: {overlay}")
+        raise EditError(f"Đường dẫn đầu ra của lớp không được là liên kết tượng trưng: {overlay}")
     if overlay.exists():
         if not overlay.is_file():
-            raise EditError(f"叠层输出路径不是普通文件: {overlay}")
+            raise EditError(f"Đường dẫn đầu ra của lớp văn bản không phải là tệp thông thường: {overlay}")
         overlay.unlink()
     payload = _overlay_props(cues, layers, canvas, duration)
     payload["layers"] = payload["screenTexts"]
@@ -3543,17 +3626,17 @@ def _render_external_overlay(
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     except OSError as error:
-        raise EditError(f"无法启动外部叠层渲染命令 {cmd[0]!r}: {error}") from error
+        raise EditError(f"Không thể khởi chạy lệnh tạo lớp văn bản bên ngoài {cmd[0]!r}: {error}") from error
     if overlay.is_symlink():
-        raise EditError(f"外部叠层渲染器不得输出符号链接: {overlay}")
+        raise EditError(f"Trình render lớp bên ngoài không được tạo ra liên kết tượng trưng: {overlay}")
     if result.returncode != 0 or not overlay.is_file() or overlay.stat().st_size == 0:
         detail = (result.stderr or result.stdout or "").strip()[-2000:]
         reason = (
-            f"（退出码 {result.returncode}）"
+            f"（Mã thoát {result.returncode}）"
             if result.returncode != 0
-            else "（未生成有效叠层文件）"
+            else "（Chưa tạo được tệp lớp phủ hợp lệ）"
         )
-        raise EditError(f"外部叠层渲染失败{reason}" + (f"：\n{detail}" if detail else ""))
+        raise EditError(f"Tạo lớp văn bản bên ngoài thất bại {reason}" + (f"：\n{detail}" if detail else ""))
     return overlay
 
 
@@ -3565,7 +3648,7 @@ def _render_remotion_overlay(
     duration: float,
     workspace_root: Path,
     concurrency: int = DEFAULT_REMOTION_CONCURRENCY,
-    needed_for: str = "字幕",
+    needed_for: str = "Phụ đề",
     project_root: Optional[Path] = None,
 ) -> Path:
     """Render subtitles and screen text as one transparent video with Remotion.
@@ -3582,35 +3665,35 @@ def _render_remotion_overlay(
     """
 
     if isinstance(concurrency, bool) or not isinstance(concurrency, int) or concurrency < 1:
-        raise EditError(f"Remotion 并发数必须是正整数，当前是 {concurrency!r}")
+        raise EditError(f"Remotion Số lượng luồng phải là số nguyên dương, Hiện tại là {concurrency!r}")
     workspace = _sync_remotion_workspace(workspace_root, project_root=project_root)
     alternative = (
-        "若仅需无框「字卡」可改用 --screen-text-mode ffmpeg（无需 Node/Remotion），"
-        "或传 --screen-text-mode off 跳过画面文字叠层。"
-        if needed_for == "画面文字"
-        else "或改用默认的 ffmpeg 字幕（去掉 --subtitles remotion）。"
+        "Nếu chỉ cần không có khung “Thẻ chữ”Có thể thay thế bằng --screen-text-mode ffmpeg（Không cần thiết Node/Remotion）,"
+        "Hoặc truyền --screen-text-mode off Bỏ qua lớp văn bản trên hình ảnh."
+        if needed_for == "Chữ trên hình"
+        else "Hoặc sử dụng khung mặc định ffmpeg Phụ đề（Xóa --subtitles remotion）."
     )
     missing = _missing_remotion_packages(workspace)
     if missing:
         raise EditError(
-            f"Remotion 叠层的依赖没装全（缺 {'、'.join(missing)}），{needed_for}需要它们。先运行一次：\n"
+            f"Remotion Các phụ thuộc của lớp chưa được cài đặt đầy đủ（thiếu {'、'.join(missing)}）, {needed_for} Cần có chúng. Hãy chạy một lần trước: \n"
             f'  cd "{workspace}"\n'
             "  npm install\n"
             f"{alternative}\n"
-            "注意 Remotion 有自己的许可证：个人与小团队免费，超出规模需要商业授权；"
-            "本工具不会替你安装它。"
+            "Lưu ý Remotion Có giấy phép sử dụng riêng: Miễn phí cho cá nhân và nhóm nhỏ, Nếu vượt quá quy mô, cần có giấy phép thương mại;"
+            "Công cụ này không tự động cài đặt cho bạn."
         )
     npx = _which("npx")
     if npx is None:
         raise EditError(
-            f"PATH 上没有 npx，无法运行 Remotion 绘制{needed_for}；先装好 Node.js。{alternative}"
+            f"PATH Không có npx, Không thể chạy Remotion Vẽ {needed_for}; Hãy cài đặt trước Node.js. {alternative}"
         )
-    props = output_root / "叠层.props.json"
+    props = output_root / "Lớp phủ.props.json"
     props.write_text(
         json.dumps(_overlay_props(cues, layers, canvas, duration), ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    overlay = output_root / "叠层.webm"
+    overlay = output_root / "Lớp phủ.webm"
     result = subprocess.run(
         [npx, "remotion", "render", REMOTION_COMPOSITION, str(overlay),
          f"--props={props}", "--log=error",
@@ -3619,7 +3702,7 @@ def _render_remotion_overlay(
     )
     if result.returncode != 0 or not overlay.is_file():
         raise EditError(
-            "Remotion 渲染失败：\n" + (result.stderr or result.stdout or "").strip()[-2000:]
+            "Remotion Quá trình render thất bại: \n" + (result.stderr or result.stdout or "").strip()[-2000:]
         )
     return overlay
 
@@ -3862,7 +3945,7 @@ def _screenplay_text(episode: Path) -> str:
 
 
 def _line_kind(text: str, screenplay: str) -> str:
-    """`system`, `vo` or `line`, from the 剧本.md line or paragraph the subtitle quotes."""
+    """`system`, `vo` or `line`, from the Kịch bản.md line or paragraph the subtitle quotes."""
 
     needle = _normalize(text)
     if not needle:
@@ -3917,7 +4000,7 @@ def _display_cues(
         pieces = [piece for piece in pieces if _visible(piece)]
         lost = [word for word in burned if not word or not any(word in p for p in pieces)]
         if lost:
-            raise EditError(f"字幕「{text}」的重点词在压制后的字幕里找不到: {lost}")
+            raise EditError(f"Phụ đề“{text}”Từ khóa quan trọng không tìm thấy trong phụ đề sau khi nén: {lost}")
         total = sum(_visible(piece) for piece in pieces)
         cursor = start
         for piece in pieces:
@@ -3933,7 +4016,7 @@ def _screen_text_layers(
 ) -> list[dict[str, Any]]:
     """Place screen text in output time and resolve every countdown to a number.
 
-    「接续」 continues the latest earlier countdown: its value here is that one's
+    「Nối tiếp」 continues the latest earlier countdown: its value here is that one's
     value minus the output time between them, so a chip picks up exactly where
     the task panel left off however long the cuts in between came out. A piece
     that meets an identical piece at a cut is extended instead of re-entering.
@@ -3952,7 +4035,7 @@ def _screen_text_layers(
                 anchor = latest_by_style.get(style) or latest_any
                 if anchor is None:
                     raise EditError(
-                        f"{cut.cut_id} 的画面文字写了「倒计时：接续」，但在它之前没有倒计时"
+                        f"{cut.cut_id} Chữ trên hình ảnh đã được viết “Đếm ngược: Nối tiếp”, Tuy nhiên, không có thời gian đếm ngược trước đó"
                     )
                 countdown = anchor["countdown"] - (start - anchor["start"])
             items = [
@@ -4011,10 +4094,10 @@ def _placed_sound_effects(cuts: Sequence[Cut], spans: Sequence[float]) -> list[P
 
 
 def _placed_beds(cuts: Sequence[Cut], spans: Sequence[float]) -> list[Placed]:
-    """Each 「环境声」 run, looping its file with no break at the cuts it spans.
+    """Each 「Âm thanh môi trường」 run, looping its file with no break at the cuts it spans.
 
-    A run starts at its line's cut plus 起 and lasts until the next 环境声 line:
-    to that line's cut start, or to its 起 when that is later. A negative 起
+    A run starts at its line's cut plus Bắt đầu and lasts until the next Âm thanh môi trường line:
+    to that line's cut start, or to its Bắt đầu when that is later. A negative Bắt đầu
     therefore overlaps the two rooms across the cut, a sound bridge. It fades
     only at its own two ends.
     """
@@ -4144,7 +4227,7 @@ def _build_ass(cues: Sequence[DisplayCue], width: int, height: int) -> str:
         "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, "
         "ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, "
         "MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: 正片,{SUBTITLE_FONT},{font_size},&H00FFFFFF,&H00FFFFFF,"
+        f"Style: Phim,{SUBTITLE_FONT},{font_size},&H00FFFFFF,&H00FFFFFF,"
         f"&H00120D0B,&H80000000,-1,0,0,0,100,100,0,0,1,{outline},1,2,"
         f"{margin_h},{margin_h},{margin_v},1\n"
         "\n[Events]\n"
@@ -4152,7 +4235,7 @@ def _build_ass(cues: Sequence[DisplayCue], width: int, height: int) -> str:
         "Effect, Text\n"
     )
     lines = [
-        f"Dialogue: 0,{_ass_time(cue.start)},{_ass_time(cue.end)},正片,,0,0,0,,{_ass_line(cue)}"
+        f"Dialogue: 0,{_ass_time(cue.start)},{_ass_time(cue.end)},Phim,,0,0,0,,{_ass_line(cue)}"
         for cue in cues
     ]
     return header + "\n".join(lines) + "\n"
@@ -4161,7 +4244,7 @@ def _build_ass(cues: Sequence[DisplayCue], width: int, height: int) -> str:
 def _build_screen_text_ass(
     layers: Sequence[dict[str, Any]], width: int, height: int
 ) -> str:
-    """Author a top-centered opaque-box ASS track for plain ``字卡`` overlays.
+    """Author a top-centered opaque-box ASS track for plain ``Thẻ chữ`` overlays.
 
     Geometry mirrors ``Caption.tsx`` (2.8% / 2.1% of frame height, 14% top
     margin, 8% horizontal margin) in PlayRes frame pixels so it renders without
@@ -4185,7 +4268,7 @@ def _build_screen_text_ass(
         "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, "
         "ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, "
         "MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: 字卡,{SUBTITLE_FONT},{main_size},&H00FCFAF7,&H00FCFAF7,"
+        f"Style: Thẻ chữ,{SUBTITLE_FONT},{main_size},&H00FCFAF7,&H00FCFAF7,"
         f"&H471A100C,&H80000000,-1,0,0,0,100,100,0,0,3,{padding},0,8,"
         f"{margin_h},{margin_h},{margin_v},1\n"
         "\n[Events]\n"
@@ -4205,7 +4288,7 @@ def _build_screen_text_ass(
         joined_text = "\\N".join(rendered)
         lines.append(
             f"Dialogue: 0,{_ass_time(layer['start'])},{_ass_time(layer['end'])},"
-            f"字卡,,0,0,0,,{joined_text}"
+            f"Thẻ chữ,,0,0,0,,{joined_text}"
         )
     return header + "\n".join(lines) + "\n"
 
@@ -4265,11 +4348,11 @@ def _segment_colours(ffmpeg: str, output_root: Path, cuts: Sequence[Cut]) -> lis
     for cut in cuts:
         path = output_root / SEGMENT_DIRECTORY / f"{cut.cut_id}.mp4"
         colour = _segment_colour(ffmpeg, path) if path.is_file() else None
-        row: dict[str, Any] = {"分段": path.name}
+        row: dict[str, Any] = {"Đoạn": path.name}
         if colour is None:
-            row["测量"] = "未测（分段缺失或不可读）"
+            row["Phép đo"] = "Chưa đo（Thiếu hoặc không thể đọc được）"
         else:
-            row.update({"平均亮度": round(colour[0], 1), "蓝减红": round(colour[1], 1)})
+            row.update({"Độ sáng trung bình": round(colour[0], 1), "Kênh xanh dương trừ kênh đỏ": round(colour[1], 1)})
         rows.append(row)
     return rows
 
@@ -4277,28 +4360,28 @@ def _segment_colours(ffmpeg: str, output_root: Path, cuts: Sequence[Cut]) -> lis
 def verify(
     episode: Path, cuts: Sequence[Cut], delivery: Delivery, project_root: Optional[Path] = None
 ) -> dict[str, Any]:
-    """Measure the rendered film. Every entry is a number or an honest 未测."""
+    """Measure the rendered film. Every entry is a number or an honest Chưa đo."""
 
     ffmpeg = _require("ffmpeg")
-    final = episode / OUTPUT_DIRECTORY / "成片.mp4"
+    final = episode / OUTPUT_DIRECTORY / "Phim hoàn chỉnh.mp4"
     if not final.is_file():
-        raise EditError(f"没有 {final}；先运行 render")
+        raise EditError(f"Không tìm thấy {final}; Chạy trước render")
     stream = probe_stream(final)
     expected = sum(cut.end - cut.start for cut in cuts)
     measurements: dict[str, Any] = {
-        "成片": str(final),
-        "实测时长": round(stream["duration"], 2),
-        "各段时长之和": round(expected, 2),
-        "时长差": round(stream["duration"] - expected, 2),
-        "画幅": f"{stream['width']}×{stream['height']}",
-        "画幅是否等于交付规格": _matches_frame_size(delivery, stream),
-        "帧率": stream["fps"],
-        "帧率是否等于交付规格": _matches_fps(delivery, stream),
-        "目标时长": delivery.target_seconds,
-        "与目标时长的差": (
+        "Phim hoàn chỉnh": str(final),
+        "Thời lượng thực tế": round(stream["duration"], 2),
+        "Tổng thời lượng các đoạn": round(expected, 2),
+        "Chênh lệch thời lượng": round(stream["duration"] - expected, 2),
+        "Tỷ lệ khung": f"{stream['width']}×{stream['height']}",
+        "Kích thước khung hình khớp quy cách bàn giao": _matches_frame_size(delivery, stream),
+        "Tốc độ khung": stream["fps"],
+        "Tốc độ khung hình khớp quy cách bàn giao": _matches_fps(delivery, stream),
+        "Thời lượng mục tiêu": delivery.target_seconds,
+        "Chênh lệch so với thời lượng mục tiêu": (
             round(stream["duration"] - delivery.target_seconds, 2)
             if delivery.target_seconds is not None
-            else "未测（剪辑单没有声明目标时长）"
+            else "Chưa đo (Danh sách dựng chưa khai báo Thời lượng mục tiêu)"
         ),
     }
     result = subprocess.run(
@@ -4312,23 +4395,23 @@ def verify(
             input_i = float(measured["input_i"])
             input_tp = float(measured["input_tp"])
         except (TypeError, ValueError):
-            measurements["实测响度 LUFS"] = "未测（loudnorm 返回了无法解析的测量值）"
-            measurements["实测真峰 dBTP"] = "未测（loudnorm 返回了无法解析的测量值）"
+            measurements["Độ lớn âm thanh đo được LUFS"] = "Chưa đo（loudnorm Trả về giá trị đo không thể giải thích）"
+            measurements["Đo đỉnh thực dBTP"] = "Chưa đo（loudnorm Trả về giá trị đo không thể giải thích）"
         else:
             if math.isfinite(input_i) and math.isfinite(input_tp):
-                measurements["实测响度 LUFS"] = input_i
-                measurements["实测真峰 dBTP"] = input_tp
+                measurements["Độ lớn âm thanh đo được LUFS"] = input_i
+                measurements["Đo đỉnh thực dBTP"] = input_tp
             else:
-                measurements["实测响度 LUFS"] = "未测（成片音轨静音）"
-                measurements["实测真峰 dBTP"] = "未测（成片音轨静音）"
+                measurements["Độ lớn âm thanh đo được LUFS"] = "Chưa đo（Âm thanh phim hoàn chỉnh bị tắt tiếng）"
+                measurements["Đo đỉnh thực dBTP"] = "Chưa đo（Âm thanh phim hoàn chỉnh bị tắt tiếng）"
     else:
-        measurements["实测响度 LUFS"] = "未测（loudnorm 没有返回可解析的测量结果）"
-    measurements["交付响度目标"] = delivery.loudness_lufs
+        measurements["Độ lớn âm thanh đo được LUFS"] = "Chưa đo（loudnorm Không có kết quả đo lường có thể phân tích）"
+    measurements["Âm lượng mục tiêu khi bàn giao"] = delivery.loudness_lufs
     if delivery.loudness_lufs is not None:
-        measurements["交付真峰上限 dBTP"] = delivery.true_peak_dbtp
-    measurements["分段色彩观测"] = _segment_colours(ffmpeg, episode / OUTPUT_DIRECTORY, cuts)
-    measurements["画内可读文字"] = (
-        "未测（抽有画内文字的帧，逐字对《剧本.md》的「画面文字」与提示词声明的内容）"
+        measurements["Đỉnh thực tối đa khi bàn giao (dBTP)"] = delivery.true_peak_dbtp
+    measurements["Phép đo màu theo đoạn"] = _segment_colours(ffmpeg, episode / OUTPUT_DIRECTORY, cuts)
+    measurements["Chữ đọc được trong hình"] = (
+        "Chưa đo（Chọn các khung có chữ trong đó, So sánh từng từ «Kịch bản.md»của “Chữ trên hình”Với nội dung của gợi ý）"
     )
     # The same spans render placed everything on; the film's own rate when no spec states one.
     spans = _film_spans(cuts, delivery.fps or stream["fps"])
@@ -4336,19 +4419,19 @@ def verify(
         measurements.update(_placements_for_sampling(cuts, spans))
     beds = _placed_beds(cuts, spans)
     if beds:
-        measurements["环境声落点"] = [
-            {"起": round(bed.start, 2), "止": round(bed.start + bed.duration, 2), "文件": bed.path}
+        measurements["Vị trí âm thanh môi trường"] = [
+            {"Bắt đầu": round(bed.start, 2), "Kết thúc": round(bed.start + bed.duration, 2), "Tệp": bed.path}
             for bed in beds
         ]
     if any(cut.voices for cut in cuts):
-        measurements["配音落点"] = _voice_placements(
+        measurements["Vị trí lồng tiếng"] = _voice_placements(
             episode, project_root or episode, cuts, spans
         )
-    measurements["台词完整性"] = "未测（本工具不做转写；在成片上转写后逐句对《剧本.md》原文）"
+    measurements["Tính đầy đủ của lời thoại"] = "Chưa đo（Công cụ này không thực hiện dịch thuật; Sau khi dịch trên bản phim, so sánh từng câu «Kịch bản.md»Bản gốc）"
     scenes = _scene_keys(episode, cuts)
     measurements.update(_frame_report(_grey_frames(ffmpeg, final), stream["fps"], cuts, spans, scenes))
     if probe_audio(final) is None:
-        measurements["切点音量变化"] = "未测（成片没有音轨）"
+        measurements["Thay đổi âm lượng tại điểm cắt"] = "Chưa đo（Phim không có âm thanh）"
     else:
         try:
             sound: Optional[Sequence[int]] = _pcm_samples(
@@ -4359,19 +4442,19 @@ def verify(
         measurements.update(
             _level_report(sound, CUT_LEVEL_RATE, cuts, spans, scenes, CUT_LEVEL_CHANNELS)
         )
-    measurements["边界帧"] = "未测（抽剪辑点前后各一帧目视核对黑场/白场/半渲染帧）"
+    measurements["Khung biên"] = "Chưa đo（Kiểm tra bằng mắt trước và sau mỗi điểm cắt/Khung trắng/Khung đã được render một phần）"
     verify_notices: list[str] = []
-    measured_i = measurements.get("实测响度 LUFS")
-    measured_tp = measurements.get("实测真峰 dBTP")
+    measured_i = measurements.get("Độ lớn âm thanh đo được LUFS")
+    measured_tp = measurements.get("Đo đỉnh thực dBTP")
     if (
         delivery.loudness_lufs is not None
         and isinstance(measured_i, (int, float))
         and abs(measured_i - delivery.loudness_lufs) > 1.0
     ):
         verify_notices.append(
-            f"实测响度 {measured_i:.1f} LUFS 与交付目标 {delivery.loudness_lufs:g} LUFS "
-            f"相差 {measured_i - delivery.loudness_lufs:+.1f} LU（参考容差 ±1.0 LU），"
-            "请复核是否需外部精修或由创作者确认接受"
+            f"Độ lớn âm thanh đo được {measured_i:.1f} LUFS So với mục tiêu giao {delivery.loudness_lufs:g} LUFS"
+            f"Chênh lệch {measured_i - delivery.loudness_lufs:+.1f} LU（Sai số tham khảo ±1.0 LU）,"
+            "Vui lòng kiểm tra xem có cần chỉnh sửa bên ngoài hay không, hoặc yêu cầu người tạo xác nhận"
         )
     if (
         delivery.loudness_lufs is not None
@@ -4379,15 +4462,15 @@ def verify(
         and measured_tp > delivery.true_peak_dbtp + 0.1
     ):
         verify_notices.append(
-            f"实测真峰 {measured_tp:.1f} dBTP 高于交付上限 {delivery.true_peak_dbtp:g} dBTP，"
-            "请复核是否需外部限幅或由创作者确认接受"
+            f"Đo đỉnh thực {measured_tp:.1f} dBTP Lớn hơn giới hạn giao {delivery.true_peak_dbtp:g} dBTP,"
+            "Vui lòng kiểm tra xem có cần giới hạn kích thước bên ngoài hay không, hoặc yêu cầu người tạo xác nhận"
         )
-    for key in ("请逐帧查看", "请回听"):
+    for key in ("Cần xem từng khung hình", "Vui lòng nghe lại"):
         items = measurements.get(key)
         if isinstance(items, list):
             verify_notices.extend(str(item) for item in items)
     if verify_notices:
-        measurements["提醒"] = verify_notices
+        measurements["Lưu ý"] = verify_notices
     return measurements
 
 
@@ -4448,17 +4531,17 @@ def _cut_jumps(
             continue
         before, after = scenes[index - 1], scenes[index]
         rows.append({
-            "切点秒": round(cursor, 2),
-            "前段": cuts[index - 1].cut_id,
-            "后段": cuts[index].cut_id,
-            "亮度变化": round(means[frame] - means[frame - 1], 1),
-            "场景": _scene_change(before, after),
+            "Giây tại điểm cắt": round(cursor, 2),
+            "Đoạn trước": cuts[index - 1].cut_id,
+            "Đoạn sau": cuts[index].cut_id,
+            "Chênh lệch độ sáng": round(means[frame] - means[frame - 1], 1),
+            "Không gian cảnh": _scene_change(before, after),
         })
     return rows
 
 
 def _scene_change(before: Optional[tuple[str, ...]], after: Optional[tuple[str, ...]]) -> str:
-    return "未知" if before is None or after is None else "同场" if before == after else "换场"
+    return "Chưa rõ" if before is None or after is None else "Cùng cảnh" if before == after else "Đổi cảnh"
 
 
 def _rms_db(samples: Sequence[int], count: int) -> float:
@@ -4496,13 +4579,13 @@ def _cut_level_jumps(
             (at + CUT_LEVEL_GUARD, min(bounds[index + 1], at + CUT_LEVEL_GUARD + CUT_LEVEL_WINDOW)),
         )
         row: dict[str, Any] = {
-            "切点秒": round(at, 2),
-            "前段": cuts[index - 1].cut_id,
-            "后段": cuts[index].cut_id,
+            "Giây tại điểm cắt": round(at, 2),
+            "Đoạn trước": cuts[index - 1].cut_id,
+            "Đoạn sau": cuts[index].cut_id,
         }
         frames = [(max(0, round(start * rate)), round(stop * rate)) for start, stop in sides]
         if min(stop - start for start, stop in frames) < shortest:
-            row["未比"] = f"一侧不足 {CUT_LEVEL_SHORTEST:g} 秒"
+            row["Chưa so sánh"] = f"Một bên không đủ {CUT_LEVEL_SHORTEST:g} giây"
         else:
             before, after = (
                 max(
@@ -4511,11 +4594,11 @@ def _cut_level_jumps(
                 )
                 for start, stop in frames
             )
-            row["切前 dBFS"] = round(before, 1)
-            row["切后 dBFS"] = round(after, 1)
+            row["Trước điểm cắt (dBFS)"] = round(before, 1)
+            row["Sau điểm cắt (dBFS)"] = round(after, 1)
             # + 0.0 turns the -0.0 of two equal levels into 0.0.
-            row["音量变化 dB"] = round(after - before, 1) + 0.0
-        row["场景"] = _scene_change(scenes[index - 1], scenes[index])
+            row["Thay đổi âm lượng dB"] = round(after - before, 1) + 0.0
+        row["Không gian cảnh"] = _scene_change(scenes[index - 1], scenes[index])
         rows.append(row)
     return rows
 
@@ -4531,14 +4614,14 @@ def _level_report(
     """Sound level changes at cuts, with which to listen to. Nothing here blocks."""
 
     if samples is None:
-        return {"切点音量变化": "未测（读不出成片的声音）"}
+        return {"Thay đổi âm lượng tại điểm cắt": "Chưa đo（Không thể nghe thấy âm thanh của phim）"}
     jumps = _cut_level_jumps(samples, rate, cuts, spans, scenes, channels)
     return {
-        "切点音量变化": jumps,
-        "请回听": [
-            f"{row['切点秒']:.2f} 秒 {row['前段']} → {row['后段']}（{row['场景']}）音量变化 "
-            f"{row['音量变化 dB']:+.1f} dB：用耳朵听，是有意的冲击还是接缝跳了一下"
-            for row in jumps if abs(row.get("音量变化 dB", 0.0)) > CUT_LEVEL_NOTICE
+        "Thay đổi âm lượng tại điểm cắt": jumps,
+        "Vui lòng nghe lại": [
+            f"{row['Giây tại điểm cắt']:.2f} giây {row['Đoạn trước']} → {row['Đoạn sau']}（{row['Không gian cảnh']}） Thay đổi âm lượng"
+            f"{row['Thay đổi âm lượng dB']:+.1f} dB: Nghe bằng tai, Đây là do tác động ý định hay do sự nhảy của khớp nối?"
+            for row in jumps if abs(row.get("Thay đổi âm lượng dB", 0.0)) > CUT_LEVEL_NOTICE
         ],
     }
 
@@ -4553,20 +4636,20 @@ def _frame_report(
     """Luma jumps at cuts and suspect frames, with what to look at. Nothing here blocks."""
 
     if frames is None or not fps:
-        reason = "未测（读不出成片的逐帧画面）"
-        return {"切点亮度变化": reason, "疑似坏帧": reason}
+        reason = "Chưa đo（Không thể đọc từng khung hình của phim）"
+        return {"Thay đổi độ sáng tại điểm cắt": reason, "Khung hình bị lỗi": reason}
     notes: list[str] = []
     report: dict[str, Any] = {}
     if spans is None:
-        report["切点亮度变化"] = "未测（分段缺失，无法换算切点时间）"
+        report["Thay đổi độ sáng tại điểm cắt"] = "Chưa đo（Thiếu phân đoạn, Không thể chuyển đổi thời gian cắt）"
         entrances: list[float] = []
     else:
         jumps = _cut_jumps([sum(frame) / len(frame) for frame in frames], fps, cuts, spans, scenes)
-        report["切点亮度变化"] = jumps
+        report["Thay đổi độ sáng tại điểm cắt"] = jumps
         notes.extend(
-            f"{row['切点秒']:.2f} 秒 {row['前段']} → {row['后段']}（{row['场景']}）亮度变化 "
-            f"{row['亮度变化']:+.1f}：看是否像闪了一下"
-            for row in jumps if abs(row["亮度变化"]) > CUT_JUMP_NOTICE
+            f"{row['Giây tại điểm cắt']:.2f} giây {row['Đoạn trước']} → {row['Đoạn sau']}（{row['Không gian cảnh']}）Độ sángThay đổi "
+            f"{row['Chênh lệch độ sáng']:+.1f}: Kiểm tra xem có giống như một tia sáng hay không"
+            for row in jumps if abs(row["Chênh lệch độ sáng"]) > CUT_JUMP_NOTICE
         )
         placed = _placed_layers(cuts, spans)
         entrances = [] if isinstance(placed, str) else [layer["start"] for layer in placed]
@@ -4575,16 +4658,16 @@ def _frame_report(
         seconds = index / fps
         entering = any(0 <= seconds - start <= SCREEN_TEXT_ENTRANCE for start in entrances)
         suspects.append({
-            "秒": round(seconds, 3), "帧": index,
-            "与前帧差": round(before, 1), "与后帧差": round(after, 1), "前后帧互差": round(across, 1),
-            "画面文字入场": entering,
+            "giây": round(seconds, 3), "Khung hình": index,
+            "Khác với khung trước": round(before, 1), "Khác với khung sau": round(after, 1), "Khung trước và khung sau khác nhau": round(across, 1),
+            "Chèn chữ vào hình ảnh": entering,
         })
         notes.append(
-            f"{seconds:.3f} 秒（第 {index} 帧）与前后两帧都不像："
-            + ("画面文字正在入场，确认是入场效果" if entering else "逐帧看是否有错位或串入别的画面")
+            f"{seconds:.3f} giây（Số {index} Khung hình） Không giống với hai khung hình trước và sau:"
+            + ("Hình ảnh đang xuất hiện, Xác nhận đây là hiệu ứng xuất hiện" if entering else "Kiểm tra từng khung hình để xem có sai lệch hoặc có hình ảnh khác xuất hiện không")
         )
-    report["疑似坏帧"] = suspects
-    report["请逐帧查看"] = notes
+    report["Khung hình bị lỗi"] = suspects
+    report["Cần xem từng khung hình"] = notes
     return report
 
 
@@ -4594,7 +4677,7 @@ def _placed_layers(cuts: Sequence[Cut], spans: Sequence[float]) -> Union[list[di
     try:
         return _screen_text_layers(cuts, spans)
     except EditError as error:
-        return f"未测（{error}）"
+        return f"Chưa đo（{error}）"
 
 
 def _placements_for_sampling(cuts: Sequence[Cut], spans: Optional[Sequence[float]]) -> dict[str, Any]:
@@ -4605,28 +4688,28 @@ def _placements_for_sampling(cuts: Sequence[Cut], spans: Optional[Sequence[float
     """
 
     if spans is None:
-        reason = "未测（分段缺失，无法换算成片时间）"
-        return {"画面文字落点": reason, "音效落点": reason}
+        reason = "Chưa đo（Thiếu phân đoạn, Không thể chuyển đổi thành thời lượng phim）"
+        return {"Điểm đặt chữ trên hình ảnh": reason, "Điểm đặt âm thanh": reason}
     placed = _placed_layers(cuts, spans)
     return {
-        "画面文字落点": placed if isinstance(placed, str) else [
+        "Điểm đặt chữ trên hình ảnh": placed if isinstance(placed, str) else [
             {
-                "起": round(layer["start"], 2),
-                "止": round(layer["end"], 2),
-                "样式": next(
+                "Bắt đầu": round(layer["start"], 2),
+                "Kết thúc": round(layer["end"], 2),
+                "Kiểu": next(
                     label for label, key in SCREEN_TEXT_STYLES.items() if key == layer["style"]
                 ),
-                "文字": SCREEN_TEXT_ITEM_SEPARATOR.join(item["text"] for item in layer["items"]),
+                "Nội dung chữ": SCREEN_TEXT_ITEM_SEPARATOR.join(item["text"] for item in layer["items"]),
             }
             for layer in placed
         ],
-        "音效落点": _sound_placements(cuts, spans),
+        "Điểm đặt âm thanh": _sound_placements(cuts, spans),
     }
 
 
 def _sound_placements(cuts: Sequence[Cut], spans: Sequence[float]) -> list[dict[str, Any]]:
     return [
-        {"起": round(start, 2), "止": round(start + duration, 2), "文件": written}
+        {"Bắt đầu": round(start, 2), "Kết thúc": round(start + duration, 2), "Tệp": written}
         for start, duration, written, *_ in _placed_sound_effects(cuts, spans)
     ]
 
@@ -4634,29 +4717,29 @@ def _sound_placements(cuts: Sequence[Cut], spans: Sequence[float]) -> list[dict[
 def _voice_placements(
     episode: Path, project_root: Path, cuts: Sequence[Cut], spans: Optional[Sequence[float]]
 ) -> Union[list[dict[str, Any]], str]:
-    """Where each 「配音」 line is heard in the film, for listening back."""
+    """Where each 「Lồng tiếng」 line is heard in the film, for listening back."""
 
     if spans is None:
-        return "未测（分段缺失，无法换算成片时间）"
+        return "Chưa đo（Thiếu phân đoạn, Không thể chuyển đổi thành thời lượng phim）"
     try:
         sounds = _voice_sounds(episode, project_root, cuts)
     except EditError as error:
-        return f"未测（{error}）"
+        return f"Chưa đo（{error}）"
     return [
-        {"起": round(start, 2), "止": round(end, 2), "段": cut.cut_id, "文件": voice.path}
+        {"Bắt đầu": round(start, 2), "Kết thúc": round(end, 2), "đoạn": cut.cut_id, "Tệp": voice.path}
         for start, end, cut, voice in _voice_spans(cuts, sounds, spans)
     ]
 
 
 def _matches_frame_size(delivery: Delivery, stream: dict[str, Any]) -> Any:
     if delivery.frame_size is None:
-        return "未测（剪辑单没有声明画幅）"
+        return "Chưa đo（Bản dựng phim không có ghi chú về kích thước khung hình）"
     return (stream["width"], stream["height"]) == delivery.frame_size
 
 
 def _matches_fps(delivery: Delivery, stream: dict[str, Any]) -> Any:
     if delivery.fps is None:
-        return "未测（剪辑单没有声明帧率）"
+        return "Chưa đo（Bản dựng phim không có ghi chú về tốc độ khung hình）"
     return abs(stream["fps"] - delivery.fps) < 0.05
 
 
@@ -4680,7 +4763,7 @@ def _last_json_object(text: str) -> Optional[dict[str, Any]]:
 def _run(command: Sequence[str]) -> None:
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode != 0:
-        raise EditError(f"命令失败: {' '.join(command[:6])}…\n{result.stderr.strip()}")
+        raise EditError(f"Lệnh không thành công: {' '.join(command[:6])}…\n{result.stderr.strip()}")
 
 
 def _emit(payload: dict[str, Any]) -> None:
@@ -4691,57 +4774,52 @@ def _positive_int(raw: str) -> int:
     try:
         value = int(raw)
     except ValueError as error:
-        raise argparse.ArgumentTypeError(f"必须是正整数: {raw!r}") from error
+        raise argparse.ArgumentTypeError(f"Phải là số nguyên dương: {raw!r}") from error
     if value < 1:
-        raise argparse.ArgumentTypeError(f"必须大于等于 1: {raw!r}")
+        raise argparse.ArgumentTypeError(f"Phải lớn hơn hoặc bằng 1: {raw!r}")
     return value
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="短剧剪辑：核对剪辑单、渲染成片、测量成片")
+    parser = VietnameseArgumentParser(description='Kiểm tra danh sách dựng, kết xuất phim và đo tệp thành phẩm.')
     parser.add_argument("command", choices=("check", "render", "verify"))
-    parser.add_argument("episode", help="剧集/<EP> 目录")
-    parser.add_argument("--project-root", default=".", help="项目根目录（解析素材相对路径）")
+    parser.add_argument("episode", help='Thư mục của tập, ví dụ Tập phim/EP001.')
+    parser.add_argument("--project-root", default=".", help='Thư mục gốc dự án để tìm các tệp tư liệu.')
     parser.add_argument(
         "--partial", action="store_true",
-        help="局部试剪：未采用的上游镜头移入提醒，不阻断检查或渲染",
+        help='Dựng thử một phần; liệt kê các cú máy chưa dùng dưới dạng nhắc nhở.',
     )
     parser.add_argument(
         "--plan-only", action="store_true",
         help=(
-            "投产前纸面预检（仅用于 check）：仍严格校验算术、上游 ID、剧本逐字字幕、"
-            "画面文字、未采用镜头与路径安全，仅将尚未生成的本地素材降为提醒"
+            'Kiểm tra danh sách dựng trước khi có tư liệu. Đối chiếu thời lượng, mã nguồn, phụ đề, chữ trên hình và đường dẫn. Chỉ dùng với check.'
         ),
     )
-    parser.add_argument("--no-subtitles", action="store_true", help="render 时不烧字幕")
+    parser.add_argument("--no-subtitles", action="store_true", help='Xuất video không gắn phụ đề vào hình.')
     parser.add_argument(
         "--subtitles", choices=SUBTITLE_RENDERERS, default="ffmpeg",
-        help="字幕渲染方式：ffmpeg（默认，无外部依赖）或 remotion（需先安装，排版更好）",
+        help='Chọn bộ dựng phụ đề FFmpeg hoặc Remotion.',
     )
     parser.add_argument(
         "--screen-text-mode", choices=SCREEN_TEXT_MODES, default="auto",
         help=(
-            "画面文字渲染方式：auto（默认，复杂面板走 Remotion，无 Remotion 时纯字卡自动回退 ffmpeg ASS）、"
-            "remotion（强制走 Remotion）、ffmpeg（纯字卡直出，无需 Node/Remotion）、"
-            "off（跳过画面文字叠层，仍正常烧录字幕与导出成片）"
+            'Cách dựng chữ trên hình: auto, remotion, ffmpeg hoặc off. Ở chế độ auto, thẻ chữ đơn giản có thể dùng FFmpeg.'
         ),
     )
     parser.add_argument(
         "--remotion-workspace", type=Path, default=DEFAULT_REMOTION_WORKSPACE,
-        help=f"Remotion 运行工作区（默认 {DEFAULT_REMOTION_WORKSPACE}），必须在项目之外",
+        help='Thư mục làm việc của Remotion, đặt ngoài dự án.',
     )
     parser.add_argument(
         "--remotion-concurrency", type=_positive_int, default=DEFAULT_REMOTION_CONCURRENCY,
         help=(
-            f"Remotion 的并发无头浏览器数（默认 {DEFAULT_REMOTION_CONCURRENCY}）。"
-            "每个都持有一整帧，调高很容易把内存吃满"
+            'Số trình duyệt dựng đồng thời. Giá trị lớn cần thêm bộ nhớ.'
         ),
     )
     parser.add_argument(
         "--overlay-renderer", default=None,
         help=(
-            "可选外部透明叠层渲染命令：写入 叠层.props.json（含 width/height/fps/cues/layers）"
-            "并调用外部命令输出透明叠层视频，留空则沿用内置 Remotion / ffmpeg 路线"
+            'Lệnh ngoài tùy chọn để dựng lớp phủ trong suốt từ tệp props JSON.'
         ),
     )
     arguments = parser.parse_args(argv)
@@ -4751,7 +4829,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         if arguments.plan_only and arguments.command != "check":
             raise EditError(
-                "--plan-only 仅用于 check 命令的投产前纸面预检，不能用于 render 或 verify"
+                "--plan-only Chỉ dành cho check Kiểm tra giấy tờ trước khi thực hiện lệnh, Không được sử dụng cho render hoặc verify"
             )
         delivery, cuts, unused = parse_cut_list(episode / CUT_LIST_NAME)
         if arguments.command == "check":
@@ -4763,25 +4841,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 plan_only=arguments.plan_only,
             )
             payload: dict[str, Any] = {
-                "段数": len(cuts),
-                "各段时长之和": round(sum(cut.end - cut.start for cut in cuts), 2),
-                "目标时长": delivery.target_seconds,
-                "未采用镜头": unused,
+                "Số đoạn": len(cuts),
+                "Tổng thời lượng các đoạn": round(sum(cut.end - cut.start for cut in cuts), 2),
+                "Thời lượng mục tiêu": delivery.target_seconds,
+                "Cú máy không dùng": unused,
                 "findings": findings,
             }
             if arguments.plan_only:
-                payload["模式"] = "plan-only"
+                payload["Chế độ"] = "plan-only"
             if notices:
-                payload["提醒"] = notices
+                payload["Lưu ý"] = notices
             unmeasured = []
-            if arguments.plan_only and any("尚未生成（--plan-only 纸面预检）" in item for item in notices):
-                unmeasured.append("尚未生成素材的画幅、帧率、实际时长与配音有声区间（--plan-only 纸面预检）")
+            if arguments.plan_only and any("--plan-only" in item for item in notices):
+                unmeasured.append("Khung hình chưa được tạo ra、Tốc độ khung、Thời lượng thực tế và khoảng thời gian có giọng nói（--plan-only Kiểm tra trên giấy）")
             if _which("ffprobe") is None:
-                unmeasured.append("区间是否超过素材实际时长（PATH 上没有 ffprobe）")
+                unmeasured.append("Khoảng thời gian có vượt quá thời lượng thực tế của vật liệu（PATH Không có ffprobe）")
             if _which("ffmpeg") is None and any(cut.voices for cut in cuts):
-                unmeasured.append("配音是否越过成片结尾、是否互相重叠（PATH 上没有 ffmpeg）")
+                unmeasured.append("Lồng tiếng có chồng lấn hoặc vượt thời điểm kết thúc phim không（PATH Không có ffmpeg）")
             if unmeasured:
-                payload["未测"] = unmeasured
+                payload["Chưa đo"] = unmeasured
             _emit(payload)
             return 1 if findings else 0
         if arguments.command == "render":
@@ -4791,9 +4869,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 listen=True, partial=arguments.partial,
             )
             if findings:
-                failed: dict[str, Any] = {"findings": findings, "已渲染": False}
+                failed: dict[str, Any] = {"findings": findings, "Đã kết xuất": False}
                 if notices:
-                    failed["提醒"] = notices
+                    failed["Lưu ý"] = notices
                 _emit(failed)
                 return 1
             result = render(
@@ -4805,9 +4883,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 remotion_concurrency=arguments.remotion_concurrency,
                 overlay_renderer=arguments.overlay_renderer,
             )
-            combined_notices = [*notices, *result.get("提醒", ())]
+            combined_notices = [*notices, *result.get("Lưu ý", ())]
             if combined_notices:
-                result["提醒"] = combined_notices
+                result["Lưu ý"] = combined_notices
             _emit(result)
             return 0
         _emit(verify(episode, cuts, delivery, project_root))

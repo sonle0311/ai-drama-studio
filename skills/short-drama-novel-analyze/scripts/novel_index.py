@@ -22,6 +22,89 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Optional
 
+from functools import lru_cache
+from typing import NoReturn
+
+
+# BEGIN SHARED: vi_cli
+@lru_cache(maxsize=1)
+def _vi_message_catalog() -> dict[str, str]:
+    """Load the consumer skill’s Vietnamese interface messages."""
+    location = Path(__file__).resolve().parents[1] / "assets" / "cli-vi.json"
+    if not location.is_file():
+        return {}
+    value = json.loads(location.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in value.items()}
+
+
+def vi_message(value: object) -> str:
+    """Translate a diagnostic at the display boundary and retain its arguments."""
+    if isinstance(value, OSError) and value.filename is not None:
+        labels = {2: "Không tìm thấy", 13: "Không có quyền truy cập", 17: "Đã tồn tại",
+                  20: "Cần đường dẫn thư mục", 21: "Cần đường dẫn tệp", 28: "Hết dung lượng"}
+        detail = labels.get(value.errno or 0, f"Lỗi hệ thống {value.errno}")
+        return f"{detail}: {value.filename}"
+    if isinstance(value, json.JSONDecodeError):
+        return f"JSON không hợp lệ tại dòng {value.lineno}, cột {value.colno}."
+    message = str(value)
+    catalog = _vi_message_catalog()
+    if message in catalog:
+        return catalog[message]
+    for template, translation in catalog.items():
+        if "{}" in template:
+            pattern = "(.*?)".join(re.escape(part) for part in template.split("{}"))
+            match = re.fullmatch(pattern, message, re.DOTALL)
+            if match:
+                return translation.format(*(catalog.get(group, group) for group in match.groups()))
+    return message
+
+
+def _vi_argparse(text: str) -> str:
+    # argparse's headings and diagnostics differ slightly across Python releases.
+    phrases = {
+        "usage: ": "Cách dùng: ", "positional arguments:": "Tham số vị trí:",
+        "optional arguments:": "Tùy chọn:", "options:": "Tùy chọn:",
+        "show this help message and exit": "hiển thị hướng dẫn rồi thoát",
+        "the following arguments are required: ": "thiếu tham số bắt buộc: ",
+        "unrecognized arguments: ": "tham số không hợp lệ: ",
+        "invalid choice: ": "giá trị không hợp lệ: ", "(choose from ": "(chọn trong ",
+        "invalid int value: ": "cần số nguyên, đã nhận: ",
+        "invalid float value: ": "cần một số, đã nhận: ",
+        "expected one argument": "cần một giá trị",
+        "expected at least one argument": "cần ít nhất một giá trị",
+        "not allowed with argument ": "không dùng chung với ",
+        "one of the arguments ": "cần một trong các tham số ",
+        " is required": " (bắt buộc)", "argument ": "tham số ",
+    }
+    for original, translated in phrases.items():
+        text = text.replace(original, translated)
+    return text
+
+
+def vi_console_text(message: str, encoding: str | None) -> str:
+    """Keep redirected CLI output portable on legacy non-Unicode terminals."""
+    if (encoding or "utf8").lower().replace("-", "").replace("_", "") in {"utf8", "cp65001"}:
+        return message
+    import unicodedata
+    folded = unicodedata.normalize("NFD", message.replace("đ", "d").replace("Đ", "D"))
+    plain = "".join(c for c in folded if not unicodedata.combining(c))
+    return plain.encode("ascii", "backslashreplace").decode("ascii")
+
+
+class VietnameseArgumentParser(argparse.ArgumentParser):
+    def format_help(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_help()), sys.stdout.encoding)
+
+    def format_usage(self) -> str:
+        return vi_console_text(_vi_argparse(super().format_usage()), sys.stderr.encoding)
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        notice = f"{self.prog}: lỗi: {_vi_argparse(vi_message(message))}\n"
+        self.exit(2, vi_console_text(notice, sys.stderr.encoding))
+# END SHARED: vi_cli
+
+
 # Creators run these scripts on whatever interpreter their machine provides, so
 # an unsupported version must say so instead of failing inside an import.
 MINIMUM_PYTHON = (3, 9)
@@ -42,7 +125,7 @@ CHINESE_NUMERALS = "零〇一二三四五六七八九十百千两"
 # but a book that uses 章 for chapters may also use 节 for subsections inside
 # them. Matching every unit at once turns those subsections into chapters, so
 # the unit is captured here and a single dominant unit is chosen below.
-CHAPTER_UNITS = ("章", "Chapter", "回", "集", "话", "話", "幕", "节")
+CHAPTER_UNITS = ("Chương", "章", "Chapter", "回", "集", "话", "話", "幕", "节")
 _EN_CARDINAL_WORD = (
     r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|"
     r"eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|"
@@ -58,15 +141,15 @@ CHAPTER_RE = re.compile(
     r"第\s*(?P<zh_num>[0-9]+|["
     + CHINESE_NUMERALS
     + r"]+)\s*(?P<zh_unit>["
-    + "".join(unit for unit in CHAPTER_UNITS if unit != "Chapter")
+    + "".join(unit for unit in CHAPTER_UNITS if unit not in {"Chapter", "Chương"})
     + r"])[ \t　]*(?P<zh_title>.*?)"
-    r"|(?P<en_unit>(?i:Chapter))[ \t　]+"
+    r"|(?P<en_unit>(?i:Chapter|Chương))[ \t　]+"
     r"(?P<en_num>[0-9]+|"
     + _EN_WORD_NUMBER_RE
     + r"|"
     + _ROMAN_NUMBER_RE
     + r")"
-    r"(?![ \t　]*[-–—][ \t　]*(?:(?i:Chapter)[ \t　]+)?[0-9]+)"
+    r"(?![ \t　]*[-–—][ \t　]*(?:(?i:Chapter|Chương)[ \t　]+)?[0-9]+)"
     r"(?!(?<=[A-Za-z])-[A-Za-z])"
     r"(?=$|[ \t　]*"
     + _EN_CHAPTER_SEP
@@ -304,7 +387,7 @@ def find_heading_lines(lines: list[str]) -> tuple[list[dict[str, Any]], int]:
     long_lines = 0
     for offset, line in enumerate(lines):
         candidate = line.removeprefix("\ufeff") if offset == 0 else line
-        match = CHAPTER_RE.match(candidate)
+        match = CHAPTER_RE.match(unicodedata.normalize("NFC", candidate))
         if match is None:
             continue
         stripped_heading = MD_HEADING_PREFIX_RE.sub("", candidate).strip()
@@ -313,7 +396,7 @@ def find_heading_lines(lines: list[str]) -> tuple[list[dict[str, Any]], int]:
             continue
         if match.group("en_unit") is not None:
             number = parse_chapter_number(match.group("en_num"))
-            unit = "Chapter"
+            unit = "Chương" if match.group("en_unit").casefold() == "chương" else "Chapter"
             title = (match.group("en_title") or "").strip()
         else:
             number = chinese_to_int(match.group("zh_num"))
@@ -983,46 +1066,53 @@ def coverage(
     return result
 
 
+def _cli_report(report: dict[str, Any]) -> dict[str, Any]:
+    for field in ("problems", "warnings"):
+        if field in report:
+            report[field] = [vi_message(message) for message in report[field]]
+    return report
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = VietnameseArgumentParser(description='Lập chỉ mục chương, đối chiếu với văn bản nguồn và chọn chương mẫu để phân tích.')
     sub = parser.add_subparsers(dest="command", required=True)
 
-    build = sub.add_parser("index", help="build the chapter index for one source")
+    build = sub.add_parser("index", help="Lập chỉ mục chương cho một bản nguồn.")
     build.add_argument("source", type=Path)
     build.add_argument("--out", type=Path, default=None)
     build.add_argument(
         "--unit",
         choices=CHAPTER_UNITS,
         default=None,
-        help="force the chapter unit instead of detecting it (章 / Chapter / 回 / 集 / 话 / 話 / 幕 / 节)",
+        help="Chỉ định dấu mở đầu chương nếu bộ dò tự động nhận sai.",
     )
     build.add_argument(
         "--ignore-preamble",
         action="store_true",
         default=False,
-        help="skip non-chapter metadata/synopsis text before the first chapter (emit warning instead of problem)",
+        help="Bỏ qua phần giới thiệu hoặc siêu dữ liệu trước chương đầu, ghi cảnh báo khi gặp.",
     )
 
-    check = sub.add_parser("verify", help="re-check an index against its source")
+    check = sub.add_parser("verify", help="Đối chiếu chỉ mục với văn bản nguồn.")
     check.add_argument("index", type=Path)
     check.add_argument("source", type=Path)
     check.add_argument(
         "--ignore-preamble",
         action="store_true",
         default=False,
-        help="accept ignored non-chapter preamble text before the first chapter",
+        help="Chấp nhận phần đầu sách nằm ngoài chương đầu tiên.",
     )
 
-    pick = sub.add_parser("sample", help="choose triage chapters spread across the book")
+    pick = sub.add_parser("sample", help="Chọn các chương mẫu phân bố từ đầu đến cuối sách.")
     pick.add_argument("index", type=Path)
     pick.add_argument("--count", type=int, default=DEFAULT_SAMPLE_COUNT)
 
-    cover = sub.add_parser("coverage", help="report chapters with no analysis file")
+    cover = sub.add_parser("coverage", help="Liệt kê các chương chưa có tệp phân tích.")
     cover.add_argument("index", type=Path)
     cover.add_argument("analysis_dir", type=Path)
     cover.add_argument("--stage", default=DEFAULT_COVERAGE_STAGE)
-    cover.add_argument("--start", type=int, default=None, help="first chapter sequence in range")
-    cover.add_argument("--end", type=int, default=None, help="last chapter sequence in range")
+    cover.add_argument("--start", type=int, default=None, help="Số thứ tự chương bắt đầu.")
+    cover.add_argument("--end", type=int, default=None, help="Số thứ tự chương kết thúc.")
 
     args = parser.parse_args(argv)
 
@@ -1033,7 +1123,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.unit,
                 ignore_preamble=args.ignore_preamble,
             )
-            payload = json.dumps(document, ensure_ascii=True, indent=2, sort_keys=True)
+            payload = json.dumps(_cli_report(document), ensure_ascii=True, indent=2, sort_keys=True)
             if args.out is not None:
                 _atomic_write_text(args.out, payload + "\n")
                 print(
@@ -1061,25 +1151,31 @@ def main(argv: list[str] | None = None) -> int:
                 args.source,
                 ignore_preamble=args.ignore_preamble,
             )
-            print(json.dumps(result, ensure_ascii=True, indent=2))
+            print(json.dumps(_cli_report(result), ensure_ascii=True, indent=2))
             return 0 if result["verified"] else 1
 
         if args.command == "sample":
             result = sample_chapters(args.index, args.count)
-            print(json.dumps(result, ensure_ascii=True, indent=2))
+            print(json.dumps(_cli_report(result), ensure_ascii=True, indent=2))
             return 0 if result["sampled"] else 1
 
         result = coverage(
             args.index, args.analysis_dir, args.stage, start=args.start, end=args.end
         )
-        print(json.dumps(result, ensure_ascii=True, indent=2))
+        print(json.dumps(_cli_report(result), ensure_ascii=True, indent=2))
         return 0 if result["complete"] else 1
-    except (UnicodeDecodeError, ValueError) as exc:
-        reason = exc.reason if isinstance(exc, UnicodeDecodeError) else str(exc)
-        message = f"error: {reason}"
-        print(message.encode("ascii", "backslashreplace").decode("ascii"), file=sys.stderr)
+    except ValueError as exc:
+        reason = (
+            "Văn bản nguồn chưa ở dạng UTF-8. Hãy chuyển bảng mã của tệp sang UTF-8 rồi lập lại chỉ mục."
+            if isinstance(exc, UnicodeDecodeError) else vi_message(exc)
+        )
+        print(vi_console_text(f"Lỗi: {reason}", sys.stderr.encoding), file=sys.stderr)
         return 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except OSError as exc:
+        print(vi_console_text(f"Lỗi: {vi_message(exc)}", sys.stderr.encoding), file=sys.stderr)
+        raise SystemExit(1) from None

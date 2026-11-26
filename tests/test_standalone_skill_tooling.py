@@ -125,7 +125,7 @@ class StandaloneSkillToolingTests(unittest.TestCase):
             root = Path(directory)
             novel = root / "novel.txt"
             novel.write_text(
-                "第一章 雨夜\n" + "雨水打在旧码头的铁门上。" * 10 + "\n"
+                "第一章 Đêm mưa\n" + "雨水打在旧码头的铁门上。" * 10 + "\n"
                 "第二章 船票\n" + "售票窗里透出昏黄灯光。" * 10 + "\n",
                 encoding="utf-8",
             )
@@ -148,7 +148,7 @@ class StandaloneSkillToolingTests(unittest.TestCase):
             root = Path(directory)
             episodes = root / "episodes.txt"
             episodes.write_text(
-                "第1集 雨夜渡口\n售票窗熄了灯。\n\n第2集 末班船\n汽笛在雾里响起。\n",
+                "Tập 1 Bến vắng\n售票窗熄了灯。\n\nTập 2 Chuyến tàu cuối\n汽笛在雾里响起。\n",
                 encoding="utf-8",
             )
             out_dir = root / "intake"
@@ -168,10 +168,10 @@ class StandaloneSkillToolingTests(unittest.TestCase):
 
         with self.subTest(skill="short-drama-write"), tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            script_path = root / "剧本.md"
+            script_path = root / "Kịch bản.md"
             script_path.write_text(
-                "# EP001 冒烟\n\n人物：许棠\n\n## EP001-SC001 内 · 监控室 · 夜\n\n"
-                "监视器画面忽然闪烁。\n\n许棠：把电源切回备用线路。\n",
+                "# EP001 冒烟\n\nNhân vật：许棠\n\n## EP001-SC001 Nội · 监控室 · Đêm\n\n"
+                "监视器Hình ảnh忽然闪烁。\n\n许棠：把电源切回备用线路。\n",
                 encoding="utf-8",
             )
             run = self.run_in_isolated_copy(
@@ -217,26 +217,26 @@ class StandaloneSkillToolingTests(unittest.TestCase):
         with self.subTest(skill="short-drama-edit"), tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             project = root / "edit-project"
-            ep = project / "剧集/EP001"
-            media = ep / "制作成果/frames"
+            ep = project / "Tập phim/EP001"
+            media = ep / "Kết quả sản xuất/frames"
             media.mkdir(parents=True)
             (media / "shot1.png").write_bytes(_minimal_png(16, 28))
-            (ep / "分镜.md").write_text(
-                "# EP001 分镜\n\n## SHOT-EP001-001 · 开场定格\n- 时长：2s\n",
+            (ep / "Phân cảnh.md").write_text(
+                "# EP001 Phân cảnh\n\n## SHOT-EP001-001 · 开场定格\n- Thời lượng：2s\n",
                 encoding="utf-8",
             )
-            (ep / "剪辑单.md").write_text(
-                "# EP001 剪辑单\n\n"
-                "- 目标时长：2s\n"
-                "- 画幅与帧率：16×28 · 24fps\n"
-                "- 交付响度：-16 LUFS，真峰值不超过 -1 dBTP\n"
-                "- 字幕：无\n\n"
+            (ep / "Danh sách dựng.md").write_text(
+                "# EP001 Danh sách dựng\n\n"
+                "- Thời lượng mục tiêu：2s\n"
+                "- Tỷ lệ khung và tốc độ khung：16×28 · 24fps\n"
+                "- Độ lớn âm thanh bàn giao：-16 LUFS，真峰值tối đa -1 dBTP\n"
+                "- Phụ đề：Không\n\n"
                 "## CUT-EP001-001 · 开场定格\n"
-                "- 来源：SHOT-EP001-001 · 剧集/EP001/制作成果/frames/shot1.png\n"
-                "- 入点：0.00\n"
-                "- 出点：2.00\n"
-                "- 时长：2.00\n"
-                "- 取舍：冒烟验证静帧剪辑单解析。\n",
+                "- Nguồn：SHOT-EP001-001 · Tập phim/EP001/Kết quả sản xuất/frames/shot1.png\n"
+                "- Điểm vào：0.00\n"
+                "- Điểm ra：2.00\n"
+                "- Thời lượng：2.00\n"
+                "- Lý do lựa chọn：冒烟验证Ảnh tĩnhDanh sách dựng解析。\n",
                 encoding="utf-8",
             )
             check_run = self.run_in_isolated_copy(

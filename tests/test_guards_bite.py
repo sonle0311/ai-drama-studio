@@ -98,7 +98,7 @@ class EpisodeIdentityTests(unittest.TestCase):
     """A merge must not write records for episodes the index does not carry.
 
     With the guard removed, a stale batch or an off-by-one silently creates
-    phantom episodes in `episode-map.jsonl`.
+    phantom episodes in `Dàn ý từng tập.jsonl`.
     """
 
     def test_a_record_for_an_unknown_episode_is_refused(self) -> None:
@@ -183,7 +183,7 @@ class BlockIdentityTests(unittest.TestCase):
         screenplay_index.build_index(
             source,
             index_path,
-            source_ref="剧集/EP001/screenplay.md",
+            source_ref="Tập phim/EP001/screenplay.md",
             speakers=["陈予安"],
             previous_index_path=previous,
             previous_source_path=root / "previous.md" if previous else None,

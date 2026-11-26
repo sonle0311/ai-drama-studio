@@ -13,7 +13,7 @@ pointers were found by reading. This module is the test that would have caught
 them.
 
 It runs over the golden project because that is the one complete, fully
-resolvable project in the repository. Templates point at ``剧集/<EP>/...``
+resolvable project in the repository. Templates point at ``Tập phim/<EP>/...``
 placeholders that resolve to nothing by design, so they are out of scope here.
 """
 
@@ -323,14 +323,14 @@ class ReferenceIntegrityTests(unittest.TestCase):
 # episode path is a placeholder, but its schema remains checkable by basename.
 # A target with no row is reported rather than skipped.
 SCHEMA_TEMPLATES = {
-    "episode-map.jsonl": "short-drama-develop/assets/episode-map.jsonl",
+    "Dàn ý từng tập.jsonl": "short-drama-develop/assets/Dàn ý từng tập.jsonl",
     "short-drama.json": "short-drama/assets/project-template/short-drama.json",
     "shots.jsonl": "../tests/fixtures/authoring-records/shot-template.jsonl",
     "props.jsonl": "../tests/fixtures/authoring-records/prop-state.example.jsonl",
     "location-views.jsonl": "../tests/fixtures/authoring-records/location-view.example.jsonl",
     # Creator decisions are named after the artifact they accept, so they are
     # matched by their directory rather than by a fixed basename.
-    "创作者决策/": "../tests/fixtures/authoring-records/creator-decision.example.jsonl",
+    "Quyết định sáng tác/": "../tests/fixtures/authoring-records/creator-decision.example.jsonl",
 }
 # A second source of truth for the same artifacts: a real, accepted project.
 # Several of these files legitimately hold more than one record shape -- a
@@ -338,14 +338,14 @@ SCHEMA_TEMPLATES = {
 # shape would read as removed if the template were consulted alone. A field
 # present in neither the template nor a real accepted artifact is what a
 # genuinely removed field looks like.
-REAL_PROJECT = SUITE / "evaluations/让你管账号/reference-run"
+REAL_PROJECT = SUITE / "evaluations/Giao bạn quản lý tài khoản/reference-run"
 REAL_ARTIFACTS = {
-    "episode-map.jsonl": "项目开发/episode-map.jsonl",
+    "Dàn ý từng tập.jsonl": "项目开发/episode-map.jsonl",
     "short-drama.json": "short-drama.json",
     "shots.jsonl": "剧集/EP001/storyboard/shots.jsonl",
     "props.jsonl": "设定集/props.jsonl",
     "location-views.jsonl": "设定集/location-views.jsonl",
-    "创作者决策/": "创作者决策/decisions.jsonl",
+    "Quyết định sáng tác/": "创作者决策/decisions.jsonl",
 }
 # Targets that genuinely have no shipped schema: they are produced by a script
 # rather than copied from a template, so there is nothing here to check against.
@@ -358,7 +358,7 @@ GENERATED_TARGETS = {
 class ShippedTemplateReferenceTests(unittest.TestCase):
     """Templates that name a real schema path must resolve against it.
 
-    The golden-project tests skip templates because their ``剧集/<EP>/...``
+    The golden-project tests skip templates because their ``Tập phim/<EP>/...``
     references are placeholders that resolve to nothing by design. That excuse
     does not cover the schema those placeholders point into, which is fixed and
     ships in this repository. SKILL.md tells the writer to copy the template, so
@@ -524,7 +524,7 @@ class ShippedTemplateReferenceTests(unittest.TestCase):
                         concrete.append(f"{cursor}/{index}: {child}")
                     walk(child, f"{cursor}/{index}")
 
-        for record in data_records(SUITE / "skills" / SCHEMA_TEMPLATES["episode-map.jsonl"]):
+        for record in data_records(SUITE / "skills" / SCHEMA_TEMPLATES["Dàn ý từng tập.jsonl"]):
             walk(record, "")
         self.assertEqual(concrete, [])
 
@@ -553,7 +553,7 @@ class CompactRefsMigrationSafetyTests(unittest.TestCase):
     def test_migrate_leaves_no_partial_writes_when_later_file_has_broken_reference(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             proj = Path(directory) / "proj"
-            ep_dir = proj / "剧集/EP001"
+            ep_dir = proj / "Tập phim/EP001"
             ep_dir.mkdir(parents=True)
             (proj / "short-drama.json").write_text('{"title": "测试"}\n', encoding="utf-8")
 
@@ -583,7 +583,7 @@ class CompactRefsMigrationSafetyTests(unittest.TestCase):
     def test_migrate_rolls_back_earlier_atomic_writes_when_later_replace_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             proj = Path(directory) / "proj"
-            ep_dir = proj / "剧集/EP001"
+            ep_dir = proj / "Tập phim/EP001"
             ep_dir.mkdir(parents=True)
             (proj / "short-drama.json").write_text('{"title": "测试"}\n', encoding="utf-8")
 

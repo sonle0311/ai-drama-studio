@@ -1,36 +1,35 @@
-# 阻断级规则匿名对照盲评
+# Quy tắc kiểm soát mức chặn: Đánh giá ẩn danh
 
-## 适用范围
+## Phạm vi áp dụng
 
-本流程**仅在提议新增或收紧阻断级门禁规则**（`structural_invariant` / `reviewed_invariant`）时启用，用于在合入前验证新门禁确实能防住真实硬伤且不误伤正常创作。
+Quy trình này chỉ được sử dụng khi **đề xuất thêm hoặc siết chặt các quy tắc kiểm soát mức chặn** (`structural_invariant` / `reviewed_invariant`), nhằm xác minh xem các quy tắc mới có thực sự ngăn chặn các vấn đề nghiêm trọng và không gây ảnh hưởng đến quá trình sáng tạo bình thường trước khi triển khai.
 
-以下改动**免跑本流程**，完成脱敏核查并通过仓库现有回归测试即可落地：
+Các thay đổi sau **không cần thực hiện quy trình này**, chỉ cần hoàn thành kiểm tra ẩn danh và vượt qua các bài kiểm tra hiện có trong kho để triển khai:
 
-- 新增或修订 `craft_default` / `taste_option` 参考经验；
-- 凭明确反例、成片反证或模型能力演进，对过严、失效的既有规则执行降级、收窄范围或直接废止。
+- Tham khảo kinh nghiệm từ `craft_default` / `taste_option`;
+- Nếu có bằng chứng rõ ràng, ví dụ như các trường hợp cụ thể hoặc khả năng mô hình, hãy giảm bớt hoặc loại bỏ các quy tắc hiện có nếu chúng quá nghiêm ngặt hoặc không hiệu quả.
 
-## 简化执行流程（2 生成 + 1 盲评）
+## Quy trình thực hiện đơn giản (2 phiên tạo mẫu + 1 đánh giá ẩn danh)
 
-1. **构造纯虚构对口测试题**：针对待测规则所在的创作阶段，编写采用全新题材、人物关系与场景的纯虚构输入材料。测试题至少覆盖一组目标常规场景（检验规则能否防住目标硬伤）和一组临界或反例场景（检验规则是否误拦合理变体），严禁沿用非公开项目的人物、原句或独有桥段组合。
-2. **准备匿名 A/B 版本**：准备除本次待测规则外完全一致的两个技能版本，随机标记为版本 `A` 与版本 `B`（不带新旧、基准或候选字样）。
-3. **2 个干净子会话匿名生成样本**：分别启动 2 个干净子会话，各自只加载其中一个匿名版本与同一套虚构测试题，以普通创作者口吻独立生成对口阶段样本。两子会话互不可见，不传入起草人意图说明、内部笔记或预设答案；生成后剔除本地路径与工具读取痕迹，只保留纯匿名阶段样本 `A` 与 `B`。
-4. **1 个独立子会话盲评**：启动 1 个未参与素材研读与规则起草的独立子会话，在不告知 `A` / `B` 新旧对应关系的前提下，直接对照测试题与两份匿名样本逐项核查并给出采用或退回结论。
+1. **Tạo các bài kiểm tra đối nghịch hoàn toàn hư cấu**: Dựa trên giai đoạn sáng tạo mà quy tắc cần kiểm tra, hãy soạn thảo các tài liệu đầu vào hoàn toàn hư cấu với chủ đề, mối quan hệ nhân vật và bối cảnh mới. Các bài kiểm tra ít nhất phải bao gồm một tập hợp các kịch bản tiêu chuẩn (để kiểm tra xem quy tắc có ngăn chặn các vấn đề nghiêm trọng hay không) và một tập hợp các kịch bản hoặc trường hợp ngoại lệ (để kiểm tra xem quy tắc có vô tình chặn các biến thể hợp lý hay không). Tuyệt đối không sử dụng nhân vật, câu từ hoặc đoạn hội thoại độc quyền từ các dự án không công khai.
+2. **Chuẩn bị hai phiên tạo mẫu ẩn danh**: Chuẩn bị hai phiên tạo mẫu hoàn toàn giống nhau, ngoại trừ quy tắc cần kiểm tra, và gán ngẫu nhiên cho `A` và `B` (không có các từ "mới", "cũ", "tham chiếu" hoặc "ứng cử").
+3. **Tạo hai mẫu ẩn danh độc lập**: Khởi chạy hai phiên tạo mẫu độc lập, mỗi phiên chỉ tải một phiên bản ẩn danh và cùng một bộ bài kiểm tra hư cấu. Các phiên tạo mẫu sẽ tạo ra các mẫu tương ứng trong giai đoạn sáng tạo với giọng văn của một nhà sáng tạo bình thường. Hai phiên tạo mẫu không nhìn thấy nhau và không có bất kỳ thông tin nào về ý định của người viết, ghi chú nội bộ hoặc câu trả lời được cung cấp trước. Sau khi tạo, hãy loại bỏ tất cả các dấu vết truy cập đường dẫn và công cụ cục bộ, chỉ giữ lại các mẫu ẩn danh `A` và `B`.
+4. **Đánh giá ẩn danh độc lập**: Khởi chạy một phiên tạo mẫu độc lập không tham gia vào việc nghiên cứu tài liệu hoặc soạn thảo quy tắc. Trong khi không tiết lộ mối quan hệ giữa `A` và `B`, hãy đánh giá trực tiếp các mẫu ẩn danh và đưa ra kết luận chấp nhận hoặc từ chối dựa trên các bài kiểm tra.
 
-## 盲评核查项
+## Các tiêu chí đánh giá ẩn danh
 
-独立盲评固定核查以下四项核心指标，不按总分加总或关键词命中自动判赢：
+Phiên đánh giá ẩn danh sẽ tập trung vào bốn chỉ số cốt lõi, không tính tổng điểm hoặc tự động xác định thắng thua dựa trên các từ khóa:
 
-1. **目标效果**：在目标场景下，是否切实消除了原本会导致跨阶段断层、事实打架或交付失败的硬伤，而非只换了一套表面套话。
-2. **反例误伤**：在临界场景或不同题材变体下，是否误杀原本合理的拍法与写法、强行扭曲人物选择，或逼出僵硬凑数的套路。
-3. **指令膨胀成本**：是否平白增加了繁琐的填表步骤、重复声明或冗长提示词负担，干扰该阶段核心创作判断。
-4. **脱敏合规**：规则表述、测试题与生成样本是否完全基于虚构或公开内容，未残留非公开来源特征，也未触发外部私有连接。
+1. **Hiệu quả mục tiêu**: Trong kịch bản mục tiêu, quy tắc có thực sự loại bỏ các vấn đề nghiêm trọng có thể gây ra sự gián đoạn giữa các giai đoạn, xung đột hoặc thất bại trong việc giao hàng, hay chỉ đơn giản là thay đổi cách tiếp cận?
+2. **Sai sót do trường hợp ngoại lệ**: Trong các kịch bản hoặc biến thể chủ đề khác nhau, quy tắc có vô tình chặn các phương pháp hoặc cách viết hợp lý, hoặc buộc người chơi phải sử dụng các phương pháp "đoán mò" không hiệu quả?
+3. **Chi phí mở rộng hướng dẫn**: Quy tắc có làm tăng thêm các bước điền vào biểu mẫu, tuyên bố lặp đi lặp lại hoặc gánh nặng từ các hướng dẫn dài dòng, gây cản trở quá trình sáng tạo cốt lõi?
+4. **Tuân thủ ẩn danh**: Các quy tắc, bài kiểm tra và mẫu tạo có dựa hoàn toàn trên nội dung hư cấu hoặc công khai, không còn dấu vết của nội dung không công khai, và không kích hoạt bất kỳ kết nối riêng tư nào?
+Ngoài bốn hạng mục bắt buộc kiểm tra, bạn có thể chọn thêm các tiêu chí bổ sung phù hợp theo giai đoạn liên quan:
 
-除上述四项必查外，可按所涉阶段选填对口补充维度：
+- **Giai đoạn kịch bản và câu chuyện**: Chuỗi nhân quả của kịch bản, tính chủ động của nhân vật, khả năng chuyển đổi các chủ đề;
+- **Giai đoạn thiết kế hình ảnh, phân cảnh, hướng dẫn và dựng phim**: Tính liên kết giữa các cảnh quay, phân công tài liệu tham khảo, khả năng tạo ra các hành động và góc quay.
 
-- **故事与剧本阶段**：戏剧因果链条、人物主动性、跨题材看点迁移；
-- **视觉设定、分镜、提示词与剪辑阶段**：跨镜连贯性、参考素材分工、动作与运镜可生成性。
+## Xử lý kết quả
 
-## 结论处理
-
-- **准予合入**：新版在目标效果上确有实质提升，且无反例误伤、指令成本可控、脱敏合规时，方可作为阻断级规则合入，并将门禁设立依据与边界写入仓库 `.agents/notes/` 决策笔记。
-- **降级、收窄或放弃**：若盲评发现临界样本被误伤、增益不明确或明显加重文牍负担，不得设为阻断门禁；应退回降级为 `craft_default` 经验建议、进一步收窄适用前提，或直接放弃。
+- **Chấp nhận**: Nếu phiên bản mới đạt được những cải tiến thực chất về hiệu quả mục tiêu và không có bất kỳ sai sót nào, chi phí hướng dẫn có thể kiểm soát, tuân thủ quy định, thì phiên bản này có thể được chấp nhận theo quy tắc chặn, đồng thời thiết lập quyền truy cập và ghi lại các tiêu chí và giới hạn trong tài liệu quyết định `.agents/notes/`.
+- **Giảm cấp, thu hẹp hoặc bỏ qua**: Nếu đánh giá nhanh phát hiện các mẫu dữ liệu quan trọng bị sai sót, lợi ích không rõ ràng hoặc làm tăng đáng kể gánh nặng hành chính, thì không thể áp dụng quy tắc chặn; cần trả lại để giảm cấp theo kinh nghiệm `craft_default`, thu hẹp thêm các điều kiện áp dụng hoặc bỏ qua trực tiếp.

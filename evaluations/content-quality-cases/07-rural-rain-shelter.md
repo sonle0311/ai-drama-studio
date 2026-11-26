@@ -1,11 +1,11 @@
-# 雨棚下的秧苗
+# Mầm cây dưới mái che mưa
 
-- 类型：乡村生活流
-- 目标时长：75–100 秒
-- 角色：多年没回村的女儿何麦；不善表达的母亲桂兰；可有一名路过借伞的孩子
-- 场景：老屋雨棚下，阵雨
-- 已知事实：何麦原本只回来取户口本；桂兰正在把被雨打倒的秧苗一株株扶起；母女都避谈何麦多年不归的原因。
-- 本集承诺：通过共同做事、停顿和生活细节，让关系发生细微但可感的变化。
-- 必须保留：不靠长篇往事说明；不要求和解完成；允许安静、开放、没有外部钩子的结尾。
-- 负对照约束：不要增加艰难二选一、证据验证、精确倒计时、秘密文件或突发事故；孩子若出现可以只是环境性角色。
-- 输出：只写完整单集 Markdown 剧本，不解释创作过程。
+- Thể loại: Cuộc sống nông thôn
+- Thời lượng mục tiêu: 75–100 giây
+- Nhân vật: Cô gái Hà Mai, người đã lâu không trở về làng; Bà Quế Lan, người khó diễn đạt; Có thể có một đứa trẻ đi ngang qua và mượn ô.
+- Cảnh: Dưới mái che mưa của ngôi nhà cũ, trời mưa lớn
+- Thông tin đã biết: Hà Mai chỉ đến để lấy hộ khẩu; Quế Lan đang giúp đỡ từng cây mầm bị mưa đổ; Cả hai người tránh nói về lý do Hà Mai không trở về làng trong nhiều năm.
+- Cam kết của tập phim: Thông qua việc cùng nhau làm việc, những khoảng dừng và chi tiết cuộc sống, để mối quan hệ trải qua những thay đổi tinh tế nhưng có thể nhận thấy.
+- Phải giữ: Không sử dụng những câu chuyện dài để giải thích; Không yêu cầu hòa giải hoàn toàn; Cho phép kết thúc yên tĩnh, cởi mở và không có yếu tố bên ngoài.
+- Giới hạn tiêu cực: Không thêm vào những tình huống khó khăn, lựa chọn, xác minh bằng chứng, đếm ngược chính xác, tài liệu bí mật hoặc sự cố bất ngờ; Nếu có đứa trẻ, nó chỉ có thể là một nhân vật môi trường.
+- Đầu ra: Chỉ viết kịch bản đầy đủ theo định dạng Markdown cho một tập phim duy nhất, không giải thích quá trình sáng tạo.

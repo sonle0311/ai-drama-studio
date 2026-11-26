@@ -1,0 +1,59 @@
+{
+  "episode_id": "EP004",
+  "contract_authority": {
+    "mode": "development_projection",
+    "source_ref": {
+      "owner": "short-drama-develop",
+      "artifact": "Phát triển dự án/Dàn ý từng tập.jsonl",
+      "record_id": "EP004"
+    },
+    "projected_fields": [
+      "/incoming_state",
+      "/objective",
+      "/opposition",
+      "/turn",
+      "/local_dramatic_result",
+      "/outgoing_pressure",
+      "/handoff_state"
+    ]
+  },
+  "execution_plan": {
+    "viewpoint_and_audience_alignment": "Từ việc xem khoản vay trên mặt trước, đến chữ viết của cha trên mặt sau, khán giả mới biết về thỏa thuận ban đầu, Quy tắc trong cuốn sổ cũ đã được chứng minh bằng chữ viết gốc của cha.",
+    "opening_action_carrier": "Hộp sắt mở, Tiền mặt và hóa đơn trở thành bằng chứng có thể kiểm chứng",
+    "turn_carrier": "Mặt sau của hóa đơn ghi rõ tiền không cần trả lại cho gia đình Trần, Mà phải giúp đỡ người gặp khó khăn hơn.",
+    "payoff_carrier": "Hộp sắt mở ra.",
+    "outgoing_pressure_carrier": "Tiền vẫn còn trong hộp sắt mở, Trần Dư An phải quyết định cách xử lý.",
+    "scene_jobs": [
+      {
+        "scene_id": "EP004-SC001",
+        "agenda_collision": "Tiền mặt có vẻ như là một hình thức trả nợ, Nhưng văn bản ở mặt sau của hóa đơn lại phủ nhận việc thanh toán đơn giản.",
+        "dramatic_result": "Chu Hải Bình chứng minh rằng ông đã mang theo số tiền gốc, Và thực hiện các điều kiện mà cha ông đã để lại.",
+        "external_pressure": "high: Tiền mặt và biên lai nằm trên mặt bàn, Đặt ngay lập tức để hỏi liệu có nên nhận hay không, Chữ viết của người cha, đã cứu người bằng tiền từ việc thay bếp, xuất hiện trở lại",
+        "emotional_load": "high: Niềm kiên trì trả nợ và quy tắc gia đình không cho phép nhận tiền, Trần Dư An mở và so sánh chữ viết trên mặt trước và mặt sau của biên lai",
+        "visible_change": "Tiền vẫn còn trong hộp sắt mở, Trần Dư An phải quyết định cách xử lý.",
+        "source_contract_fields": [
+          "/objective",
+          "/opposition",
+          "/turn"
+        ]
+      }
+    ],
+    "production_requirements": [
+      "Các từ khóa phải được giữ nguyên để có thể đọc, Hình dạng chữ cuối cùng có thể được hoàn thiện sau."
+    ],
+    "causal_escalation_realization": [
+      {
+        "visible_choice_carrier": "Chỉ vào mặt sau của biên lai và hỏi Chu Hải Bình tại sao anh vẫn muốn trả lại tiền cho gia đình Chen, Mặt trước của biên lai:.",
+        "visible_countermove_carrier": "Tiền mặt có vẻ như là một hình thức trả nợ, Nhưng văn bản ở mặt sau của hóa đơn lại phủ nhận việc thanh toán đơn giản.",
+        "visible_state_change_carrier": "Chu Hải Bình chứng minh rằng ông đã mang theo số tiền gốc, Và thực hiện các điều kiện mà cha ông đã để lại."
+      }
+    ]
+  },
+  "speaker_roster": [
+    "Trần Dư An",
+    "Chu Hải Bình"
+  ],
+  "source_refs": [],
+  "open_questions": [],
+  "creator_status": "accepted"
+}

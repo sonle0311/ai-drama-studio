@@ -1,0 +1,59 @@
+{
+  "episode_id": "EP002",
+  "contract_authority": {
+    "mode": "development_projection",
+    "source_ref": {
+      "owner": "short-drama-develop",
+      "artifact": "Phát triển dự án/Dàn ý từng tập.jsonl",
+      "record_id": "EP002"
+    },
+    "projected_fields": [
+      "/incoming_state",
+      "/objective",
+      "/opposition",
+      "/turn",
+      "/local_dramatic_result",
+      "/outgoing_pressure",
+      "/handoff_state"
+    ]
+  },
+  "execution_plan": {
+    "viewpoint_and_audience_alignment": "Camera tập trung vào sự tương tác ở hai bên quầy, Lương Phong kể lại diễn biến tối qua và Trần Dư An chỉnh sửa ghi chú trên sổ kế toán.",
+    "opening_action_carrier": "Sử dụng tiền giấy cũ để gợi lại lời hứa của tập phim đầu tiên",
+    "turn_carrier": "Lương Phong nói rằng ông đã trả một bữa ăn cho người bạn mới bị mắc kẹt trong mưa.",
+    "payoff_carrier": "Ghi lại đã được xác minh.",
+    "outgoing_pressure_carrier": "Lương Phong bắt đầu tham gia vào quy tắc, Thay vì là người được giúp đỡ.",
+    "scene_jobs": [
+      {
+        "scene_id": "EP002-SC001",
+        "agenda_collision": "Chen You'an từ chối tính toán lại thiện ý thành khoản nợ giữa hai người.",
+        "dramatic_result": "Không nhận tiền 10 tệ từ Trần Dư An, Thay đổi thông tin của Lương Phong thành đã được chuyển.",
+        "external_pressure": "low: Lương Phong chủ động đến trả tiền sau ca làm đêm, Không có xung đột bên ngoài trong cửa hàng",
+        "emotional_load": "medium: Tiền giấy 10 tệ mang theo sự tôn trọng của Lương Phong và sự kiên trì của Trần Dư An trong việc truyền lại lòng tốt",
+        "visible_change": "Lương Phong bắt đầu tham gia vào quy tắc, Thay vì là người được giúp đỡ.",
+        "source_contract_fields": [
+          "/objective",
+          "/opposition",
+          "/turn"
+        ]
+      }
+    ],
+    "production_requirements": [
+      "Các từ khóa phải được giữ nguyên để có thể đọc, Hình dạng chữ cuối cùng có thể được hoàn thiện sau."
+    ],
+    "causal_escalation_realization": [
+      {
+        "visible_choice_carrier": "Trần Dư An đưa tiền giấy 10 tệ trở lại cho Lương Phong, Trần Dư An ghi lại trên sổ kế toán“Đang chờ xử lý”Thay đổi thành“Đã truyền một lần”.",
+        "visible_countermove_carrier": "Chen You'an từ chối tính toán lại thiện ý thành khoản nợ giữa hai người.",
+        "visible_state_change_carrier": "Không nhận tiền 10 tệ từ Trần Dư An, Thay đổi thông tin của Lương Phong thành đã được chuyển."
+      }
+    ]
+  },
+  "speaker_roster": [
+    "Trần Dư An",
+    "Lương Phong"
+  ],
+  "source_refs": [],
+  "open_questions": [],
+  "creator_status": "accepted"
+}

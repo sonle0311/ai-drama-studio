@@ -20,17 +20,17 @@ RULES = SKILL / "assets/remotion/src/rules.mjs"
 
 SCREENPLAY = """# EP001
 
-## EP001-SC001 内 · 办公室 · 日
+## EP001-SC001 Nội · 办公室 · Ngày
 
-[画面文字] 主号 2　小号 1　短视频 0
+[Chữ trên hình] 主号 2　小号 1　短Video 0
 
 周团：十几个号，粉丝加起来，没号多。
 
-[画面文字] 新任务：军宣新星　5 天内粉丝破 1,000,000
+[Chữ trên hình] 新任务：军宣新星　5 天内粉丝破 1,000,000
 
-[画面文字] 剩余 4 天 23:59:58
+[Chữ trên hình] 剩余 4 天 23:59:58
 
-[VO] 系统：发布任务，军宣新星。
+[VO] Hệ thống：发布任务，军宣新星。
 
 江晨：五天，一百万？
 """
@@ -38,10 +38,10 @@ SCREENPLAY = """# EP001
 
 def cut_block(number, extra, *, media=None, start=0.0, end=3.0):
     return (
-        f"## CUT-EP001-{number:03d} · 段\n\n"
-        f"- 来源：MOTION-EP001-{number:03d} · {media or f'media/{number}.mp4'}\n"
-        f"- 入点：{start:.2f}\n- 出点：{end:.2f}\n- 时长：{end - start:.2f}\n"
-        "- 取舍：入点=起；出点=止\n- 声音：保留原声\n"
+        f"## CUT-EP001-{number:03d} · đoạn\n\n"
+        f"- Nguồn：MOTION-EP001-{number:03d} · {media or f'media/{number}.mp4'}\n"
+        f"- Điểm vào：{start:.2f}\n- Điểm ra：{end:.2f}\n- Thời lượng：{end - start:.2f}\n"
+        "- Lý do lựa chọn：Điểm vào=Bắt đầu；Điểm ra=Kết thúc\n- Âm thanh：保留原声\n"
         + "".join(f"{line}\n" for line in extra)
         + "\n"
     )
@@ -49,24 +49,24 @@ def cut_block(number, extra, *, media=None, start=0.0, end=3.0):
 
 class Project:
     def __init__(self, root: Path, blocks):
-        self.episode = root / "剧集" / "EP001"
+        self.episode = root / "Tập phim" / "EP001"
         (self.episode / "media").mkdir(parents=True)
-        (self.episode / "剧本.md").write_text(SCREENPLAY, encoding="utf-8")
+        (self.episode / "Kịch bản.md").write_text(SCREENPLAY, encoding="utf-8")
         headings = "".join(f"## MOTION-EP001-{i:03d}\n\n" for i in range(1, len(blocks) + 1))
-        (self.episode / "视频提示词.md").write_text(headings, encoding="utf-8")
+        (self.episode / "Prompt video.md").write_text(headings, encoding="utf-8")
         for i in range(1, len(blocks) + 1):
             (self.episode / "media" / f"{i}.mp4").write_bytes(b"")
         self.root = root
         self.write(blocks)
 
     def write(self, blocks):
-        body = "# 剪辑单\n\n" + "".join(
+        body = "# Danh sách dựng\n\n" + "".join(
             cut_block(i, lines) for i, lines in enumerate(blocks, start=1)
         )
-        (self.episode / "剪辑单.md").write_text(body, encoding="utf-8")
+        (self.episode / "Danh sách dựng.md").write_text(body, encoding="utf-8")
 
     def parse(self):
-        return edit.parse_cut_list(self.episode / "剪辑单.md")[1]
+        return edit.parse_cut_list(self.episode / "Danh sách dựng.md")[1]
 
     def findings(self):
         return edit.check_cuts(self.episode, self.parse(), self.root, probe=False)
@@ -76,33 +76,44 @@ class ScreenTextParsingTests(unittest.TestCase):
     def test_lines_parse_into_style_items_and_countdown(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[
-                "- 画面文字 1：0.00-1.40 卡片 主号 2｜小号 1",
-                "- 画面文字 2：1.50-3.00 任务面板 军宣新星｜5 天内粉丝破 1,000,000（倒计时：431998）",
-                "- 画面文字 3：1.50-3.00 角标 剩余（倒计时：接续）",
+                "- Chữ trên hình 1：0.00-1.40 Thẻ 主号 2｜小号 1",
+                "- Chữ trên hình 2：1.50-3.00 Bảng nhiệm vụ 军宣新星｜5 天内粉丝破 1,000,000（Đếm ngược：431998）",
+                "- Chữ trên hình 3：1.50-3.00 Nhãn góc 剩余（Đếm ngược：Nối tiếp）",
             ]])
             texts = project.parse()[0].screen_texts
-            self.assertEqual([t.style for t in texts], ["卡片", "任务面板", "角标"])
+            self.assertEqual([t.style for t in texts], ["Thẻ", "Bảng nhiệm vụ", "Nhãn góc"])
             self.assertEqual(texts[0].items, ("主号 2", "小号 1"))
             self.assertEqual((texts[1].countdown, texts[1].resume), (431998.0, False))
             self.assertEqual((texts[2].countdown, texts[2].resume), (None, True))
             self.assertEqual(project.findings(), [])
 
+    def test_vietnamese_screen_items_and_highlights_accept_both_separators(self):
+        for separator in ("|", "｜"):
+            with self.subTest(separator=separator), tempfile.TemporaryDirectory() as directory:
+                project = Project(Path(directory), [[
+                    f"- Phụ đề: Khoan đã. (Từ nhấn: Khoan{separator}đã)",
+                    f"- Chữ trên hình: 0.00-1.40 Thẻ chữ Bến phà{separator}Chạng vạng",
+                ]])
+                cut = project.parse()[0]
+                self.assertEqual(cut.subtitles[0][3], ("Khoan", "đã"))
+                self.assertEqual(cut.screen_texts[0].items, ("Bến phà", "Chạng vạng"))
+
     def test_malformed_lines_are_refused_at_parse(self):
         refused = {
             "same slot overlaps": [
-                "- 画面文字 1：0.00-2.00 卡片 主号 2",
-                "- 画面文字 2：1.50-3.00 系统面板 军宣新星",
+                "- Chữ trên hình 1：0.00-2.00 Thẻ 主号 2",
+                "- Chữ trên hình 2：1.50-3.00 Bảng hệ thống 军宣新星",
             ],
-            "countdown on a card": ["- 画面文字：0.00-2.00 卡片 主号 2（倒计时：60）"],
-            "unknown style": ["- 画面文字：0.00-2.00 弹幕 主号 2"],
-            "empty item": ["- 画面文字：0.00-2.00 卡片 主号 2｜｜小号 1"],
+            "countdown on a card": ["- Chữ trên hình：0.00-2.00 Thẻ 主号 2（Đếm ngược：60）"],
+            "unknown style": ["- Chữ trên hình：0.00-2.00 弹幕 主号 2"],
+            "empty item": ["- Chữ trên hình：0.00-2.00 Thẻ 主号 2｜｜小号 1"],
             "numbering gap": [
-                "- 画面文字 1：0.00-1.00 卡片 主号 2",
-                "- 画面文字 3：1.00-2.00 卡片 小号 1",
+                "- Chữ trên hình 1：0.00-1.00 Thẻ 主号 2",
+                "- Chữ trên hình 3：1.00-2.00 Thẻ 小号 1",
             ],
             "plain and numbered": [
-                "- 画面文字：0.00-1.00 卡片 主号 2",
-                "- 画面文字 1：1.00-2.00 卡片 小号 1",
+                "- Chữ trên hình：0.00-1.00 Thẻ 主号 2",
+                "- Chữ trên hình 1：1.00-2.00 Thẻ 小号 1",
             ],
         }
         with tempfile.TemporaryDirectory() as directory:
@@ -115,10 +126,10 @@ class ScreenTextParsingTests(unittest.TestCase):
 
     def test_a_field_written_twice_in_one_cut_is_refused(self):
         repeated = {
-            "subtitle": ["- 字幕：五天，一百万？", "- 字幕：发布任务，军宣新星。"],
-            "screen text": ["- 画面文字：0.00-1.00 卡片 主号 2", "- 画面文字：1.00-2.00 卡片 小号 1"],
-            "sound effect": ["- 音效：0.00-1.00 media/1.mp4", "- 音效：1.00-2.00 media/1.mp4"],
-            "same number": ["- 字幕 1：0.00-1.00 五天，一百万？", "- 字幕 1：1.00-2.00 五天，一百万？"],
+            "subtitle": ["- Phụ đề：五天，一百万？", "- Phụ đề：发布任务，军宣新星。"],
+            "screen text": ["- Chữ trên hình：0.00-1.00 Thẻ 主号 2", "- Chữ trên hình：1.00-2.00 Thẻ 小号 1"],
+            "sound effect": ["- Hiệu ứng âm thanh：0.00-1.00 media/1.mp4", "- Hiệu ứng âm thanh：1.00-2.00 media/1.mp4"],
+            "same number": ["- Phụ đề 1：0.00-1.00 五天，一百万？", "- Phụ đề 1：1.00-2.00 五天，一百万？"],
         }
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[]])
@@ -134,19 +145,19 @@ class ScreenTextParsingTests(unittest.TestCase):
     def test_a_panel_and_the_corner_chip_may_share_a_moment(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[
-                "- 画面文字 1：0.00-2.00 任务面板 军宣新星（倒计时：60）",
-                "- 画面文字 2：0.50-3.00 角标 剩余（倒计时：接续）",
+                "- Chữ trên hình 1：0.00-2.00 Bảng nhiệm vụ 军宣新星（Đếm ngược：60）",
+                "- Chữ trên hình 2：0.50-3.00 Nhãn góc 剩余（Đếm ngược：Nối tiếp）",
             ]])
             self.assertEqual(len(project.parse()[0].screen_texts), 2)
 
     def test_check_reports_range_trace_and_orphan_countdown(self):
         cases = {
-            "past the cut": "- 画面文字：1.00-3.50 卡片 主号 2",
-            "reversed": "- 画面文字：2.00-1.00 卡片 主号 2",
-            # Dialogue is in the screenplay, but not on a [画面文字] line.
-            "dialogue, not screen text": "- 画面文字：0.00-1.00 卡片 粉丝加起来",
-            "invented": "- 画面文字：0.00-1.00 卡片 主号 200",
-            "resume with nothing before": "- 画面文字：0.00-1.00 角标 剩余（倒计时：接续）",
+            "past the cut": "- Chữ trên hình：1.00-3.50 Thẻ 主号 2",
+            "reversed": "- Chữ trên hình：2.00-1.00 Thẻ 主号 2",
+            # Dialogue is in the screenplay, but not on a [Chữ trên hình] line.
+            "dialogue, not screen text": "- Chữ trên hình：0.00-1.00 Thẻ 粉丝加起来",
+            "invented": "- Chữ trên hình：0.00-1.00 Thẻ 主号 200",
+            "resume with nothing before": "- Chữ trên hình：0.00-1.00 Nhãn góc 剩余（Đếm ngược：Nối tiếp）",
         }
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[]])
@@ -154,58 +165,58 @@ class ScreenTextParsingTests(unittest.TestCase):
                 with self.subTest(name):
                     project.write([[line]])
                     self.assertEqual(len(project.findings()), 1, project.findings())
-            project.write([["- 画面文字：0.00-1.00 卡片 主号 2｜小号 1"]])
+            project.write([["- Chữ trên hình：0.00-1.00 Thẻ 主号 2｜小号 1"]])
             self.assertEqual(project.findings(), [])
 
     def test_resume_is_satisfied_by_a_countdown_in_an_earlier_cut(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [
-                ["- 画面文字：0.00-3.00 任务面板 军宣新星（倒计时：431998）"],
-                ["- 画面文字：0.00-3.00 角标 剩余（倒计时：接续）"],
+                ["- Chữ trên hình：0.00-3.00 Bảng nhiệm vụ 军宣新星（Đếm ngược：431998）"],
+                ["- Chữ trên hình：0.00-3.00 Nhãn góc 剩余（Đếm ngược：Nối tiếp）"],
             ])
             self.assertEqual(project.findings(), [])
             project.write([
-                ["- 画面文字：0.00-3.00 角标 剩余（倒计时：接续）"],
-                ["- 画面文字：0.00-3.00 任务面板 军宣新星（倒计时：431998）"],
+                ["- Chữ trên hình：0.00-3.00 Nhãn góc 剩余（Đếm ngược：Nối tiếp）"],
+                ["- Chữ trên hình：0.00-3.00 Bảng nhiệm vụ 军宣新星（Đếm ngược：431998）"],
             ])
             self.assertEqual(len(project.findings()), 1)
 
     def test_caption_style_traces_to_screen_text_or_scene_heading_and_places_as_caption(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[
-                "- 画面文字 1：0.00-1.20 字卡 办公室 · 日",
-                "- 画面文字 2：1.30-2.80 字卡 日 · 办公室",
+                "- Chữ trên hình 1：0.00-1.20 Thẻ chữ 办公室 · Ngày",
+                "- Chữ trên hình 2：1.30-2.80 Thẻ chữ Ngày · 办公室",
             ]])
             cuts = project.parse()
-            self.assertEqual([t.style for t in cuts[0].screen_texts], ["字卡", "字卡"])
+            self.assertEqual([t.style for t in cuts[0].screen_texts], ["Thẻ chữ", "Thẻ chữ"])
             self.assertEqual(project.findings(), [])
             layers = edit._screen_text_layers(cuts, [3.0])
             self.assertEqual([layer["style"] for layer in layers], ["caption", "caption"])
 
             # Invented location/time still fails traceability.
-            project.write([["- 画面文字：0.00-1.20 字卡 三年后 · 纽约"]])
+            project.write([["- Chữ trên hình：0.00-1.20 Thẻ chữ 三年后 · 纽约"]])
             self.assertEqual(len(project.findings()), 1)
 
     def test_comma_and_slash_normalization_matches_progress_and_thousands(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[]])
-            (project.episode / "剧本.md").write_text(
-                SCREENPLAY + "\n[画面文字] 当前粉丝：2　目标进度：2／1000000\n",
+            (project.episode / "Kịch bản.md").write_text(
+                SCREENPLAY + "\n[Chữ trên hình] 当前粉丝：2　Mục tiêuTiến độ：2／1000000\n",
                 encoding="utf-8",
             )
             project.write([[
-                "- 画面文字 1：0.00-1.20 字卡 5 天内粉丝破 1000000",
-                "- 画面文字 2：1.30-2.80 任务面板 军宣新星｜2 / 1,000,000",
+                "- Chữ trên hình 1：0.00-1.20 Thẻ chữ 5 天内粉丝破 1000000",
+                "- Chữ trên hình 2：1.30-2.80 Bảng nhiệm vụ 军宣新星｜2 / 1,000,000",
             ]])
             self.assertEqual(project.findings(), [])
 
     def test_caption_rejects_rarity_and_countdown_and_shares_upper_slot_with_system_panel(self):
         refused = {
-            "caption with rarity": ["- 画面文字：0.00-1.50 字卡 办公室 · 日（传说）"],
-            "caption with countdown": ["- 画面文字：0.00-1.50 字卡 办公室 · 日（倒计时：60）"],
+            "caption with rarity": ["- Chữ trên hình：0.00-1.50 Thẻ chữ 办公室 · Ngày（Huyền thoại）"],
+            "caption with countdown": ["- Chữ trên hình：0.00-1.50 Thẻ chữ 办公室 · Ngày（Đếm ngược：60）"],
             "caption colliding with upper-slot system panel": [
-                "- 画面文字 1：0.00-2.00 字卡 办公室 · 日",
-                "- 画面文字 2：1.50-2.80 系统面板 军宣新星",
+                "- Chữ trên hình 1：0.00-2.00 Thẻ chữ 办公室 · Ngày",
+                "- Chữ trên hình 2：1.50-2.80 Bảng hệ thống 军宣新星",
             ],
         }
         with tempfile.TemporaryDirectory() as directory:
@@ -219,7 +230,7 @@ class ScreenTextParsingTests(unittest.TestCase):
     def test_fullwidth_slash_progress_normalizes_in_python_and_parses_in_remotion_rules(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[
-                "- 画面文字：0.00-2.00 任务面板 军宣新星｜2／1,000,000",
+                "- Chữ trên hình：0.00-2.00 Bảng nhiệm vụ 军宣新星｜2／1,000,000",
             ]])
             cuts = project.parse()
             self.assertEqual(cuts[0].screen_texts[0].items, ("军宣新星", "2/1,000,000"))
@@ -237,12 +248,12 @@ class ScreenTextParsingTests(unittest.TestCase):
 class ScreenTextPlacementTests(unittest.TestCase):
     def blocks(self):
         return [
-            ["- 画面文字：0.50-2.50 卡片 主号 2｜小号 1"],
+            ["- Chữ trên hình：0.50-2.50 Thẻ 主号 2｜小号 1"],
             [
-                "- 画面文字 1：1.00-2.00 任务面板 军宣新星（倒计时：431998）",
-                "- 画面文字 2：2.00-3.00 角标 剩余（倒计时：接续）",
+                "- Chữ trên hình 1：1.00-2.00 Bảng nhiệm vụ 军宣新星（Đếm ngược：431998）",
+                "- Chữ trên hình 2：2.00-3.00 Nhãn góc 剩余（Đếm ngược：Nối tiếp）",
             ],
-            ["- 画面文字：0.00-1.50 角标 剩余（倒计时：接续）"],
+            ["- Chữ trên hình：0.00-1.50 Nhãn góc 剩余（Đếm ngược：Nối tiếp）"],
         ]
 
     def test_props_carry_screen_text_in_output_time(self):
@@ -270,7 +281,7 @@ class ScreenTextPlacementTests(unittest.TestCase):
                     patch.object(edit.subprocess, "run", side_effect=fake_run):
                 edit._render_remotion_overlay(
                     Path(directory), [], layers, {"width": 720, "height": 1280, "fps": 30},
-                    sum(spans), workspace, needed_for="画面文字",
+                    sum(spans), workspace, needed_for="Chữ trên hình",
                 )
 
         placed = [(t["style"], t["start"], t["end"], t["countdown"]) for t in captured["screenTexts"]]
@@ -288,16 +299,16 @@ class ScreenTextPlacementTests(unittest.TestCase):
     def test_rarity_travels_with_its_item_and_is_not_part_of_the_text(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[
-                "- 画面文字：0.00-2.00 任务面板 军宣新星｜5 天内粉丝破 1,000,000（传说）",
+                "- Chữ trên hình：0.00-2.00 Bảng nhiệm vụ 军宣新星｜5 天内粉丝破 1,000,000（Huyền thoại）",
             ]])
             layers = edit._screen_text_layers(project.parse(), [3.0])
             self.assertEqual(layers[0]["items"], [
                 {"text": "军宣新星", "rarity": None},
-                {"text": "5 天内粉丝破 1,000,000", "rarity": "传说"},
+                {"text": "5 天内粉丝破 1,000,000", "rarity": "Huyền thoại"},
             ])
-            # Traced without the suffix, so it is found in the [画面文字] line.
+            # Traced without the suffix, so it is found in the [Chữ trên hình] line.
             self.assertEqual(project.findings(), [])
-            project.write([["- 画面文字：0.00-2.00 卡片 主号 2（传说）"]])
+            project.write([["- Chữ trên hình：0.00-2.00 Thẻ 主号 2（Huyền thoại）"]])
             with self.assertRaises(edit.EditError):
                 project.parse()
 
@@ -314,19 +325,19 @@ class ScreenTextPlacementTests(unittest.TestCase):
                 with self.subTest(installed=installed), \
                         self.assertRaises(edit.EditError) as raised:
                     edit._render_remotion_overlay(
-                        Path(directory), [], [layer], {}, 1.0, workspace, needed_for="画面文字"
+                        Path(directory), [], [layer], {}, 1.0, workspace, needed_for="Chữ trên hình"
                     )
                 self.assertIn(f'cd "{workspace.resolve()}"\n  npm install', str(raised.exception))
                 self.assertNotIn("&&", str(raised.exception))
                 self.assertIn("@fontsource/noto-sans-sc", str(raised.exception))
-            self.assertFalse((Path(directory) / "叠层.webm").exists())
+            self.assertFalse((Path(directory) / "Lớp phủ.webm").exists())
 
     def test_ffmpeg_subtitles_are_burned_over_the_remotion_screen_text(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[
-                "- 字幕 1：0.20-1.40 十几个号，粉丝加起来，没号多。",
-                "- 字幕 2：1.50-2.90 发布任务，军宣新星。（重点：军宣新星）",
-                "- 画面文字：0.00-1.40 卡片 主号 2",
+                "- Phụ đề 1：0.20-1.40 十几个号，粉丝加起来，没号多。",
+                "- Phụ đề 2：1.50-2.90 发布任务，军宣新星。（Từ nhấn：军宣新星）",
+                "- Chữ trên hình：0.00-1.40 Thẻ 主号 2",
             ]])
             cuts = project.parse()
             commands = []
@@ -334,7 +345,7 @@ class ScreenTextPlacementTests(unittest.TestCase):
 
             def fake_overlay(output_root, cues, layers, *args, **kwargs):
                 overlay_calls.append((list(cues), list(layers)))
-                return output_root / "叠层.webm"
+                return output_root / "Lớp phủ.webm"
 
             with patch.object(edit, "_require", return_value="ffmpeg"), \
                     patch.object(edit, "_has_ffmpeg_filter", return_value=True), \
@@ -347,10 +358,10 @@ class ScreenTextPlacementTests(unittest.TestCase):
                 edit.render(project.episode, project.root, cuts,
                             edit.Delivery(None, None, True, None, None, None),
                             burn_subtitles=True, renderer="ffmpeg")
-                ass = (project.episode / edit.OUTPUT_DIRECTORY / "字幕.ass").read_text(encoding="utf-8")
+                ass = (project.episode / edit.OUTPUT_DIRECTORY / "Phụ đề.ass").read_text(encoding="utf-8")
 
         self.assertEqual(len(overlay_calls), 1)
-        self.assertEqual(overlay_calls[0][0], [], "ffmpeg 路线的字幕不该再进 Remotion")
+        self.assertEqual(overlay_calls[0][0], [], "ffmpeg 路线的Phụ đề不该再进 Remotion")
         self.assertEqual(len(overlay_calls[0][1]), 1)
         final = commands[-1]
         graph = final[final.index("-filter_complex") + 1]
@@ -366,27 +377,27 @@ class VerifyPlacementTests(unittest.TestCase):
     def test_verify_lists_where_screen_text_and_effects_landed(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [
-                ["- 画面文字：0.00-3.00 任务面板 军宣新星（倒计时：60）"],
-                ["- 画面文字：0.50-1.00 卡片 主号 2", "- 音效：0.50-1.00 media/1.mp4"],
+                ["- Chữ trên hình：0.00-3.00 Bảng nhiệm vụ 军宣新星（Đếm ngược：60）"],
+                ["- Chữ trên hình：0.50-1.00 Thẻ 主号 2", "- Hiệu ứng âm thanh：0.50-1.00 media/1.mp4"],
             ])
             cuts = project.parse()
         self.assertEqual(
-            edit._placements_for_sampling(cuts, None)["画面文字落点"],
-            "未测（分段缺失，无法换算成片时间）",
+            edit._placements_for_sampling(cuts, None)["Điểm đặt chữ trên hình ảnh"],
+            "Chưa đo（Thiếu phân đoạn, Không thể chuyển đổi thành thời lượng phim）",
         )
         placed = edit._placements_for_sampling(cuts, [3.1, 3.0])
-        self.assertEqual([(p["起"], p["止"]) for p in placed["画面文字落点"]], [(0.0, 3.1), (3.6, 4.1)])
-        self.assertEqual([(p["起"], p["止"]) for p in placed["音效落点"]], [(3.6, 4.1)])
+        self.assertEqual([(p["Bắt đầu"], p["Kết thúc"]) for p in placed["Điểm đặt chữ trên hình ảnh"]], [(0.0, 3.1), (3.6, 4.1)])
+        self.assertEqual([(p["Bắt đầu"], p["Kết thúc"]) for p in placed["Điểm đặt âm thanh"]], [(3.6, 4.1)])
 
 
     def test_verify_reports_an_orphan_resume_instead_of_stopping(self):
         with tempfile.TemporaryDirectory() as directory:
-            project = Project(Path(directory), [["- 画面文字：0.00-1.00 角标 剩余（倒计时：接续）"]])
+            project = Project(Path(directory), [["- Chữ trên hình：0.00-1.00 Nhãn góc 剩余（Đếm ngược：Nối tiếp）"]])
             cuts = project.parse()
         placed = edit._placements_for_sampling(cuts, [3.0])
-        self.assertTrue(placed["画面文字落点"].startswith("未测"), placed)
+        self.assertTrue(placed["Điểm đặt chữ trên hình ảnh"].startswith("Chưa đo"), placed)
         frames = [bytes([100]) * 16] * 30
-        self.assertEqual(edit._frame_report(frames, 10.0, cuts, [3.0], [None])["疑似坏帧"], [])
+        self.assertEqual(edit._frame_report(frames, 10.0, cuts, [3.0], [None])["Khung hình bị lỗi"], [])
 
 
 class SubtitleDisplayTests(unittest.TestCase):
@@ -429,7 +440,7 @@ class SubtitleDisplayTests(unittest.TestCase):
 
     def test_a_highlighted_word_is_never_split_and_matches_its_burned_form(self):
         cases = {
-            # The even split would fall between 看不 and 起.
+            # The even split would fall between 看不 and Bắt đầu.
             "split point": ("我要让所有看不起我的人都后悔。", "看不起", "看不起"),
             # The pause inside the word is burned as a full-width space.
             "pause inside": ("给你十万，现金。", "十万，现金", "十万　现金"),
@@ -451,13 +462,13 @@ class SubtitleDisplayTests(unittest.TestCase):
     def test_colour_kind_comes_from_the_screenplay_line_quoted(self):
         screenplay = (
             "周团：十几个号，粉丝加起来，没号多。\n"
-            "[VO] 江晨：我不懂音乐。\n"
-            "[VO] 系统：绑定成功。\n"
+            "[VO] 江晨：我不懂Nhạc。\n"
+            "[VO] Hệ thống：绑定成功。\n"
             "[OS] 船员：关窗，水进来了！\n"
-            "[画面文字] 系统：绑定中\n"
+            "[Chữ trên hình] Hệ thống：绑定中\n"
         )
-        cases = {"粉丝加起来": "line", "我不懂音乐": "vo", "绑定成功": "system",
-                 "关窗": "line", "绑定中": "line", "剧本里没有": "line"}
+        cases = {"粉丝加起来": "line", "我不懂Nhạc": "vo", "绑定成功": "system",
+                 "关窗": "line", "绑定中": "line", "Kịch bản里Không tìm thấy": "line"}
         for text, kind in cases.items():
             with self.subTest(text):
                 cue = edit._display_cues([(0.0, 1.0, text, ())], screenplay)[0]
@@ -465,19 +476,19 @@ class SubtitleDisplayTests(unittest.TestCase):
 
     def test_keywords_must_occur_in_their_line(self):
         with tempfile.TemporaryDirectory() as directory:
-            project = Project(Path(directory), [["- 字幕：五天，一百万？（重点：一百万｜五天）"]])
+            project = Project(Path(directory), [["- Phụ đề：五天，一百万？（Từ nhấn：一百万｜五天）"]])
             subtitle = project.parse()[0].subtitles[0]
             self.assertEqual((subtitle[2], subtitle[3]), ("五天，一百万？", ("一百万", "五天")))
             self.assertEqual(project.findings(), [])
             for stray in ("一千万", "，"):
                 with self.subTest(stray):
-                    project.write([[f"- 字幕：五天，一百万？（重点：{stray}）"]])
+                    project.write([[f"- Phụ đề：五天，一百万？（Từ nhấn：{stray}）"]])
                     with self.assertRaises(edit.EditError):
                         project.parse()
 
     def test_the_cut_list_still_quotes_the_screenplay_with_its_punctuation(self):
         with tempfile.TemporaryDirectory() as directory:
-            project = Project(Path(directory), [["- 字幕：五天，一百万？"]])
+            project = Project(Path(directory), [["- Phụ đề：五天，一百万？"]])
             self.assertEqual(project.parse()[0].subtitles[0][2], "五天，一百万？")
             self.assertEqual(project.findings(), [])
 
@@ -485,16 +496,16 @@ class SubtitleDisplayTests(unittest.TestCase):
 class SoundEffectTests(unittest.TestCase):
     def test_parse_and_check(self):
         with tempfile.TemporaryDirectory() as directory:
-            project = Project(Path(directory), [["- 音效 1：1.50-2.10 media/chime.wav（增益：-12）"]])
+            project = Project(Path(directory), [["- Hiệu ứng âm thanh 1：1.50-2.10 media/chime.wav（Độ lợi：-12）"]])
             effect = project.parse()[0].sound_effects[0]
             self.assertEqual((effect.start, effect.end, effect.path, effect.gain_db),
                              (1.5, 2.1, "media/chime.wav", -12.0))
             self.assertEqual(len(project.findings()), 1, "缺文件必须报")
             (project.episode / "media" / "chime.wav").write_bytes(b"")
             self.assertEqual(project.findings(), [])
-            project.write([["- 音效：2.50-3.40 media/chime.wav"]])
+            project.write([["- Hiệu ứng âm thanh：2.50-3.40 media/chime.wav"]])
             self.assertEqual(len(project.findings()), 1, "越过本段必须报")
-            project.write([["- 音效：0.50-1.00 media/chime.wav（增益：+20）"]])
+            project.write([["- Hiệu ứng âm thanh：0.50-1.00 media/chime.wav（Độ lợi：+20）"]])
             with self.assertRaises(edit.EditError):
                 project.parse()
 
@@ -587,21 +598,21 @@ console.log(JSON.stringify({
 }));
 """)
         self.assertEqual(shown, {
-            "first": "4天 23:59:58", "lastOfFirstSecond": "4天 23:59:58", "tick": "4天 23:59:57",
-            "again": "4天 23:59:57", "hours": "01:02:05", "minutes": "00:42", "end": "00:00",
-            "fractional": "4天 23:59:57",
+            "first": "4 ngày 23:59:58", "lastOfFirstSecond": "4 ngày 23:59:58", "tick": "4 ngày 23:59:57",
+            "again": "4 ngày 23:59:57", "hours": "01:02:05", "minutes": "00:42", "end": "00:00",
+            "fractional": "4 ngày 23:59:57",
         })
 
     def test_every_drawn_character_is_loaded_for_the_face_that_draws_it(self):
         plan = self.run_rules(r"""
-const cues = [{ text: "五天　一百万？" }];
+const cues = [{ text: "五天　一百万？ Đường về quê" }];
 const screenTexts = [{ items: [{ text: "军宣新星" }, { text: "2 / 1,000,000" }] }];
 console.log(JSON.stringify(rules.fontLoadPlan(cues, screenTexts)));
 """)
         faces = {entry["font"]: set(entry["text"]) for entry in plan}
         sans = {face: chars for face, chars in faces.items() if "Noto Sans SC" in face}
         self.assertEqual({face.split()[0] for face in sans}, {"700", "900"})
-        drawn = set("五天　一百万？军宣新星2 / 1,000,000【系统提示】【新任务】进度传说史诗稀有")
+        drawn = set("Đường về quê五天　一百万？军宣新星2 / 1,000,000Thông báo hệ thốngNhiệm vụ mớiTiến độHuyền thoạiSử thiHiếm")
         for face, chars in sans.items():
             self.assertLessEqual(drawn, chars, face)
         mono = next(chars for face, chars in faces.items() if "JetBrains Mono" in face)
@@ -609,7 +620,7 @@ console.log(JSON.stringify(rules.fontLoadPlan(cues, screenTexts)));
 
     def test_a_face_that_is_undeclared_late_or_unfinished_stops_the_render(self):
         verdicts = self.run_rules(r"""
-const plan = [{ font: "900 16px A", text: "字" }, { font: "800 16px B", text: "1" }];
+const plan = [{ font: "900 16px A", text: "ký tự" }, { font: "800 16px B", text: "1" }];
 const ok = () => true;
 console.log(JSON.stringify({
   ready: rules.fontLoadProblem(plan, [[{}], [{}]], ok),
@@ -771,11 +782,11 @@ console.log(JSON.stringify({ twoItem, threeItem, withReward }));
                 Path(directory),
                 [
                     [
-                        "- 画面文字 1：0.00-3.00 角标 剩余（倒计时：60）",
-                        "- 画面文字 2：0.50-2.00 任务面板 新任务：军宣新星｜5 天内粉丝破 1,000,000（倒计时：59.5）",
+                        "- Chữ trên hình 1：0.00-3.00 Nhãn góc 剩余（Đếm ngược：60）",
+                        "- Chữ trên hình 2：0.50-2.00 Bảng nhiệm vụ 新任务：军宣新星｜5 天内粉丝破 1,000,000（Đếm ngược：59.5）",
                     ],
                     [
-                        "- 画面文字：0.00-3.00 角标 剩余（倒计时：接续）",
+                        "- Chữ trên hình：0.00-3.00 Nhãn góc 剩余（Đếm ngược：Nối tiếp）",
                     ],
                 ],
             )
@@ -798,16 +809,16 @@ console.log(JSON.stringify({ twoItem, threeItem, withReward }));
                 Path(directory),
                 [
                     [
-                        "- 字幕 1：0.20-1.40 五天之内拿下百万粉丝。",
-                        "- 字幕 2：1.50-2.80 任务现在开始。",
+                        "- Phụ đề 1：0.20-1.40 五天之内拿下百万粉丝。",
+                        "- Phụ đề 2：1.50-2.80 任务现在开始。",
                     ]
                 ],
             )
-            (project.episode / "剧本.md").write_text(
+            (project.episode / "Kịch bản.md").write_text(
                 "# EP001\n\n"
-                "## EP001-SC001 内 · 实验室 · 夜\n\n"
+                "## EP001-SC001 Nội · 实验室 · Đêm\n\n"
                 "[VO] Dr. Lin：五天之内拿下百万粉丝。\n\n"
-                "[VO] Mary Jane Watson（压低声音）：任务现在开始。\n",
+                "[VO] Mary Jane Watson（压低Âm thanh）：任务现在开始。\n",
                 encoding="utf-8",
             )
             cuts = project.parse()
@@ -830,27 +841,27 @@ console.log(JSON.stringify({ twoItem, threeItem, withReward }));
                 Path(directory),
                 [
                     [
-                        "- 字幕 1：0.10-0.90 五天，一百万？",
-                        "- 字幕 2：1.00-1.90 23:59：系统即将关闭。",
-                        "- 字幕 3：2.00-2.90 这一世绝不重蹈覆辙。",
-                        "- 画面文字 1：0.00-3.00 角标 剩余（倒计时：60）",
-                        "- 画面文字 2：0.50-2.00 任务面板 军宣新星（倒计时：10）",
+                        "- Phụ đề 1：0.10-0.90 五天，一百万？",
+                        "- Phụ đề 2：1.00-1.90 23:59：系统即将关闭。",
+                        "- Phụ đề 3：2.00-2.90 这一世绝不重蹈覆辙。",
+                        "- Chữ trên hình 1：0.00-3.00 Nhãn góc 剩余（Đếm ngược：60）",
+                        "- Chữ trên hình 2：0.50-2.00 Bảng nhiệm vụ 军宣新星（Đếm ngược：10）",
                     ],
                     [
-                        "- 画面文字 1：0.00-3.00 角标 剩余（倒计时：接续）",
-                        "- 画面文字 2：0.50-2.00 任务面板 军宣新星（倒计时：接续）",
+                        "- Chữ trên hình 1：0.00-3.00 Nhãn góc 剩余（Đếm ngược：Nối tiếp）",
+                        "- Chữ trên hình 2：0.50-2.00 Bảng nhiệm vụ 军宣新星（Đếm ngược：Nối tiếp）",
                     ],
                 ],
             )
-            (project.episode / "剧本.md").write_text(
+            (project.episode / "Kịch bản.md").write_text(
                 "\ufeff# EP001\r\n\r\n"
-                "## EP001-SC001 内 · 办公室 · 夜\r\n\r\n"
-                "<!-- [VO] 系统：五天，一百万？ -->\r\n"
-                "<!-- 江晨：删掉的废稿台词。 -->\r\n"
-                "<!-- [画面文字] 废弃面板 999 -->\r\n\r\n"
-                "[画面文字] 剩余 4 天 23:59:58　军宣新星\r\n\r\n"
+                "## EP001-SC001 Nội · 办公室 · Đêm\r\n\r\n"
+                "<!-- [VO] Hệ thống：五天，一百万？ -->\r\n"
+                "<!-- 江晨：删掉的废稿Lời thoại。 -->\r\n"
+                "<!-- [Chữ trên hình] 废弃Bảng 999 -->\r\n\r\n"
+                "[Chữ trên hình] 剩余 4 天 23:59:58　军宣新星\r\n\r\n"
                 "江晨：五天，一百万？\r\n\r\n"
-                "[VO] 系统：\r\n"
+                "[VO] Hệ thống：\r\n"
                 "发布任务，军宣新星。\r\n"
                 "23:59：系统即将关闭。\r\n\r\n"
                 "[VO] 江晨（内心独白）：\r\n"
@@ -865,11 +876,11 @@ console.log(JSON.stringify({ twoItem, threeItem, withReward }));
                 edit._subtitle_cues(cuts, [3.0, 3.0]),
                 edit._screenplay_text(project.episode),
             )
-            # Commented-out `[VO] 系统：五天，一百万？` must not hijack 江晨's spoken line;
-            # multiline `[VO] 系统：` with `23:59：` clock line stays `system`; multiline VO stays `vo`.
+            # Commented-out `[VO] Hệ thống：五天，一百万？` must not hijack 江晨's spoken line;
+            # multiline `[VO] Hệ thống：` with `23:59：` clock line stays `system`; multiline VO stays `vo`.
             self.assertEqual([cue.kind for cue in cues], ["line", "system", "vo"])
 
-            # Interleaved 角标 (60s clock) and 任务面板 (10s clock) track per-position countdowns independently.
+            # Interleaved Nhãn góc (60s clock) and Bảng nhiệm vụ (10s clock) track per-position countdowns independently.
             layers = edit._screen_text_layers(cuts, [3.0, 3.0])
             corners = [layer for layer in layers if layer["style"] == "corner"]
             tasks = [layer for layer in layers if layer["style"] == "task"]
@@ -882,10 +893,10 @@ console.log(JSON.stringify({ twoItem, threeItem, withReward }));
             self.assertAlmostEqual(tasks[1]["start"], 3.5)
             self.assertAlmostEqual(tasks[1]["countdown"], 7.0)
 
-            # Commented-out dialogue and commented-out [画面文字] must fail check_cuts.
-            project.write([["- 字幕：删掉的废稿台词。"], []])
+            # Commented-out dialogue and commented-out [Chữ trên hình] must fail check_cuts.
+            project.write([["- Phụ đề：删掉的废稿Lời thoại。"], []])
             self.assertEqual(len(project.findings()), 1)
-            project.write([["- 画面文字：0.00-1.00 卡片 废弃面板 999"], []])
+            project.write([["- Chữ trên hình：0.00-1.00 Thẻ 废弃Bảng 999"], []])
             self.assertEqual(len(project.findings()), 1)
 
 
@@ -893,9 +904,9 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
     def test_auto_mode_falls_back_to_ffmpeg_ass_for_caption_when_remotion_is_absent(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[
-                "- 字幕：十几个号，粉丝加起来，没号多。",
-                "- 字幕时间：0.20-1.40",
-                "- 画面文字：0.00-1.20 字卡 办公室 · 日",
+                "- Phụ đề：十几个号，粉丝加起来，没号多。",
+                "- Thời gian phụ đề：0.20-1.40",
+                "- Chữ trên hình：0.00-1.20 Thẻ chữ 办公室 · Ngày",
             ]])
             cuts = project.parse()
             commands = []
@@ -924,20 +935,20 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                     screen_text_mode="auto",
                 )
                 screen_ass = (
-                    project.episode / edit.OUTPUT_DIRECTORY / "画面文字.ass"
+                    project.episode / edit.OUTPUT_DIRECTORY / "Chữ trên hình.ass"
                 ).read_text(encoding="utf-8")
                 sub_ass = (
-                    project.episode / edit.OUTPUT_DIRECTORY / "字幕.ass"
+                    project.episode / edit.OUTPUT_DIRECTORY / "Phụ đề.ass"
                 ).read_text(encoding="utf-8")
 
-        self.assertEqual(report["画面文字"], 1)
-        self.assertEqual(report["画面文字渲染"], "ffmpeg")
-        self.assertIsNone(report["叠层"])
-        self.assertIsNotNone(report["压制画面文字"])
-        self.assertTrue(any("兜底" in note for note in report.get("提醒", [])), report)
+        self.assertEqual(report["Chữ trên hình"], 1)
+        self.assertEqual(report["Dựng chữ trên hình"], "ffmpeg")
+        self.assertIsNone(report["Lớp phủ"])
+        self.assertIsNotNone(report["Ghép chữ trên hình"])
+        self.assertTrue(any("đã chuyển sang ffmpeg ASS" in note for note in report.get("Lưu ý", [])), report)
         self.assertIn("PlayResX: 720", screen_ass)
         self.assertIn("PlayResY: 1280", screen_ass)
-        self.assertIn("办公室 · 日", screen_ass)
+        self.assertIn("办公室 · Ngày", screen_ass)
         self.assertIn("十几个号　粉丝加起来　没号多", sub_ass)
         final = commands[-1]
         vf = final[final.index("-vf") + 1]
@@ -946,7 +957,7 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
     def test_ffmpeg_mode_renders_caption_without_remotion_and_rejects_complex_panels(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[
-                "- 画面文字：0.00-1.50 字卡 办公室｜日",
+                "- Chữ trên hình：0.00-1.50 Thẻ chữ 办公室｜Ngày",
             ]])
             cuts = project.parse()
             commands = []
@@ -974,15 +985,15 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                     screen_text_mode="ffmpeg",
                 )
                 screen_ass = (
-                    project.episode / edit.OUTPUT_DIRECTORY / "画面文字.ass"
+                    project.episode / edit.OUTPUT_DIRECTORY / "Chữ trên hình.ass"
                 ).read_text(encoding="utf-8")
 
-            self.assertEqual(report["画面文字渲染"], "ffmpeg")
+            self.assertEqual(report["Dựng chữ trên hình"], "ffmpeg")
             self.assertIn("办公室\\N{", screen_ass)
-            self.assertIn("日", screen_ass)
+            self.assertIn("Ngày", screen_ass)
 
             # Complex panels are refused in explicit ffmpeg mode with a clear error.
-            project.write([["- 画面文字：0.00-2.00 系统面板 军宣新星"]])
+            project.write([["- Chữ trên hình：0.00-2.00 Bảng hệ thống 军宣新星"]])
             complex_cuts = project.parse()
             with patch.object(edit, "_require", return_value="ffmpeg"), \
                     self.assertRaises(edit.EditError) as raised:
@@ -994,8 +1005,8 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                     burn_subtitles=False,
                     screen_text_mode="ffmpeg",
                 )
-            self.assertIn("仅支持无框「字卡」", str(raised.exception))
-            self.assertIn("系统面板", str(raised.exception))
+            self.assertIn("Chỉ hỗ trợ không khung “Thẻ chữ”", str(raised.exception))
+            self.assertIn("Bảng hệ thống", str(raised.exception))
 
         # Escaping braces/backslashes in screen text ASS prevents libass override injection.
         escaped_ass = edit._build_screen_text_ass(
@@ -1005,8 +1016,8 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                     "end": 1.0,
                     "style": "caption",
                     "items": [
-                        {"text": "{地点}\\N教室", "rarity": None},
-                        {"text": "次行{备注}", "rarity": None},
+                        {"text": "{Bối cảnh}\\N教室", "rarity": None},
+                        {"text": "次行{Ghi chú thêm}", "rarity": None},
                     ],
                     "countdown": None,
                 }
@@ -1015,17 +1026,17 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
             1280,
         )
         dialogue = next(line for line in escaped_ass.splitlines() if line.startswith("Dialogue:"))
-        self.assertIn("\\{地点\\}\\\u2060N教室", dialogue)
-        self.assertNotIn("地点\\}\\N教室", dialogue)
-        self.assertIn("次行\\{备注\\}", dialogue)
+        self.assertIn("\\{Bối cảnh\\}\\\u2060N教室", dialogue)
+        self.assertNotIn("Bối cảnh\\}\\N教室", dialogue)
+        self.assertIn("次行\\{Ghi chú thêm\\}", dialogue)
 
     def test_off_mode_skips_screen_text_overlays_while_still_burning_subtitles(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [[
-                "- 字幕：五天，一百万？",
-                "- 字幕时间：0.20-1.40",
-                "- 画面文字 1：0.00-2.00 任务面板 军宣新星（倒计时：60）",
-                "- 画面文字 2：0.50-2.50 角标 剩余（倒计时：接续）",
+                "- Phụ đề：五天，一百万？",
+                "- Thời gian phụ đề：0.20-1.40",
+                "- Chữ trên hình 1：0.00-2.00 Bảng nhiệm vụ 军宣新星（Đếm ngược：60）",
+                "- Chữ trên hình 2：0.50-2.50 Nhãn góc 剩余（Đếm ngược：Nối tiếp）",
             ]])
             cuts = project.parse()
             commands = []
@@ -1052,15 +1063,15 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                     renderer="ffmpeg",
                     screen_text_mode="off",
                 )
-                self.assertTrue((project.episode / edit.OUTPUT_DIRECTORY / "字幕.srt").is_file())
-                self.assertTrue((project.episode / edit.OUTPUT_DIRECTORY / "字幕.ass").is_file())
-                self.assertFalse((project.episode / edit.OUTPUT_DIRECTORY / "画面文字.ass").exists())
+                self.assertTrue((project.episode / edit.OUTPUT_DIRECTORY / "Phụ đề.srt").is_file())
+                self.assertTrue((project.episode / edit.OUTPUT_DIRECTORY / "Phụ đề.ass").is_file())
+                self.assertFalse((project.episode / edit.OUTPUT_DIRECTORY / "Chữ trên hình.ass").exists())
 
-        self.assertEqual(report["画面文字"], 0)
-        self.assertEqual(report["画面文字渲染"], "off")
-        self.assertIsNone(report["叠层"])
-        self.assertIsNone(report["压制画面文字"])
-        self.assertTrue(any("--screen-text-mode off" in note for note in report.get("提醒", [])), report)
+        self.assertEqual(report["Chữ trên hình"], 0)
+        self.assertEqual(report["Dựng chữ trên hình"], "off")
+        self.assertIsNone(report["Lớp phủ"])
+        self.assertIsNone(report["Ghép chữ trên hình"])
+        self.assertTrue(any("--screen-text-mode off" in note for note in report.get("Lưu ý", [])), report)
         final = commands[-1]
         self.assertIn("-vf", final)
         self.assertIn("subtitles.ass", final[final.index("-vf") + 1])
@@ -1070,13 +1081,13 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             project = Project(root, [[
-                "- 字幕：五天，一百万？",
-                "- 字幕时间：0.10-0.90",
-                "- 画面文字：0.00-0.80 字卡 办公室 · 日",
+                "- Phụ đề：五天，一百万？",
+                "- Thời gian phụ đề：0.10-0.90",
+                "- Chữ trên hình：0.00-0.80 Thẻ chữ 办公室 · Ngày",
             ]])
-            cut_list = (project.episode / "剪辑单.md").read_text(encoding="utf-8")
-            (project.episode / "剪辑单.md").write_text(
-                cut_list.replace("- 出点：3.00\n- 时长：3.00", "- 出点：1.00\n- 时长：1.00"),
+            cut_list = (project.episode / "Danh sách dựng.md").read_text(encoding="utf-8")
+            (project.episode / "Danh sách dựng.md").write_text(
+                cut_list.replace("- Điểm ra：3.00\n- Thời lượng：3.00", "- Điểm ra：1.00\n- Thời lượng：1.00"),
                 encoding="utf-8",
             )
             media = project.episode / "media" / "1.mp4"
@@ -1105,11 +1116,11 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
 
             self.assertEqual(exit_code, 0)
             out = project.episode / edit.OUTPUT_DIRECTORY
-            self.assertTrue((out / "成片.mp4").is_file())
-            self.assertTrue((out / "画面文字.ass").is_file())
-            self.assertTrue((out / "字幕.srt").is_file())
-            self.assertTrue((out / "字幕.ass").is_file())
-            self.assertFalse((out / "叠层.webm").exists())
+            self.assertTrue((out / "Phim hoàn chỉnh.mp4").is_file())
+            self.assertTrue((out / "Chữ trên hình.ass").is_file())
+            self.assertTrue((out / "Phụ đề.srt").is_file())
+            self.assertTrue((out / "Phụ đề.ass").is_file())
+            self.assertFalse((out / "Lớp phủ.webm").exists())
 
     def test_subtitle_ass_geometry_escaping_and_measured_timing(self):
         width, height = 768, 1344
@@ -1120,7 +1131,7 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
         self.assertIn("姓名", escaped)
         for seq in ("\\N", "\\n", "\\h"):
             with self.subTest(seq=seq):
-                neutralized = edit._ass_text(f"反斜杠 {seq} 不是控制符")
+                neutralized = edit._ass_text(f"反斜杠 {seq} 不是Chi phối符")
                 self.assertNotIn(seq, neutralized)
                 self.assertIn("\\\u2060" + seq[1], neutralized)
 
@@ -1143,8 +1154,8 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
         # Cues shift by exact measured segment overrun, and numbered subtitles validate cleanly.
         with tempfile.TemporaryDirectory() as directory:
             project = Project(Path(directory), [
-                ["- 字幕：无"],
-                ["- 字幕：五天，一百万？"],
+                ["- Phụ đề：Không"],
+                ["- Phụ đề：五天，一百万？"],
             ])
             cuts = project.parse()
             declared = [cut.end - cut.start for cut in cuts]
@@ -1157,15 +1168,15 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
             for label, bad_lines in (
                 (
                     "numbering gap",
-                    ["- 字幕 1：0.10-0.60 五天，一百万？", "- 字幕 3：1.00-1.50 五天，一百万？"],
+                    ["- Phụ đề 1：0.10-0.60 五天，一百万？", "- Phụ đề 3：1.00-1.50 五天，一百万？"],
                 ),
                 (
                     "overlapping cues",
-                    ["- 字幕 1：0.10-1.00 五天，一百万？", "- 字幕 2：0.80-1.40 五天，一百万？"],
+                    ["- Phụ đề 1：0.10-1.00 五天，一百万？", "- Phụ đề 2：0.80-1.40 五天，一百万？"],
                 ),
                 (
                     "untimed multi-subtitle",
-                    ["- 字幕 1：五天，一百万？", "- 字幕 2：0.80-1.40 五天，一百万？"],
+                    ["- Phụ đề 1：五天，一百万？", "- Phụ đề 2：0.80-1.40 五天，一百万？"],
                 ),
             ):
                 with self.subTest(label):
@@ -1202,44 +1213,44 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                     patch.object(edit.subprocess, "run", side_effect=fake_run):
                 edit._render_remotion_overlay(
                     Path(directory), [], [], {"width": 720, "height": 1280, "fps": 24},
-                    1.0, workspace, concurrency=3, needed_for="字幕",
+                    1.0, workspace, concurrency=3, needed_for="Phụ đề",
                 )
         self.assertIn("--concurrency=3", invoked[0])
 
     def test_bold_colon_inside_emphasis_parses_identically_across_all_fields(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            episode = root / "剧集" / "EP001"
+            episode = root / "Tập phim" / "EP001"
             (episode / "media").mkdir(parents=True)
             for name in ("1.mp4", "sfx.wav", "voice.wav"):
                 (episode / "media" / name).write_bytes(b"")
-            (episode / "剧本.md").write_text(SCREENPLAY, encoding="utf-8")
-            (episode / "视频提示词.md").write_text(
-                "## MOTION-EP001-001\n- **分镜：** SHOT-1\n\n## MOTION-EP001-002\n- **分镜：** SHOT-2\n",
+            (episode / "Kịch bản.md").write_text(SCREENPLAY, encoding="utf-8")
+            (episode / "Prompt video.md").write_text(
+                "## MOTION-EP001-001\n- **Phân cảnh：** SHOT-1\n\n## MOTION-EP001-002\n- **Phân cảnh：** SHOT-2\n",
                 encoding="utf-8",
             )
-            (episode / "分镜.md").write_text(
-                "## SHOT-1\n- **来源：** EP001-SC001\n\n## SHOT-2\n- **来源：** EP001-SC001\n",
+            (episode / "Phân cảnh.md").write_text(
+                "## SHOT-1\n- **Nguồn：** EP001-SC001\n\n## SHOT-2\n- **Nguồn：** EP001-SC001\n",
                 encoding="utf-8",
             )
-            cut_list_path = episode / "剪辑单.md"
+            cut_list_path = episode / "Danh sách dựng.md"
             cut_list_path.write_text(
-                "# EP001 剪辑单\n\n"
-                "- **成片目标时长：** 3.00 秒\n"
-                "- **画幅与帧率：** 16:9 · 1920×1080 · 24fps\n"
-                "- **交付响度：** -16 LUFS\n"
-                "- **未采用镜头：** MOTION-EP001-002（理由：删减）\n\n"
+                "# EP001 Danh sách dựng\n\n"
+                "- **Thời lượng phim mục tiêu：** 3.00 giây\n"
+                "- **Tỷ lệ khung và tốc độ khung：** 16:9 · 1920×1080 · 24fps\n"
+                "- **Độ lớn âm thanh bàn giao：** -16 LUFS\n"
+                "- **Cú máy không dùng：** MOTION-EP001-002（Lý do：删减）\n\n"
                 "## CUT-EP001-001 · 冒号在加粗内\n\n"
-                "- **来源：** MOTION-EP001-001 · media/1.mp4\n"
-                "- **入点：** 0.00\n"
-                "- **出点：** 3.00\n"
-                "- **时长：** 3.00\n"
-                "- **取舍：** 入点=起；出点=止\n"
-                "- **声音：** 保留原声\n"
-                "- **字幕：** 五天，一百万？（重点：一百万）\n"
-                "- **画面文字：** 0.20-1.50 卡片 主号 2｜小号 1\n"
-                "- **音效：** 0.40-1.00 media/sfx.wav（增益：-6）\n"
-                "- **配音：** 0.10 media/voice.wav（增益：-3）\n",
+                "- **Nguồn：** MOTION-EP001-001 · media/1.mp4\n"
+                "- **Điểm vào：** 0.00\n"
+                "- **Điểm ra：** 3.00\n"
+                "- **Thời lượng：** 3.00\n"
+                "- **Lý do lựa chọn：** Điểm vào=Bắt đầu；Điểm ra=Kết thúc\n"
+                "- **Âm thanh：** 保留原声\n"
+                "- **Phụ đề：** 五天，一百万？（Từ nhấn：一百万）\n"
+                "- **Chữ trên hình：** 0.20-1.50 Thẻ 主号 2｜小号 1\n"
+                "- **Hiệu ứng âm thanh：** 0.40-1.00 media/sfx.wav（Độ lợi：-6）\n"
+                "- **Lồng tiếng：** 0.10 media/voice.wav（Độ lợi：-3）\n",
                 encoding="utf-8",
             )
             delivery, cuts, unused = edit.parse_cut_list(cut_list_path)
@@ -1247,7 +1258,7 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
             self.assertEqual(delivery.frame_size, (1920, 1080))
             self.assertEqual(delivery.fps, 24.0)
             self.assertEqual(delivery.loudness_lufs, -16.0)
-            self.assertEqual(unused, ["MOTION-EP001-002（理由：删减）"])
+            self.assertEqual(unused, ["MOTION-EP001-002（Lý do：删减）"])
             self.assertEqual(len(cuts), 1)
             cut = cuts[0]
             self.assertEqual(cut.subtitles, ((None, None, "五天，一百万？", ("一百万",)),))
@@ -1269,23 +1280,23 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
 
             # Plain form, bold-outside-colon, italic-inside-colon, and ASCII colon all match identically.
             cut_list_path.write_text(
-                "# EP001 剪辑单\n\n"
-                "- __未采用镜头:__ MOTION-EP001-002（理由：删减）\n\n"
+                "# EP001 Danh sách dựng\n\n"
+                "- __Cú máy không dùng:__ MOTION-EP001-002（Lý do：删减）\n\n"
                 "## CUT-EP001-001 · 多种强调\n\n"
-                "- *来源:* MOTION-EP001-001 · media/1.mp4\n"
-                "- _入点：_ 0.00\n"
-                "- **出点**：3.00\n"
-                "- 时长：3.00\n"
-                "- **字幕 1:** 0.10-1.20 五天，一百万？\n"
-                "- __画面文字 1：__ 0.20-1.00 字卡 办公室 · 日\n"
-                "- *音效 1：* 0.40-0.90 media/sfx.wav\n"
-                "- _配音 1:_ 0.10 media/voice.wav\n",
+                "- *Nguồn:* MOTION-EP001-001 · media/1.mp4\n"
+                "- _Điểm vào：_ 0.00\n"
+                "- **Điểm ra**：3.00\n"
+                "- Thời lượng：3.00\n"
+                "- **Phụ đề 1:** 0.10-1.20 五天，一百万？\n"
+                "- __Chữ trên hình 1：__ 0.20-1.00 Thẻ chữ 办公室 · Ngày\n"
+                "- *Hiệu ứng âm thanh 1：* 0.40-0.90 media/sfx.wav\n"
+                "- _Lồng tiếng 1:_ 0.10 media/voice.wav\n",
                 encoding="utf-8",
             )
             _, alt_cuts, alt_unused = edit.parse_cut_list(cut_list_path)
-            self.assertEqual(alt_unused, ["MOTION-EP001-002（理由：删减）"])
+            self.assertEqual(alt_unused, ["MOTION-EP001-002（Lý do：删减）"])
             self.assertEqual(alt_cuts[0].subtitles, ((0.1, 1.2, "五天，一百万？", ()),))
-            self.assertEqual(alt_cuts[0].screen_texts[0].style, "字卡")
+            self.assertEqual(alt_cuts[0].screen_texts[0].style, "Thẻ chữ")
             self.assertEqual(len(alt_cuts[0].sound_effects), 1)
             self.assertEqual(len(alt_cuts[0].voices), 1)
 
@@ -1345,9 +1356,9 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             project = Project(root, [[
-                "- 字幕：五天，一百万？",
-                "- 字幕时间：0.20-1.40",
-                "- 画面文字：0.10-1.20 卡片 主号 2｜小号 1",
+                "- Phụ đề：五天，一百万？",
+                "- Thời gian phụ đề：0.20-1.40",
+                "- Chữ trên hình：0.10-1.20 Thẻ 主号 2｜小号 1",
             ]])
             cuts = project.parse()
             mock_script = root / "mock_overlay_renderer.py"
@@ -1390,9 +1401,9 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                     overlay_renderer=cmd_str,
                 )
 
-            self.assertEqual(report["画面文字渲染"], "external")
-            self.assertEqual(report["字幕渲染"], "ffmpeg")
-            self.assertTrue(Path(report["叠层"]).is_file())
+            self.assertEqual(report["Dựng chữ trên hình"], "external")
+            self.assertEqual(report["Dựng phụ đề"], "ffmpeg")
+            self.assertTrue(Path(report["Lớp phủ"]).is_file())
             received = json.loads(received_copy.read_text(encoding="utf-8"))
             self.assertEqual((received["width"], received["height"], received["fps"]), (1920, 1080, 24))
             self.assertEqual(received["cues"], [])
@@ -1406,7 +1417,7 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
             # Non-zero exit from external renderer raises EditError.
             failing_script = root / "fail_renderer.py"
             failing_script.write_text("import sys; sys.stderr.write('boom'); sys.exit(3)\n", encoding="utf-8")
-            with self.assertRaisesRegex(edit.EditError, "外部叠层渲染失败"):
+            with self.assertRaisesRegex(edit.EditError, "Tạo lớp văn bản bên ngoài thất bại"):
                 edit._render_external_overlay(
                     f'"{edit.sys.executable}" "{failing_script}"',
                     root, [], received["layers"], {"width": 1920, "height": 1080, "fps": 24}, 3.0,
@@ -1417,24 +1428,24 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                 f'"{edit.sys.executable}" "{mock_script}" --props {{props}}',
                 f'"{edit.sys.executable}" "{mock_script}" --output {{output}}',
             ):
-                with self.assertRaisesRegex(edit.EditError, "必须同时包含"):
+                with self.assertRaisesRegex(edit.EditError, "Phải bao gồm cả"):
                     edit._render_external_overlay(
                         bad_tpl, root, [], received["layers"], {"width": 1920, "height": 1080, "fps": 24}, 3.0,
                     )
 
-            # Pre-existing stale 叠层.webm is unlinked before running so a no-op exit-0
+            # Pre-existing stale Lớp phủ.webm is unlinked before running so a no-op exit-0
             # renderer cannot silently reuse an old overlay from a previous render.
             stale_dir = root / "stale_case"
             stale_dir.mkdir()
-            (stale_dir / "叠层.webm").write_bytes(b"STALE_OLD_WEBM")
+            (stale_dir / "Lớp phủ.webm").write_bytes(b"STALE_OLD_WEBM")
             noop_script = root / "noop_renderer.py"
             noop_script.write_text("import sys; sys.exit(0)\n", encoding="utf-8")
-            with self.assertRaisesRegex(edit.EditError, "未生成有效叠层文件"):
+            with self.assertRaisesRegex(edit.EditError, "Chưa tạo được tệp lớp phủ hợp lệ"):
                 edit._render_external_overlay(
                     f'"{edit.sys.executable}" "{noop_script}"',
                     stale_dir, [], received["layers"], {"width": 1920, "height": 1080, "fps": 24}, 3.0,
                 )
-            self.assertFalse((stale_dir / "叠层.webm").exists())
+            self.assertFalse((stale_dir / "Lớp phủ.webm").exists())
 
             # Symlinks on props (pre-existing), overlay (pre-existing), and overlay
             # (created by renderer) are all rejected.
@@ -1448,17 +1459,17 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                 post_sym_dir = root / "post_sym"
                 post_sym_dir.mkdir()
                 try:
-                    (sym_props_dir / "叠层.props.json").symlink_to(outside)
-                    (sym_overlay_dir / "叠层.webm").symlink_to(outside)
+                    (sym_props_dir / "Lớp phủ.props.json").symlink_to(outside)
+                    (sym_overlay_dir / "Lớp phủ.webm").symlink_to(outside)
                 except OSError:
                     pass
                 else:
-                    with self.assertRaisesRegex(edit.EditError, "不得为符号链接"):
+                    with self.assertRaisesRegex(edit.EditError, "không được là liên kết tượng trưng"):
                         edit._render_external_overlay(
                             f'"{edit.sys.executable}" "{mock_script}"',
                             sym_props_dir, [], received["layers"], {"width": 1920, "height": 1080, "fps": 24}, 3.0,
                         )
-                    with self.assertRaisesRegex(edit.EditError, "不得为符号链接"):
+                    with self.assertRaisesRegex(edit.EditError, "không được là liên kết tượng trưng"):
                         edit._render_external_overlay(
                             f'"{edit.sys.executable}" "{mock_script}"',
                             sym_overlay_dir, [], received["layers"], {"width": 1920, "height": 1080, "fps": 24}, 3.0,
@@ -1473,7 +1484,7 @@ class ScreenTextFallbackAndAssTests(unittest.TestCase):
                         f"os.symlink({str(outside)!r}, args.output)\n",
                         encoding="utf-8",
                     )
-                    with self.assertRaisesRegex(edit.EditError, "不得输出符号链接"):
+                    with self.assertRaisesRegex(edit.EditError, "không được tạo ra liên kết tượng trưng"):
                         edit._render_external_overlay(
                             f'"{edit.sys.executable}" "{symlink_creator}"',
                             post_sym_dir, [], received["layers"], {"width": 1920, "height": 1080, "fps": 24}, 3.0,

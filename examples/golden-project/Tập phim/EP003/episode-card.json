@@ -1,0 +1,59 @@
+{
+  "episode_id": "EP003",
+  "contract_authority": {
+    "mode": "development_projection",
+    "source_ref": {
+      "owner": "short-drama-develop",
+      "artifact": "Phát triển dự án/Dàn ý từng tập.jsonl",
+      "record_id": "EP003"
+    },
+    "projected_fields": [
+      "/incoming_state",
+      "/objective",
+      "/opposition",
+      "/turn",
+      "/local_dramatic_result",
+      "/outgoing_pressure",
+      "/handoff_state"
+    ]
+  },
+  "execution_plan": {
+    "viewpoint_and_audience_alignment": "Camera cắt từ góc nhìn của Trần Dư An khi đóng cửa, Khi mở hồ sơ cũ, cùng với khán giả, xác định nguồn gốc của Chu Hải Bình.",
+    "opening_action_carrier": "Tạo ra áp lực kín đáo bằng tiếng đóng cửa và tiếng mưa",
+    "turn_carrier": "Chu Hải Bình đặt một hộp bánh tiết kiệm bị rỉ sét lên quầy, Và nói tên của Trần Đức Hải.",
+    "payoff_carrier": "Các nhân vật chính trong bộ phim xuất hiện, Hồ sơ cũ biến thành bằng chứng.",
+    "outgoing_pressure_carrier": "Hộp sắt đóng và các bản ghi cũ chưa giải thích vẫn còn trên quầy.",
+    "scene_jobs": [
+      {
+        "scene_id": "EP003-SC001",
+        "agenda_collision": "Chen You'an không biết anh ta, Cũng không biết tên cũ trong sổ kế toán của bố có ý nghĩa gì.",
+        "dramatic_result": "Trần Dư An tìm thấy Chu Hải Bình trong trang giấy cũ, Nhưng hộp vẫn chưa mở.",
+        "external_pressure": "high: Một khách lạ mặt mang theo hồ sơ cũ kéo dài 12 năm xuất hiện vào đêm đóng cửa, Hộp sắt bị gỉ được đặt lên quầy",
+        "emotional_load": "medium: Bất ngờ, phát hiện ra một việc giúp đỡ từ người cha đã mất 12 năm trước và những ghi chú chưa được giải quyết",
+        "visible_change": "Hộp sắt đóng và các bản ghi cũ chưa giải thích vẫn còn trên quầy.",
+        "source_contract_fields": [
+          "/objective",
+          "/opposition",
+          "/turn"
+        ]
+      }
+    ],
+    "production_requirements": [
+      "Các từ khóa phải được giữ nguyên để có thể đọc, Hình dạng chữ cuối cùng có thể được hoàn thiện sau."
+    ],
+    "causal_escalation_realization": [
+      {
+        "visible_choice_carrier": "Trần Dư An không vội mở hộp bánh tiết kiệm bị gỉ, Thay vào đó, anh ta tìm kiếm hồ sơ cũ để xác minh tên của Chu Hải Bình và chuẩn bị một bát mì nóng cho anh ta.",
+        "visible_countermove_carrier": "Chen You'an không biết anh ta, Cũng không biết tên cũ trong sổ kế toán của bố có ý nghĩa gì.",
+        "visible_state_change_carrier": "Trần Dư An tìm thấy Chu Hải Bình trong trang giấy cũ, Nhưng hộp vẫn chưa mở."
+      }
+    ]
+  },
+  "speaker_roster": [
+    "Trần Dư An",
+    "Chu Hải Bình"
+  ],
+  "source_refs": [],
+  "open_questions": [],
+  "creator_status": "accepted"
+}
