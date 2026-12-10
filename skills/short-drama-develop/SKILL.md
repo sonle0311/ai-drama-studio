@@ -8,7 +8,7 @@ license: MIT
 
 Bắt đầu với câu hỏi mà người xem muốn được trả lời. Xác định ai muốn đạt điều gì, họ cần làm gì ngay bây giờ và vì sao một người khác có lý do để cản họ. Ghi giới hạn chuyển thể, hình thức sản xuất và những lựa chọn người làm phim đã chốt.
 
-- **Ý tưởng mới.** Viết một đoạn giới thiệu và thử một cảnh có lựa chọn dẫn đến hậu quả. Với phim ngắn, một đề bài cùng dàn ý gọn có thể đã đủ.
+- **Ý tưởng mới (kể cả series YouTube 10–15 phút).** Chạy **Cổng 0 (BRIEF)** và **Cổng 1 (Khung AVC cấp Series + AVC từng tập)** theo quy trình `three-act-script-writer`, trình người dùng duyệt khung AVC trước khi viết chi tiết kịch bản 3 hồi. Với phim ngắn, một đề bài cùng khung AVC và dàn ý 3 hồi gọn là đủ để chốt trục câu chuyện.
 - **Tiểu thuyết.** Dựa vào kết quả phân tích nguồn. Giữ vai trò nhân vật, trật tự lộ thông tin và những lần trả nút quan trọng. Chia tập theo thay đổi tình thế, không mặc định một chương ứng với một tập.
 - **Kịch bản nhiều tập có sẵn.** Lập chỉ mục trước, đọc theo phạm vi tập, cập nhật dàn ý theo từng lô và giữ checkpoint để tiếp tục sau khi bị gián đoạn.
 
@@ -29,6 +29,7 @@ Một dàn ý tập nên chỉ ra trạng thái ban đầu, hành động gây �
 - [Đề bài cho đạo diễn](references/viet-de-cuong-dao-dien.md)
 - [Thiết kế nhịp và điểm kết tập](references/cau-truc-tung-tap.md)
 - [Thể loại và cách tạo móc câu](references/the-loai-va-diem-thu-hut.md)
+- [Công thức nội dung thắng thuật toán & thiết kế cho Flow 0 credit](references/cong-thuc-noi-dung-win.md)
 - [Bộ thẻ thể loại](references/thu-vien-the-loai.md)
 - [Tiếp nhận kịch bản nhiều tập](references/tiep-nhan-nhieu-tap.md)
 - [Trách nhiệm và quy tắc của giai đoạn](references/trach-nhiem-va-quy-tac.md)

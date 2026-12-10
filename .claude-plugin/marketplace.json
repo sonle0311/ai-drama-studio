@@ -1,0 +1,15 @@
+{
+  "name": "ai-drama-studio",
+  "owner": {
+    "name": "sonle0311",
+    "url": "https://github.com/sonle0311"
+  },
+  "plugins": [
+    {
+      "name": "ai-drama-studio",
+      "description": "AI Drama Studio: Vietnamese YouTube Multi-Episode Drama Studio (10–30 min direct-dialogue episodes) with First-Run Channel Lock, mandatory 5-Gate Three-Act AVC screenwriting, 0-credit Veo video production, Video-vs-Script QA/QC, and smooth J-cut/L-cut editing.",
+      "version": "1.0.0",
+      "source": "./"
+    }
+  ]
+}

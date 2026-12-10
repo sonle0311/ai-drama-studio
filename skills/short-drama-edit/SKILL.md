@@ -6,10 +6,10 @@ license: MIT
 
 # Dựng một tập phim
 
-Đọc `Kịch bản.md`, `Phân cảnh.md`, `Prompt video.md` và tư liệu có thật. Dùng `Danh sách dựng.md` để ghi đoạn nào được giữ, phần đầu/cuối cắt ở đâu và lý do chọn điểm cắt. Mỗi mục `CUT-*` trỏ tới clip nguồn `MOTION-*` hoặc `GROUP-*`. Với truyện tranh ảnh tĩnh, có thể dùng `SHOT-*` hoặc `IMG-*` cùng ảnh và bản thu.
+Đọc `Kịch bản.md`, `Phân cảnh.md`, `Prompt video.md`, phiếu duyệt clip `Thẩm định/QA-video-<EP>.md` và tư liệu có thật. **Chỉ dựng bản cuối sau khi mọi cú máy đã vượt qua cổng QC/QA video đối chiếu kịch bản (`short-drama-review` → `video_qa_tool.py verify-gate` báo `PASS`)** và áp dụng trực tiếp các điểm cắt sạch (`TRIM_PASS`) vào `Danh sách dựng.md`. Mỗi mục `CUT-*` trỏ tới clip nguồn `MOTION-*` hoặc `GROUP-*`. Với truyện tranh ảnh tĩnh, có thể dùng `SHOT-*` hoặc `IMG-*` cùng ảnh và bản thu.
 
 1. Xem tư liệu với tiếng. Tìm trước những chỗ nhân vật đổi mặt, lệch hướng nhìn, sai khẩu hình hoặc mất một phần hành động. Ghi thời gian cụ thể của phần còn dùng được; nếu bỏ hẳn một cú, ghi lý do.
-2. Lập điểm vào/ra và tính độ dài đoạn. Đối chiếu hành động, ánh sáng, trục máy và hướng chuyển động ở hai phía điểm cắt. Chừa đủ khoảng cho người xem nghe hết một câu hoặc nhận ra một chi tiết.
+2. Lập điểm vào/ra và tính độ dài đoạn. Với clip video AI, chủ động cắt bỏ phần đầu (`0.25–0.5s`) hoặc phần đuôi (`0.3–0.6s`) dễ bị đơ/chậm tốc độ, cắt ngay trên nhịp động tác (*cut on action*), và dùng âm thanh gối cảnh (J-cut/L-cut) để nối mượt thay vì cắt cứng cả hình lẫn tiếng cùng lúc theo nhịp đều chằn chặn. Đối chiếu hành động, ánh sáng, trục máy và hướng chuyển động ở hai phía điểm cắt. Chừa đủ khoảng cho người xem nghe hết một câu hoặc nhận ra một chi tiết.
 3. Giữ tiếng nguyên bản của clip khi phù hợp. Giọng đọc và nhạc riêng dùng tệp do người dùng cung cấp. Chép phụ đề nguyên văn từ kịch bản, đo lại thời điểm xuất hiện và biến mất trên bản phim.
 4. Chạy kiểm tra, dựng và đo bản xuất. Đưa lỗi nội dung về đúng kỹ năng sở hữu tài liệu. Tự nghe lại độ rõ của thoại ở đoạn có nhạc; kết quả đo âm lượng không thay được lượt nghe.
 

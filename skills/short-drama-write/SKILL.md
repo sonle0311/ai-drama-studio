@@ -6,7 +6,7 @@ license: MIT
 
 # Viết kịch bản một tập
 
-Đích giao là `Tập phim/<EP>/Kịch bản.md`. Đọc dàn ý hoặc nguyên liệu người dùng cung cấp và những sự kiện đã xảy ra ở tập trước. Đặt mục tiêu của tập thành một thay đổi có thể quan sát: nhân vật quyết định việc gì, mất điều gì hoặc phát hiện điều gì khiến cảnh sau bắt buộc phải diễn ra.
+Đích giao là `Tập phim/<EP>/Kịch bản.md` kèm hồ sơ `Phát triển dự án/AVC-va-QA-<EP>.md`. Bắt buộc áp dụng quy trình **Ba Hồi & AVC 5 cổng (`three-act-script-writer`)** trong [quy trình biên kịch ba hồi & AVC](references/quy-trinh-ba-hoi-avc.md): hoàn tất Cổng 0 (BRIEF) → Cổng 1 (duyệt AVC) → viết nháp 3 hồi (`<!-- HỒI 1 -->`, `<!-- HỒI 2 -->`, `<!-- HỒI 3 -->`) → tự chấm Cổng 2 (S1–S8), Cổng 3 (C1–C7 bằng code), Cổng 4 (chống rập khuôn + `[GỢI Ý CHỈNH]`) → sửa tối đa 2 vòng → giao bản cuối kèm **Báo cáo QA** cho người dùng duyệt trước khi sang bước hình ảnh/video.
 
 1. Vào cảnh ở thời điểm xung đột bắt đầu có tác dụng. Xác định người muốn điều gì ngay lúc này, trở ngại ở đâu và hành động buộc phía kia phải đáp lại.
 2. Mỗi cảnh dùng tiêu đề có mã, nội/ngoại, bối cảnh và thời gian. Viết hành động có thể quay và âm thanh có thể thu. Chuyển nội tâm quan trọng thành hành vi, lựa chọn, im lặng hoặc lời ngoài hình khi cần.
@@ -20,10 +20,14 @@ license: MIT
 
 ```sh
 <PYTHON> "<SKILL_DIR>/scripts/duration_estimate.py" --script "./phim/Tập phim/EP001/Kịch bản.md"
+<PYTHON> "<SKILL_DIR>/scripts/duration_estimate.py" --script "./phim/Tập phim/EP001/Kịch bản.md" --project "./phim/short-drama.json" --three-act-qc --target-seconds 720
 ```
 
 ## Tra cứu theo công việc
 
+- [Quy trình biên kịch ba hồi & AVC 5 cổng](references/quy-trinh-ba-hoi-avc.md)
+- [Thể hiện kịch bản quay được (Bên trong → Bên ngoài)](references/the-hien-kich-ban-quay-duoc.md)
+- [Mẫu hồ sơ AVC & Báo cáo QA](assets/AVC-va-QA.md)
 - [Viết thoại theo tình thế](references/viet-loi-thoai.md)
 - [Quy cách kịch bản sản xuất](references/quy-uoc-doan-quay.md)
 - [Định dạng cảnh và lời thoại](references/dinh-dang-kich-ban.md)

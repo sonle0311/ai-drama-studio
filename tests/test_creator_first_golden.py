@@ -55,6 +55,8 @@ EXPECTED_KNOWHOW = {
         "vai-tro-anh-tham-chieu.md",
     },
     "short-drama-write": {
+        "quy-trinh-ba-hoi-avc.md",
+        "the-hien-kich-ban-quay-duoc.md",
         "viet-loi-thoai.md",
         "quy-uoc-doan-quay.md",
         "dinh-dang-kich-ban.md",
@@ -68,12 +70,14 @@ EXPECTED_KNOWHOW = {
         "chi-dao-giong-noi.md",
     },
     "short-drama-image-prompts": {
+        "dinh-dang-the-chuan.md",
         "quy-cach-tai-lieu.md",
         "viet-prompt-anh-thiet-ke.md",
         "trach-nhiem-va-quy-tac.md",
         "bien-the-va-chinh-sua.md",
     },
     "short-drama-storyboard": {
+        "blocking-va-trong-khung.md",
         "bo-tri-khong-gian.md",
         "phan-canh-hanh-dong.md",
         "quy-cach-tai-lieu.md",
@@ -83,6 +87,7 @@ EXPECTED_KNOWHOW = {
         "trach-nhiem-va-quy-tac.md",
     },
     "short-drama-video-prompts": {
+        "cau-truc-prompt-5-khoi.md",
         "may-quay-am-thanh-va-tinh-lien-tuc.md",
         "quy-cach-tai-lieu.md",
         "flow2api.md",
@@ -92,6 +97,7 @@ EXPECTED_KNOWHOW = {
         "viet-prompt-video.md",
     },
     "short-drama-review": {
+        "qc-video-theo-kich-ban.md",
         "sua-loi-rap-khuon.md",
         "tham-dinh-anh-va-clip.md",
         "tham-dinh-thiet-ke-va-prompt.md",

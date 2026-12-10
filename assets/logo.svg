@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="24" y1="24" x2="232" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="55%" stop-color="#991B1B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="68" y1="56" x2="196" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="slate" x1="62" y1="98" x2="194" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#1F2937"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded square badge with ~10% safe margin -->
+  <rect x="24" y="24" width="208" height="208" rx="48" fill="url(#bg)"/>
+  <rect x="26" y="26" width="204" height="204" rx="46" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- Clapperboard top arm (tilted) -->
+  <g transform="rotate(-11 66 96)">
+    <rect x="62" y="70" width="132" height="24" rx="6" fill="#F8FAFC"/>
+    <path d="M84 70L98 94H114L100 70H84Z" fill="#991B1B"/>
+    <path d="M122 70L136 94H152L138 70H122Z" fill="#991B1B"/>
+    <path d="M160 70L174 94H188L174 70H160Z" fill="#991B1B"/>
+  </g>
+
+  <!-- Clapperboard body -->
+  <rect x="62" y="100" width="132" height="92" rx="14" fill="url(#slate)" stroke="#FDE68A" stroke-opacity="0.5" stroke-width="2.5"/>
+
+  <!-- Three-Act golden bar indicator (Act 1 ~25%, Act 2 ~50%, Act 3 ~25%) -->
+  <rect x="76" y="114" width="24" height="8" rx="4" fill="#FDE68A"/>
+  <rect x="106" y="114" width="46" height="8" rx="4" fill="#F59E0B"/>
+  <rect x="158" y="114" width="22" height="8" rx="4" fill="#FDE68A"/>
+
+  <!-- Central Cinema Play Triangle -->
+  <path d="M112 135L156 157L112 179V135Z" fill="url(#gold)"/>
+
+  <!-- Top-right sparkle -->
+  <path d="M196 52L200 62L210 66L200 70L196 80L192 70L182 66L192 62L196 52Z" fill="#FEF08A"/>
+</svg>

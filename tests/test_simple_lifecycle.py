@@ -95,7 +95,7 @@ class SimpleLifecycleTests(unittest.TestCase):
         commands = set(choices_match.group(1).split(","))
         self.assertEqual(
             commands,
-            {"init", "configure", "scaffold-episode", "status", "package", "verify", "export"},
+            {"init", "lock-channel", "configure", "scaffold-episode", "status", "package", "verify", "export"},
         )
         for retired in ("publish", "accept", "review", "set-authority", "recover"):
             self.assertNotIn(retired, commands)

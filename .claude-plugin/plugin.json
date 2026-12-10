@@ -1,0 +1,24 @@
+{
+  "name": "ai-drama-studio",
+  "displayName": "AI Drama Studio (10–30p YouTube + Three-Act AVC)",
+  "version": "1.0.0",
+  "description": "Studio sản xuất phim ngắn nhiều tập YouTube 10–30 phút (đối thoại trực diện kiểu phim) bằng tiếng Việt: khóa thể loại kênh ở lần dùng đầu, bắt buộc biên kịch Ba Hồi & AVC 5 cổng (three-act-script-writer), khóa nhân vật/bối cảnh, sinh ảnh và video 0 credit qua Flow2API/Media2API, dựng mượt J-cut/L-cut và bàn giao.",
+  "author": {
+    "name": "sonle0311",
+    "url": "https://github.com/sonle0311"
+  },
+  "repository": "https://github.com/sonle0311/ai-drama-studio",
+  "license": "MIT",
+  "keywords": [
+    "drama",
+    "youtube",
+    "screenplay",
+    "three-act",
+    "avc",
+    "storyboard",
+    "flow2api",
+    "veo",
+    "vietnamese",
+    "short-drama"
+  ]
+}

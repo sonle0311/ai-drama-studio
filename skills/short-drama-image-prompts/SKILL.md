@@ -16,6 +16,7 @@ Mỗi ảnh phải giải quyết một nhu cầu cụ thể: giữ khuôn mặt
 
 ## Tra cứu theo công việc
 
+- [Định dạng thẻ chuẩn (5-panel / 4-panel / 2-view) & Ảnh Rep khung hình](references/dinh-dang-the-chuan.md)
 - [Cấu trúc tài liệu và ví dụ](references/quy-cach-tai-lieu.md)
 - [Ảnh mẫu nhiều góc nhìn](references/viet-prompt-anh-thiet-ke.md)
 - [Trách nhiệm và quy tắc của giai đoạn](references/trach-nhiem-va-quy-tac.md)

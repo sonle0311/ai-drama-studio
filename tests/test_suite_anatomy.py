@@ -24,6 +24,7 @@ EXPECTED_SKILLS = {
     "short-drama-edit",
     "short-drama-review",
     "short-drama-breakdown",
+    "three-act-script-writer",
 }
 
 
@@ -219,6 +220,7 @@ class SuiteAnatomyTests(unittest.TestCase):
             "short-drama-produce": {"scripts/production_tool.py"},
             "short-drama-edit": {"scripts/edit_tool.py"},
             "short-drama-breakdown": {"scripts/breakdown_tool.py"},
+            "short-drama-review": {"scripts/video_qa_tool.py"},
         }
         for skill, validator_links in expected.items():
             skill_md = SUITE / "skills" / skill / "SKILL.md"

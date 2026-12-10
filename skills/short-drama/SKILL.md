@@ -6,20 +6,21 @@ license: MIT
 
 # Điều phối dự án phim ngắn
 
-Hỏi người làm phim muốn nhận sản phẩm nào trong lần này. Khi đã có bản thảo, mở đúng tập và tiếp tục từ bản thảo đó. Nếu chỉ có một ý tưởng, có thể đi từ dàn ý tới kịch bản trước khi quyết định có sản xuất hình ảnh hay không. Ghi văn bản sáng tác bằng tiếng Việt và giữ mã liên kết giữa các tài liệu.
+Hỏi người làm phim muốn nhận sản phẩm nào trong lần này. Khi đã có bản thảo, mở đúng tập và tiếp tục từ bản thảo đó. Nếu chỉ có một ý tưởng, **bắt buộc đi qua cổng biên kịch Ba Hồi & AVC (`three-act-script-writer` tích hợp trong `short-drama-develop` và `short-drama-write`) rồi để người dùng duyệt kịch bản và Báo cáo QA trước khi sản xuất hình ảnh/video**. Ghi văn bản sáng tác bằng tiếng Việt và giữ mã liên kết giữa các tài liệu.
 
 ## Tạo dự án hoặc tiếp tục tập cũ
 
 Trong các lệnh dưới đây, `<SKILL_DIR>` là thư mục chứa tệp này, `<PYTHON>` là Python 3.9+ (`python3` trên macOS/Linux hoặc `py -3` trên Windows).
 
 ```sh
-<PYTHON> "<SKILL_DIR>/scripts/project_tool.py" init "./phim" --title "Chuyến phà cuối" --language vi-VN --prompt-language vi-VN --aspect-ratio 9:16
-<PYTHON> "<SKILL_DIR>/scripts/project_tool.py" configure "./phim" --episode-count 8 --target-seconds 60
+<PYTHON> "<SKILL_DIR>/scripts/project_tool.py" init "./phim" --title "Chuyến phà cuối" --language vi-VN --prompt-language vi-VN --aspect-ratio 16:9 --compact
+<PYTHON> "<SKILL_DIR>/scripts/project_tool.py" lock-channel "./phim" --genre "<Thể loại người dùng chọn>" --channel-name "Tên kênh" --dialogue-mode direct_film --min-seconds 600 --max-seconds 1800
+<PYTHON> "<SKILL_DIR>/scripts/project_tool.py" configure "./phim" --episode-count 8 --target-seconds 720
 <PYTHON> "<SKILL_DIR>/scripts/project_tool.py" status "./phim"
-<PYTHON> "<SKILL_DIR>/scripts/project_tool.py" scaffold-episode "./phim" EP001
+<PYTHON> "<SKILL_DIR>/scripts/project_tool.py" scaffold-episode "./phim" EP001 --media-dirs
 ```
 
-Lệnh cuối tạo những đề mục còn thiếu. Nếu người dùng chỉ cần thử một cảnh, có thể viết trực tiếp bản thảo của cảnh ấy. Chốt ngôn ngữ, khung hình, thời lượng, nhịp và các lựa chọn sản xuất trong `short-drama.json`. Có thể đưa cấu hình phức tạp qua `configure --json-file`. Hãy đọc lại tệp có thay đổi từ bên ngoài trước khi lưu.
+Ở lần thiết lập đầu tiên cho một kênh mới, ưu tiên dùng `--compact` (chỉ tạo đúng 4 thư mục cốt lõi tinh gọn: `Quyết định sáng tác/`, `Phát triển dự án/`, `Tập phim/`, `Thẩm định/`) và **không tự bịa thể loại** — phải hỏi người dùng cung cấp thể loại, tên kênh, phong cách hình ảnh và khóa bằng `lock-channel` (ghi `short-drama.json#channel_profile` và `Quyết định sáng tác/HO-SO-KENH.md`, giữ khung thời lượng `10–30 phút` linh hoạt theo kịch bản và mặc định video 0 credit `veo-3.1-lite-lower-priority`). Lệnh `scaffold-episode --media-dirs` tạo những đề mục còn thiếu cùng cây thư mục media rõ ràng (`Ảnh/the`, `Ảnh/khung-hinh`, `Video`, `Âm thanh`, `Phim hoàn chỉnh`). Chốt ngôn ngữ, khung hình, thời lượng, nhịp và các lựa chọn sản xuất trong `short-drama.json`. Có thể đưa cấu hình phức tạp qua `configure --json-file`. Hãy đọc lại tệp có thay đổi từ bên ngoài trước khi lưu.
 
 ## Chọn kỹ năng theo sản phẩm
 
@@ -28,6 +29,7 @@ Lệnh cuối tạo những đề mục còn thiếu. Nếu người dùng chỉ
 | Tiểu thuyết cần đánh giá, chia chương và chọn tập | `short-drama-novel-analyze` |
 | Phim mẫu cần đo nhịp, phân tích hoặc dựng lại kịch bản | `short-drama-breakdown` |
 | Ý tưởng, đề cương, chất liệu chuyển thể, kịch bản nhiều tập | `short-drama-develop` |
+| Cổng biên kịch Ba Hồi, Khung AVC & tự QA/QC 5 cổng | `three-act-script-writer` |
 | Kịch bản của một tập | `short-drama-write` |
 | Diện mạo, bối cảnh, đạo cụ và giọng nhân vật | `short-drama-assets` |
 | Prompt ảnh thiết kế hoặc ảnh tham chiếu | `short-drama-image-prompts` |

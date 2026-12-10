@@ -40,6 +40,7 @@ class StandaloneSkillToolingTests(unittest.TestCase):
         "short-drama-edit",
         "short-drama-novel-analyze",
         "short-drama-produce",
+        "short-drama-review",
         "short-drama-write",
     }
 
@@ -281,6 +282,24 @@ class StandaloneSkillToolingTests(unittest.TestCase):
             self.assertEqual(profile_run.returncode, 0, profile_run.stderr)
             profile = json.loads(profile_run.stdout)
             self.assertIn("REF", profile)
+
+        with self.subTest(skill="short-drama-review"), tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            report = root / "QA-video-EP001.md"
+            report.write_text(
+                "# Báo cáo QA\n\n## SHOT-EP001-001 · Mở đầu\n- Kết luận: PASS\n",
+                encoding="utf-8",
+            )
+            gate_run = self.run_in_isolated_copy(
+                root,
+                "short-drama-review",
+                "scripts/video_qa_tool.py",
+                "verify-gate",
+                str(report),
+                optimize=True,
+            )
+            self.assertEqual(gate_run.returncode, 0, gate_run.stderr)
+            self.assertTrue(json.loads(gate_run.stdout)["gate_passed"])
 
     def test_quick_starts_expose_only_local_commands(self) -> None:
         script_ref_re = re.compile(r"\b((?:scripts|tools)/[A-Za-z0-9_/-]+\.py)\b")

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Biên kịch Ba Hồi & AVC"
+  short_description: "Viết kịch bản theo cấu trúc ba hồi, khung AVC và 5 cổng tự kiểm tra QA/QC."
+  default_prompt: "Dùng $three-act-script-writer lập BRIEF, khung AVC và kịch bản ba hồi có Báo cáo QA cho tập phim."

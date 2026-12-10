@@ -16,10 +16,11 @@ license: MIT
 4. Ghi mã ảnh thiết kế và mục xuất hiện trong hồ sơ, kèm chi tiết mà từng mục chi phối. Chỉ liên kết tệp ảnh thật khi tệp đã có. Khi phải đính kèm ngoài, đánh dấu kế hoạch và thứ tự ảnh. Nếu là văn bản thành video, ghi lựa chọn đó.
 5. Viết `### Prompt khung đầu` như ảnh tĩnh tại đúng lúc cú máy bắt đầu. Theo `short-drama.json#/format/prompt_language`. Khi cần khung cuối để nối hoặc gửi kèm model, viết riêng trạng thái kết thúc. Đối chiếu tất cả cảnh nguồn, ghi rõ cảnh nào chủ ý không quay.
 
-So lại hướng nhìn, ánh sáng, đạo cụ và thông tin được tiết lộ giữa các cú liền nhau. Chuyển bản phân cảnh đã chốt cho `short-drama-video-prompts`; lỗi thuộc hồ sơ hình ảnh thì giao lại `short-drama-assets`.
+So lại hướng nhìn, ánh sáng, đạo cụ và thông tin được tiết lộ giữa các cú liền nhau. Tránh chia các cú máy bằng nhau chằn chặn (kiểu mọi cú đều 6s); hãy xen kẽ nhịp cắt ngắn (`2–3.5s` khi căng thẳng/phản ứng) với cú dài (`4–6s` cho hành động/đối thoại), giữ trục 180 độ và dùng khung cuối của cảnh trước làm điểm nối ánh sáng/không gian cho cảnh sau. Chuyển bản phân cảnh đã chốt cho `short-drama-video-prompts`; lỗi thuộc hồ sơ hình ảnh thì giao lại `short-drama-assets`.
 
 ## Tra cứu theo công việc
 
+- [Sơ đồ Blocking & Quy tắc Trong khung (In-Frame Only)](references/blocking-va-trong-khung.md)
 - [Bố trí người, vật và trục máy](references/bo-tri-khong-gian.md)
 - [Thiết kế cảnh hành động hư cấu](references/phan-canh-hanh-dong.md)
 - [Cấu trúc tài liệu và ví dụ](references/quy-cach-tai-lieu.md)

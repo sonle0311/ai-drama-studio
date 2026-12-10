@@ -130,7 +130,7 @@ SEGMENT_DIRECTORY = "Đoạn"
 # A CJK subtitle needs a font that actually has the glyphs. libass falls back
 # through fontconfig when this one is absent, which is the right behaviour: a
 # missing font shows as a different typeface, never as empty boxes.
-SUBTITLE_FONT = "Noto Sans CJK SC"
+SUBTITLE_FONT = "Noto Sans"
 # The optional Remotion route ships as source only. Its `node_modules` is
 # hundreds of megabytes of third-party code that is neither creative content nor
 # part of the skill, so the runnable copy lives outside the project entirely --
@@ -2523,14 +2523,14 @@ def render(
     ):
         if needs_ffmpeg_subtitles:
             raise EditError(
-                "Hiện tại ffmpeg Chưa biên tập libass（thiếu ass Hiệu ứng âm thanh）, Không thể áp dụng hiệu ứng âm thanh theo đường dẫn mặc định;"
-                "Vui lòng cài đặt kèm libass của ffmpeg（ví dụ macOS Cài đặt trên ffmpeg-full）,"
-                "Hoặc thay đổi truyền --subtitles remotion / --no-subtitles."
+                "FFmpeg hiện tại chưa được biên dịch kèm libass (thiếu bộ lọc ass), nên không thể ghi phụ đề trực tiếp bằng FFmpeg. "
+                "Hãy cài bản FFmpeg có libass (trên macOS dùng `brew install ffmpeg-full`), "
+                "hoặc chạy với `--subtitles remotion` / `--no-subtitles`."
             )
         raise EditError(
-            "Hiện tại ffmpeg Chưa biên tập libass（thiếu ass Hiệu ứng lọc）, Không thể sử dụng ffmpeg Thẻ hướng dẫn chữ;"
-            "Vui lòng cài đặt kèm libass của ffmpeg（ví dụ macOS Cài đặt trên ffmpeg-full）,"
-            "Hoặc thay đổi truyền --screen-text-mode remotion / --screen-text-mode off."
+            "FFmpeg hiện tại chưa được biên dịch kèm libass (thiếu bộ lọc ass), nên không thể vẽ chữ trên hình bằng FFmpeg. "
+            "Hãy cài bản FFmpeg có libass (trên macOS dùng `brew install ffmpeg-full`), "
+            "hoặc chạy với `--screen-text-mode remotion` / `--screen-text-mode off`."
         )
     output_root = episode / OUTPUT_DIRECTORY
     segments_root = output_root / SEGMENT_DIRECTORY

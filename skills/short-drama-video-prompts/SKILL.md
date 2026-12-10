@@ -22,6 +22,7 @@ Dùng [hồ sơ Flow2API](references/flow2api.md) để phân biệt video từ 
 
 ## Tra cứu
 
+- [Cấu trúc prompt video 5 khối & Quy tắc không lặp asset](references/cau-truc-prompt-5-khoi.md)
 - [Cấu trúc tài liệu và mã liên kết](references/quy-cach-tai-lieu.md)
 - [Viết prompt theo diễn biến trong khung](references/viet-prompt-video.md)
 - [Diễn xuất và thời điểm hành động](references/nhip-dien-xuat-va-hanh-dong.md)

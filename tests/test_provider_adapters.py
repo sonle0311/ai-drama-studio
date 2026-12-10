@@ -187,7 +187,9 @@ class ContractTests(unittest.TestCase):
             self.job("video", mode="i2v"),
             self.job("video", duration=True),
             self.job("video", duration=25),
-            self.job("video", model="veo-3.1-quality", mode="r2v"),
+            self.job("video", model="veo-3.1-quality", mode="t2v"),
+            self.job("video", model="veo-3.1-fast", mode="t2v"),
+            self.job("video", model="omni-1.1-flash", mode="auto"),
             self.job(model="foreign-provider"),
             self.job(mode="t2v"),
             self.job("video", source_media_id="abc"),
@@ -206,7 +208,7 @@ class ContractTests(unittest.TestCase):
             (root / "b.png").write_bytes(PNG)
             j = self.job(
                 "video",
-                model="veo-3.1-fast",
+                model="veo-3.1-lite",
                 mode="i2v",
                 duration=6,
                 prompt_language="vi",
@@ -252,6 +254,44 @@ class ContractTests(unittest.TestCase):
             j["references"].reverse()
             with self.assertRaises(ValueError):
                 adapter.build_request(j)
+
+    def test_zero_credit_veo_and_media2api_env_config(self):
+        z = adapter.build_request(
+            self.job(
+                "video",
+                model="veo-3.1-lite-lower-priority",
+                mode="t2v",
+                duration=6,
+                aspect="9:16",
+            )
+        )
+        self.assertEqual(z["model"], "veo-3.1-lite-lower-priority")
+        self.assertEqual(
+            z["generationConfig"]["videoConfig"],
+            {"mode": "t2v", "aspectRatio": "9:16", "durationSeconds": 6},
+        )
+        nb = adapter.build_request(
+            self.job("image", model="gemini-nano-banana-3", size="2K", aspect="16:9")
+        )
+        self.assertEqual(nb["model"], "gemini-nano-banana-3")
+        with mock.patch.dict(
+            os.environ,
+            {
+                "MEDIA2API_BASE_URL": "https://gateway.example/v1",
+                "MEDIA2API_API_KEY": "m2a-key",
+                "MEDIA2API_EXTRA_HEADERS": "CF-Access-Client-Id: id1; CF-Access-Client-Secret: sec1",
+                "FLOW2API_BASE_URL": "http://localhost:8000",
+                "FLOW2API_API_KEY": "legacy-key",
+            },
+            clear=False,
+        ):
+            base, key, extra = adapter._config_with_headers()
+            self.assertEqual(base, "https://gateway.example")
+            self.assertEqual(key, "m2a-key")
+            self.assertEqual(
+                extra,
+                {"CF-Access-Client-Id": "id1", "CF-Access-Client-Secret": "sec1"},
+            )
 
     def test_untrusted_urls_and_wrong_media_remain_local(self):
         for url in (

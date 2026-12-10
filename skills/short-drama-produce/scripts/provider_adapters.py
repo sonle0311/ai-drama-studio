@@ -118,14 +118,19 @@ IMAGE_MODELS = {
     "gemini-3.1-flash-image",
     "gemini-3.1-flash-lite-image",
     "gemini-3.0-pro-image",
+    "gemini-nano-banana-3",
 }
 VEO_MODELS = {
-    "veo-3.1-fast",
     "veo-3.1-lite",
-    "veo-3.1-quality",
     "veo-3.1-lite-lower-priority",
 }
-OMNI_MODELS = {"omni-1.2-flash", "omni-1.1-flash"}
+OMNI_MODELS = {"omni-1.2-flash"}
+RETIRED_MODELS = {
+    "veo-3.1-fast": "veo-3.1-lite hoặc veo-3.1-lite-lower-priority (0 credit)",
+    "veo-3.1-quality": "veo-3.1-lite hoặc omni-1.2-flash",
+    "omni-1.1-flash": "omni-1.2-flash",
+}
+USER_AGENT = "ai-drama-studio/1.0"
 DEFAULT_IMAGE = "gemini-3.1-flash-image"
 DEFAULT_VIDEO = "omni-1.2-flash"
 FRAME_ROLES = {"first_frame", "last_frame"}
@@ -238,6 +243,10 @@ def settings(job: Mapping[str, Any]) -> dict[str, Any]:
         )
     if not isinstance(model, str):
         raise FlowError("Mã mô hình phải là văn bản.")
+    if model in RETIRED_MODELS:
+        raise FlowError(
+            f"Mô hình {model} đã bị Flow gỡ bỏ. Hãy chuyển sang {RETIRED_MODELS[model]}."
+        )
     if modality == "image":
         if model not in IMAGE_MODELS or params.setdefault("size", "1K") not in (
             "1K",
@@ -278,9 +287,7 @@ def settings(job: Mapping[str, Any]) -> dict[str, Any]:
     ):
         raise FlowError("Đặt khung đầu trước khung cuối và dùng chế độ i2v.")
     options: dict[str, tuple[Sequence[int], int, int]]
-    if model == "omni-1.1-flash":
-        options = {"auto": ((4, 6, 8, 10), 0, 7)}
-    elif model == DEFAULT_VIDEO:
+    if model == DEFAULT_VIDEO:
         options = {
             "auto": (range(3, 16), 0, 10),
             "i2v": (range(3, 16), 1, 2 if duration <= 10 else 1),
@@ -288,9 +295,11 @@ def settings(job: Mapping[str, Any]) -> dict[str, Any]:
             "edit": (range(3, 16), 0, 0),
         }
     else:
-        options = {"t2v": ((4, 6, 8), 0, 0), "i2v": ((4, 6), 1, 2)}
-        if model != "veo-3.1-quality":
-            options["r2v"] = ((8,), 1, 3)
+        options = {
+            "t2v": ((4, 6, 8), 0, 0),
+            "i2v": ((4, 6), 1, 2),
+            "r2v": ((8,), 1, 3),
+        }
     if not isinstance(mode, str) or mode not in options:
         raise FlowError("Chế độ tạo video không được mô hình này hỗ trợ.")
     durations, minimum, maximum = options[mode]
@@ -427,32 +436,88 @@ def _url_allowed(url: str) -> bool:
     return info.scheme == "http" and local
 
 
-def _config() -> tuple[str, str]:
-    values = dict(os.environ)
-    names = {"FLOW2API_BASE_URL", "FLOW2API_API_KEY"}
-    if any(not values.get(name) for name in names):
-        path = Path.home() / ".config" / "flow2api" / "env"
+def _parse_extra_headers(raw: str) -> dict[str, str]:
+    headers: dict[str, str] = {}
+    for part in raw.split(";"):
+        name, sep, value = part.partition(":")
+        if sep and name.strip() and value.strip():
+            headers[name.strip()] = value.strip()
+    return headers
+
+
+def _ssl_context() -> ssl.SSLContext:
+    cafile = os.environ.get("SSL_CERT_FILE") or os.environ.get("REQUESTS_CA_BUNDLE")
+    if cafile and Path(cafile).is_file():
+        return ssl.create_default_context(cafile=cafile)
+    return ssl.create_default_context()
+
+
+def _config_with_headers() -> tuple[str, str, dict[str, str]]:
+    env = dict(os.environ)
+    file_vals: dict[str, str] = {}
+    all_names = {
+        "MEDIA2API_BASE_URL",
+        "MEDIA2API_API_KEY",
+        "MEDIA2API_EXTRA_HEADERS",
+        "FLOW2API_BASE_URL",
+        "FLOW2API_API_KEY",
+        "FLOW2API_EXTRA_HEADERS",
+    }
+    env_files = (
+        Path.home() / ".config" / "media2api" / "env",
+        Path.home() / ".config" / "flow2api" / "env",
+    )
+    for path in env_files:
         try:
             for line in path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
                 name, sep, value = line.partition("=")
-                if sep and name.strip() in names and not values.get(name.strip()):
-                    values[name.strip()] = value.strip().strip("\"'")
+                key_name = name.strip()
+                if sep and key_name in all_names and not file_vals.get(key_name):
+                    file_vals[key_name] = value.strip().strip("\"'")
         except FileNotFoundError:
             pass
-    base = (values.get("FLOW2API_BASE_URL") or "http://localhost:8000").rstrip("/")
+    # Explicit process environment variables always take priority over ~/.config/*/env files
+    base = (
+        env.get("MEDIA2API_BASE_URL")
+        or env.get("FLOW2API_BASE_URL")
+        or file_vals.get("MEDIA2API_BASE_URL")
+        or file_vals.get("FLOW2API_BASE_URL")
+        or "http://localhost:8000"
+    ).rstrip("/")
     if base.endswith("/v1"):
         base = base[:-3]
-    key = values.get("FLOW2API_API_KEY", "")
+    key = (
+        env.get("MEDIA2API_API_KEY")
+        or env.get("FLOW2API_API_KEY")
+        or file_vals.get("MEDIA2API_API_KEY")
+        or file_vals.get("FLOW2API_API_KEY")
+        or ""
+    )
+    extra_raw = (
+        env.get("MEDIA2API_EXTRA_HEADERS")
+        or env.get("FLOW2API_EXTRA_HEADERS")
+        or file_vals.get("MEDIA2API_EXTRA_HEADERS")
+        or file_vals.get("FLOW2API_EXTRA_HEADERS")
+        or ""
+    )
     if not _url_allowed(base) or urllib.parse.urlsplit(base).query:
         raise FlowError(
-            "Đặt FLOW2API_BASE_URL là HTTPS hoặc HTTP trên máy cục bộ.",
+            "Đặt MEDIA2API_BASE_URL/FLOW2API_BASE_URL là HTTPS hoặc HTTP trên máy cục bộ.",
             category="configuration",
         )
     if not key or any(ord(ch) <= 32 or ord(ch) >= 127 for ch in key):
         raise FlowError(
-            "Thiếu hoặc sai FLOW2API_API_KEY. Cấu hình khóa bên ngoài dự án.",
+            "Thiếu hoặc sai MEDIA2API_API_KEY/FLOW2API_API_KEY. Cấu hình khóa bên ngoài dự án.",
             category="configuration",
         )
+    return base, key, _parse_extra_headers(extra_raw)
+
+
+def _config() -> tuple[str, str]:
+    base, key, _ = _config_with_headers()
     return base, key
 
 
@@ -473,7 +538,7 @@ class _PublicMediaConnection(http.client.HTTPSConnection):
                 "URL media ngoài gateway phải trỏ đến máy chủ HTTPS công khai.",
                 "invalid_media_url", submitted=True,
             )
-        context = ssl.create_default_context()
+        context = _ssl_context()
         for index, (family, kind, proto, _, address) in enumerate(addresses):
             sock = socket.socket(family, kind, proto)
             try:
@@ -534,7 +599,7 @@ class _Redirect(urllib.request.HTTPRedirectHandler):
 
 def _request(
     url: str, key: str, *, body: dict[str, Any] | None = None, idem: str | None = None,
-    media_gateway: str | None = None
+    media_gateway: str | None = None, extra_headers: Mapping[str, str] | None = None
 ) -> Any:
     data = (
         json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
@@ -542,18 +607,25 @@ def _request(
         else None
     )
     req = urllib.request.Request(url, data=data)  # noqa: S310
+    req.add_header("User-Agent", USER_AGENT)
     if data is not None:
         req.add_header("Content-Type", "application/json")
     if key:
         req.add_unredirected_header("Authorization", "Bearer " + key)
     if idem:
         req.add_header("Idempotency-Key", idem)
+    if extra_headers and (media_gateway is None or _same_origin(media_gateway, url)):
+        for h_name, h_val in extra_headers.items():
+            req.add_unredirected_header(h_name, h_val)
     try:
         redirect = _Redirect(media_gateway or url, media=media_gateway is not None)
+        https_handler = urllib.request.HTTPSHandler(context=_ssl_context())
         if media_gateway is None:
-            opener = urllib.request.build_opener(redirect)
+            opener = urllib.request.build_opener(redirect, https_handler)
         else:
-            opener = urllib.request.build_opener(redirect, _MediaProxy(media_gateway), _MediaHTTPS(media_gateway))
+            opener = urllib.request.build_opener(
+                redirect, _MediaProxy(media_gateway), _MediaHTTPS(media_gateway)
+            )
         return opener.open(req, timeout=90)
     except urllib.error.HTTPError as exc:
         code = f"http_{exc.code}"
@@ -639,7 +711,13 @@ def _result(document: Mapping[str, Any]) -> tuple[str, str | None]:
     return str(url), _safe_token(marker.group(1)) if marker else None
 
 
-def _download(url: str, base: str, key: str, target: Path) -> None:
+def _download(
+    url: str,
+    base: str,
+    key: str,
+    target: Path,
+    extra_headers: Mapping[str, str] | None = None,
+) -> None:
     if url.startswith("data:"):
         data_header, _, encoded = url.partition(",")
         if (
@@ -663,7 +741,12 @@ def _download(url: str, base: str, key: str, target: Path) -> None:
             )
         same_origin = _same_origin(base, resolved)
         with (
-            _request(resolved, key if same_origin else "", media_gateway=base) as response,
+            _request(
+                resolved,
+                key if same_origin else "",
+                media_gateway=base,
+                extra_headers=extra_headers if same_origin else None,
+            ) as response,
             target.open("wb") as stream,
         ):
             total = 0
@@ -734,7 +817,7 @@ def _download(url: str, base: str, key: str, target: Path) -> None:
 
 
 def run(job: Mapping[str, Any]) -> dict[str, Any]:
-    base, key = _config()
+    base, key, extra_headers = _config_with_headers()
     handle = job.get("collect_provider_job_id")
     output = Path(job["output_root"])
     if not output.is_dir() or output.is_symlink():
@@ -769,7 +852,13 @@ def run(job: Mapping[str, Any]) -> dict[str, Any]:
             handle = f"pending.{int(time.time())}.{identity}"
             _record_handle(job, handle)
         try:
-            response = _json_request(base + "/v1/jobs", key, body=body, idem=identity)
+            response = _json_request(
+                base + "/v1/jobs",
+                key,
+                body=body,
+                idem=identity,
+                extra_headers=extra_headers,
+            )
         except FlowError as exc:
             # Admission rejected this submission. A previous ambiguous attempt must still be reconciled.
             if not job.get("collect_provider_job_id") and exc.public.get(
@@ -791,7 +880,7 @@ def run(job: Mapping[str, Any]) -> dict[str, Any]:
     poll_url = base + "/v1/jobs/" + urllib.parse.quote(handle, safe="")
     deadline = time.monotonic() + 3500
     while True:
-        doc = _json_request(poll_url, key)
+        doc = _json_request(poll_url, key, extra_headers=extra_headers)
         status = doc.get("status")
         if status == "succeeded":
             break
@@ -820,7 +909,7 @@ def run(job: Mapping[str, Any]) -> dict[str, Any]:
         time.sleep(5)
     url, media_id = _result(doc)
     dest = output / ("ket-qua" + Path(job["outputs"][0]).suffix.lower())
-    _download(url, base, key, dest)
+    _download(url, base, key, dest, extra_headers=extra_headers)
     result = {
         "provider_job_id": handle,
         "outputs": [{"target": job["outputs"][0], "source": str(dest)}],

@@ -930,6 +930,142 @@ def estimate(
     return result
 
 
+ACT_MARKER_RE = re.compile(
+    r"<!--\s*(?:HỒI|Hồi|hồi|ACT|Act|act)\s*([123])(?:\b[^>-]*)?-->",
+    re.IGNORECASE,
+)
+PERSONALIZATION_HINT_RE = re.compile(r"\[GỢI Ý CHỈNH\]", re.IGNORECASE)
+
+
+def _split_acts(raw_text: str) -> dict[str, str]:
+    matches = list(ACT_MARKER_RE.finditer(raw_text))
+    if not matches:
+        return {}
+    acts: dict[str, str] = {}
+    for idx, m in enumerate(matches):
+        act_key = f"hoi_{m.group(1)}"
+        start = m.end()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(raw_text)
+        chunk = raw_text[start:end].strip()
+        acts[act_key] = (acts.get(act_key, "") + "\n" + chunk).strip()
+    return acts
+
+
+def three_act_qc_report(
+    screenplay: bytes,
+    blocks: list[dict[str, Any]],
+    project: dict[str, Any] | None,
+    review: dict[str, Any],
+    target_seconds: float | None,
+    *,
+    words_per_second: float = 2.25,
+    seconds_per_action: float = 3.5,
+    speakers: list[str] | None = None,
+    extra_speakers: list[str] | None = None,
+) -> dict[str, Any]:
+    """Deterministic Gate 2 (S2) & Gate 3 (C1/C2) metrics for three-act-script-writer."""
+    raw_text = screenplay.decode("utf-8")
+    effective_project = json.loads(json.dumps(project)) if isinstance(project, dict) else {}
+    fmt = effective_project.setdefault("format", {})
+    pacing = fmt.setdefault("pacing", {})
+    if not pacing.get("spoken_words_per_second"):
+        pacing["spoken_words_per_second"] = words_per_second
+    if not pacing.get("seconds_per_action_paragraph"):
+        pacing["seconds_per_action_paragraph"] = seconds_per_action
+
+    base = estimate(screenplay, blocks, effective_project, review, target_seconds)
+    total_sec = float(base.get("seconds") or 0.0)
+    target_val = base.get("target_seconds")
+    counts = base.get("counts", {})
+    voiced_words = int(counts.get("voiced_words") or 0)
+    vo_words = 0
+    for b in blocks:
+        if not _is_voiced(b) or b.get("tag") != "VO":
+            continue
+        raw_text_b = _block_text(screenplay, b)
+        if not raw_text_b:
+            continue
+        spoken_b = DIALOGUE.match(VOICE_TAG_PREFIX.sub("", _strip_comments_and_format_chars(raw_text_b).strip()))
+        if spoken_b is None:
+            continue
+        spoken_line_b, speaker_label_b = spoken_b.group("line"), spoken_b.group("who")
+        prefer_words_b = spoken_b.group("colon") == ":" or any(_is_word_letter(ch) for ch in speaker_label_b)
+        _, words_vb = _voiced_units(spoken_line_b, prefer_words=prefer_words_b)
+        vo_words += words_vb
+    direct_words = max(0, voiced_words - vo_words)
+
+    act_chunks = _split_acts(raw_text)
+    acts_summary: dict[str, Any] = {}
+    for act_num in ("1", "2", "3"):
+        key = f"hoi_{act_num}"
+        if key not in act_chunks:
+            continue
+        act_bytes = ("# EP001 · Act\n\n" + act_chunks[key] + "\n").encode("utf-8")
+        a_blocks, a_review = parse_script_blocks(act_bytes, speakers=speakers, extra_speakers=extra_speakers)
+        a_est = estimate(act_bytes, a_blocks, effective_project, a_review, None)
+        a_sec = float(a_est.get("seconds") or 0.0)
+        a_counts = a_est.get("counts", {})
+        acts_summary[key] = {
+            "scenes": len({b.get("scene_id") for b in a_blocks if b.get("scene_id")}),
+            "voiced_words": int(a_counts.get("voiced_words") or 0),
+            "action_paragraphs": int(a_counts.get("action_paragraphs") or 0),
+            "seconds": round(a_sec, 1),
+            "share_pct": round((a_sec / total_sec) * 100, 1) if total_sec > 0 else 0.0,
+        }
+
+    has_three_acts = all(f"hoi_{n}" in acts_summary for n in ("1", "2", "3"))
+    s2_act2_longest: bool | None = None
+    if has_three_acts:
+        s1 = acts_summary["hoi_1"]["seconds"]
+        s2 = acts_summary["hoi_2"]["seconds"]
+        s3 = acts_summary["hoi_3"]["seconds"]
+        s2_act2_longest = s2 > 0 and s2 >= s1 and s2 >= s3
+
+    c1_within_10pct: bool | None = None
+    if target_val and base.get("delta_ratio") is not None:
+        c1_within_10pct = abs(float(base["delta_ratio"])) <= 0.10
+
+    channel_profile = project.get("channel_profile") if isinstance(project, dict) else None
+    channel_locked = isinstance(channel_profile, dict) and channel_profile.get("locked") is True
+    c1_channel_band: str = "NO_CHANNEL_LOCK"
+    c3_dialogue_gate: str = "NO_CHANNEL_LOCK"
+    if channel_locked:
+        dur_pol = channel_profile.get("episode_duration_policy") or {}
+        min_s = float(dur_pol.get("min_seconds", 600.0))
+        max_s = float(dur_pol.get("max_seconds", 1800.0))
+        c1_channel_band = "PASS" if (min_s <= total_sec <= max_s) else f"FAIL ({total_sec:.1f}s outside {int(min_s)}-{int(max_s)}s)"
+        d_mode = str(channel_profile.get("dialogue_mode") or "direct_film")
+        vo_max = float(channel_profile.get("vo_share_max", 0.15))
+        vo_ratio = (vo_words / voiced_words) if voiced_words > 0 else 0.0
+        if d_mode == "silent":
+            c3_dialogue_gate = "PASS" if voiced_words == 0 else f"FAIL (silent mode has {voiced_words} spoken words)"
+        else:
+            c3_dialogue_gate = "PASS" if (voiced_words > 0 and vo_ratio <= vo_max) else f"FAIL (vo_share {vo_ratio:.2%} > {vo_max:.0%})"
+
+    hint_count = len(PERSONALIZATION_HINT_RE.findall(raw_text))
+    base["three_act_qc"] = {
+        "has_three_act_markers": has_three_acts,
+        "acts": acts_summary,
+        "channel_locked": channel_locked,
+        "gates": {
+            "S2_act2_longest": "PASS" if s2_act2_longest is True else ("FAIL" if s2_act2_longest is False else "MISSING_ACT_MARKERS"),
+            "C1_duration_within_10pct": "PASS" if c1_within_10pct is True else ("FAIL" if c1_within_10pct is False else "NO_TARGET_SECONDS"),
+            "C1_channel_duration_band": c1_channel_band,
+            "C3_dialogue_mode": c3_dialogue_gate,
+        },
+        "speech_profile": {
+            "voiced_words": voiced_words,
+            "direct_dialogue_words": direct_words,
+            "vo_words": vo_words,
+            "direct_dialogue_share_pct": round((direct_words / voiced_words) * 100, 1) if voiced_words > 0 else 0.0,
+            "assumed_words_per_second": pacing["spoken_words_per_second"],
+            "assumed_seconds_per_action": pacing["seconds_per_action_paragraph"],
+        },
+        "personalization_hints_count": hint_count,
+    }
+    return base
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = VietnameseArgumentParser(description="Ước tính thời lượng kịch bản từ các tốc độ khai báo trong dự án.")
     parser.add_argument("screenplay", nargs="?", type=Path, default=None, help="Đường dẫn tới kịch bản Markdown, có thể dùng thay cho --script.")
@@ -938,6 +1074,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--extra-speaker", action="append", default=None, help="Thêm tên vào danh sách người nói đã khai báo hoặc tìm được (có thể lặp lại).")
     parser.add_argument("--project", type=Path, default=None, help="Tệp short-drama.json chứa format.pacing, target_seconds_per_episode và giới hạn lời dẫn creator_authority.rhythm_profile.vo_share_max nếu đã duyệt.")
     parser.add_argument("--target-seconds", type=float, default=None, help="Thời lượng riêng của tập trong bảng chia tập, được ưu tiên trước format.target_seconds_per_episode.")
+    parser.add_argument("--three-act-qc", action="store_true", help="Bật đo kiểm Cổng 2/3 chuẩn three-act-script-writer (tỷ lệ 3 hồi, lệch thời lượng ±10%%, số từ thoại tiếng Việt).")
+    parser.add_argument("--words-per-second", type=float, default=2.25, help="Tốc độ đọc tiếng Việt mặc định cho --three-act-qc (mặc định 2.25 từ/giây ~ 135 từ/phút).")
+    parser.add_argument("--seconds-per-action", type=float, default=3.5, help="Số giây mặc định mỗi đoạn hành động cho --three-act-qc (mặc định 3.5s).")
     args = parser.parse_args(argv)
     if args.target_seconds is not None and _rate(args.target_seconds) is None:
         raise SystemExit("--target-seconds must be a finite number >= 0.001")
@@ -967,7 +1106,20 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, UnicodeDecodeError) as error:
         raise SystemExit(f"{source_path}: {vi_message(error)}") from error
 
-    report = estimate(screenplay, blocks, project, review, args.target_seconds)
+    if args.three_act_qc:
+        report = three_act_qc_report(
+            screenplay,
+            blocks,
+            project,
+            review,
+            args.target_seconds,
+            words_per_second=args.words_per_second,
+            seconds_per_action=args.seconds_per_action,
+            speakers=args.speaker,
+            extra_speakers=args.extra_speaker,
+        )
+    else:
+        report = estimate(screenplay, blocks, project, review, args.target_seconds)
     print(json.dumps(report, ensure_ascii=True, indent=2, sort_keys=True, allow_nan=False))
     return 0
 

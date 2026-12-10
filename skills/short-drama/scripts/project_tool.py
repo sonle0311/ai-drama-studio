@@ -179,6 +179,20 @@ LAYOUT_PINNING_ROLES = frozenset(
     {"development", "bible", "episodes", "delivery", "creator-decisions", "reviews"}
 )
 PROJECT_DIRS = (*CANONICAL_ROOTS.values(), ".short-drama")
+COMPACT_PROJECT_DIRS = (
+    CANONICAL_ROOTS["creator-decisions"],
+    CANONICAL_ROOTS["development"],
+    CANONICAL_ROOTS["episodes"],
+    CANONICAL_ROOTS["reviews"],
+    ".short-drama",
+)
+EPISODE_MEDIA_SUBDIRS = (
+    f"{EXPORT_MEDIA_DIRECTORY}/Ảnh/the",
+    f"{EXPORT_MEDIA_DIRECTORY}/Ảnh/khung-hinh",
+    f"{EXPORT_MEDIA_DIRECTORY}/Video",
+    f"{EXPORT_MEDIA_DIRECTORY}/Âm thanh",
+    f"{EXPORT_MEDIA_DIRECTORY}/Phim hoàn chỉnh",
+)
 
 AUTHORITY_ROOT_TOKEN = "creator_authority"
 EPISODE_LENGTH_POINTER = "/format/target_seconds_per_episode"
@@ -535,6 +549,7 @@ def initialize_project(
     episode_count: int | None = None,
     target_seconds_per_episode: float | None = None,
     suite_root: Path | None = None,
+    compact: bool = False,
 ) -> dict[str, Any]:
     language = normalize_language_tag(language, field="language")
     prompt_language = normalize_language_tag(prompt_language, field="prompt_language")
@@ -562,7 +577,7 @@ def initialize_project(
         raise FileExistsError(f"project already exists: {project_path}")
 
     root.mkdir(parents=True, exist_ok=True)
-    for relative in PROJECT_DIRS:
+    for relative in (COMPACT_PROJECT_DIRS if compact else PROJECT_DIRS):
         (root / relative).mkdir(parents=True, exist_ok=True)
 
     core = suite_root or Path(__file__).resolve().parents[1]
@@ -1077,6 +1092,187 @@ def _authority_report(
     return report
 
 
+CHANNEL_DIALOGUE_MODES = {
+    "direct_film": 0.15,
+    "narrated_hybrid": 0.50,
+    "silent": 0.0,
+}
+CHANNEL_MIN_DURATION_SECONDS = 600.0
+CHANNEL_MAX_DURATION_SECONDS = 1800.0
+
+
+def project_channel_profile(project: Mapping[str, Any]) -> dict[str, Any]:
+    raw = project.get("channel_profile")
+    if isinstance(raw, Mapping) and raw.get("locked") is True:
+        return {
+            **dict(raw),
+            "locked": True,
+            "onboarding_required": False,
+        }
+    return {
+        "locked": False,
+        "onboarding_required": True,
+        "required_fields": [
+            "genre",
+            "channel_name",
+            "visual_style",
+            "dialogue_mode",
+            "episode_duration_policy (600-1800s)",
+        ],
+    }
+
+
+def lock_channel(
+    path: Path,
+    *,
+    genre: str,
+    channel_name: str | None = None,
+    visual_style: str = "Hoạt hình 3D điện ảnh Á Đông",
+    dialogue_mode: str = "direct_film",
+    tone: str | None = None,
+    audience: str | None = None,
+    min_seconds: float = CHANNEL_MIN_DURATION_SECONDS,
+    max_seconds: float = CHANNEL_MAX_DURATION_SECONDS,
+    aspect_ratio: str = "16:9",
+    image_model: str = "gemini-3.1-flash-image",
+    video_model: str = "veo-3.1-lite-lower-priority",
+    force_unlock: bool = False,
+) -> dict[str, Any]:
+    genre_clean = (genre or "").strip()
+    if not genre_clean:
+        raise ValueError(
+            "Lần thiết lập đầu tiên bắt buộc phải cung cấp thể loại (--genre) để khóa cho kênh."
+        )
+    if dialogue_mode not in CHANNEL_DIALOGUE_MODES:
+        raise ValueError(
+            f"dialogue_mode không hợp lệ: {dialogue_mode}. Chọn một trong: {', '.join(CHANNEL_DIALOGUE_MODES)}."
+        )
+    for label, val in (("min_seconds", min_seconds), ("max_seconds", max_seconds)):
+        if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
+            raise ValueError(f"{label} phải là số giây hợp lệ.")
+    if min_seconds < CHANNEL_MIN_DURATION_SECONDS or max_seconds > CHANNEL_MAX_DURATION_SECONDS or min_seconds > max_seconds:
+        raise ValueError(
+            f"Thời lượng tập của kênh phải nằm trong dải 10–30 phút ({int(CHANNEL_MIN_DURATION_SECONDS)}–{int(CHANNEL_MAX_DURATION_SECONDS)} giây) và min_seconds <= max_seconds."
+        )
+    if not isinstance(aspect_ratio, str) or not re.fullmatch(r"[1-9][0-9]*:[1-9][0-9]*", aspect_ratio.strip()):
+        raise ValueError("aspect_ratio phải có dạng rộng:cao, ví dụ 16:9.")
+
+    root = find_project(path)
+    with _project_lock(root):
+        project_path = root / PROJECT_FILE
+        project = json.loads(project_path.read_text(encoding="utf-8"))
+        if not isinstance(project, dict):
+            raise ValueError("project manifest must be an object")
+        existing = project.get("channel_profile")
+        if isinstance(existing, Mapping) and existing.get("locked") is True and not force_unlock:
+            raise ValueError(
+                f"Hồ sơ kênh đã khóa thể loại '{existing.get('genre')}'. "
+                "Nếu muốn đổi khóa kênh, truyền rõ --force-unlock."
+            )
+        now = utc_now()
+        ch_name = (channel_name or project.get("title") or "Kênh Phim Ngắn YouTube").strip()
+        profile = {
+            "locked": True,
+            "locked_at": now,
+            "channel_name": ch_name,
+            "genre": genre_clean,
+            "tone": (tone or "").strip(),
+            "audience": (audience or "Khán giả YouTube phim ngắn nhiều tập").strip(),
+            "visual_style": visual_style.strip() or "Hoạt hình 3D điện ảnh Á Đông",
+            "dialogue_mode": dialogue_mode,
+            "vo_share_max": CHANNEL_DIALOGUE_MODES[dialogue_mode],
+            "episode_duration_policy": {
+                "min_seconds": float(min_seconds),
+                "max_seconds": float(max_seconds),
+                "min_minutes": round(float(min_seconds) / 60.0, 1),
+                "max_minutes": round(float(max_seconds) / 60.0, 1),
+                "rule": "Thời lượng từng tập linh hoạt theo kịch bản trong khung 10–30 phút (600–1800 giây).",
+            },
+            "media_policy": {
+                "image_model": image_model.strip(),
+                "video_model": video_model.strip(),
+                "video_zero_credit_only": video_model.strip() == "veo-3.1-lite-lower-priority",
+            },
+            "script_gate_policy": {
+                "engine": "three-act-script-writer",
+                "require_avc_approval": True,
+                "require_five_gate_qa_pass": True,
+            },
+        }
+        project["channel_profile"] = profile
+        fmt = project.setdefault("format", {})
+        fmt["aspect_ratio"] = aspect_ratio.strip()
+        pacing = fmt.setdefault("pacing", {})
+        if not pacing.get("spoken_words_per_second"):
+            pacing["spoken_words_per_second"] = 2.25
+        if not pacing.get("seconds_per_action_paragraph"):
+            pacing["seconds_per_action_paragraph"] = 3.5
+        if fmt.get("target_seconds_per_episode") is not None:
+            cur_t = float(fmt["target_seconds_per_episode"])
+            if not (min_seconds <= cur_t <= max_seconds):
+                fmt["target_seconds_per_episode"] = float(min_seconds)
+        atomic_json(project_path, project)
+
+        state = _read_state_if_present(root)
+        _save_state(root, state, action="channel_locked")
+
+        layout = _project_layout_from_root(root, state)
+        decisions_folder = layout["roots"]["creator-decisions"]
+        decisions_dir = root / decisions_folder
+        decisions_dir.mkdir(parents=True, exist_ok=True)
+        bible_md = "\n".join([
+            f"# Hồ sơ Kênh Đã Khóa · {ch_name}",
+            "",
+            f"- Trạng thái: **ĐÃ KHÓA** ({now})",
+            f"- Thể loại khóa cho kênh: **{genre_clean}**",
+            f"- Sắc thái / Tone: {profile['tone'] or 'Theo kịch bản đã duyệt'}",
+            f"- Đối tượng khán giả: {profile['audience']}",
+            f"- Phong cách hình ảnh: {profile['visual_style']}",
+            f"- Khung hình mặc định: `{aspect_ratio.strip()}`",
+            f"- Hình thức thoại: `{dialogue_mode}` (tỷ lệ VO tối đa `{int(profile['vo_share_max'] * 100)}%`)",
+            f"- Khung thời lượng tập: **{profile['episode_duration_policy']['min_minutes']}–{profile['episode_duration_policy']['max_minutes']} phút** (`{int(min_seconds)}–{int(max_seconds)} giây`, tùy độ dày kịch bản)",
+            f"- Chính sách sinh ảnh: `{profile['media_policy']['image_model']}`",
+            f"- Chính sách sinh video: `{profile['media_policy']['video_model']}`"
+            + (" (0 credit)" if profile["media_policy"]["video_zero_credit_only"] else ""),
+            "- Cổng kịch bản bắt buộc: `three-act-script-writer` (Cổng 0 BRIEF → Cổng 1 duyệt AVC → Nháp 3 Hồi → Cổng 2/3/4 QA PASS → duyệt kịch bản mới sản xuất media).",
+            "- Cổng QC/QA video bắt buộc: `video_qa_tool.py` trích 4 khung/clip + chấm `V1–V7` tại `Thẩm định/QA-video-<EP>.md` + `verify-gate` PASS trước khi dựng phim.",
+            "",
+            "## Sơ đồ thư mục tinh gọn",
+            "",
+            "```text",
+            "short-drama.json                     # Cấu hình kênh & hồ sơ đã khóa",
+            "Quyết định sáng tác/HO-SO-KENH.md    # Tệp này (thể loại, style, 10–30p, media)",
+            "Phát triển dự án/AVC-va-QA-<EP>.md   # Cổng 0–4 + Báo cáo QA kịch bản từng tập",
+            "Tập phim/<EP>/",
+            "  ├── Kịch bản.md                    # Ba hồi + Bên trong/Bên ngoài + Thoại trực diện",
+            "  ├── Thiết kế hình ảnh.md           # Nhân vật (tách theo áo/tuổi), bối cảnh, đạo cụ, blocking",
+            "  ├── Prompt ảnh.md                  # Thẻ 5-panel / 4-panel / 2-view & ảnh rep khung hình",
+            "  ├── Phân cảnh.md                   # Cú máy 2–6s + Blocking + Trong khung (In-Frame Only)",
+            "  ├── Prompt video.md                # Prompt 5 khối (không lặp thứ asset đã mang)",
+            "  ├── Danh sách dựng.md              # Cắt đầu/đuôi AI + J-cut/L-cut + âm thanh + phụ đề",
+            "  └── Kết quả sản xuất/",
+            "      ├── Ảnh/the/                   # Thẻ thiết kế nhân vật / bối cảnh / đạo cụ",
+            "      ├── Ảnh/khung-hinh/            # Ảnh rep khung hình / keyframe đầu–cuối",
+            "      ├── Video/                     # Clip AI theo mã SHOT-<EP>-xxx.mp4",
+            "      ├── Âm thanh/                  # Giọng đọc, nhạc nền, SFX",
+            "      └── Phim hoàn chỉnh/           # Thành phẩm <EP>.mp4",
+            "Thẩm định/",
+            "  ├── QA-video-<EP>.md               # Phiếu QC/QA từng clip đối chiếu kịch bản (V1–V7)",
+            "  └── frames/<EP>/                   # Dải 4 khung hình/clip để duyệt mắt",
+            "```",
+            "",
+        ])
+        bible_rel = f"{decisions_folder}/HO-SO-KENH.md"
+        (decisions_dir / "HO-SO-KENH.md").write_text(bible_md, encoding="utf-8")
+
+    return {
+        "project_root": str(root),
+        "channel_profile": profile,
+        "bible_path": bible_rel,
+        "status": project_status(root),
+    }
+
+
 def _build_status(
     *,
     project: Mapping[str, Any],
@@ -1108,6 +1304,7 @@ def _build_status(
     languages = project_languages(project)
     video_model_profile = project_video_model_profile(project)
     rhythm_profile, rhythm_problems = project_rhythm_profile(project)
+    channel_profile = project_channel_profile(project)
     return {
         "project_id": project.get("project_id"),
         "title": project.get("title"),
@@ -1115,6 +1312,7 @@ def _build_status(
         "prompt_language": languages["prompt_language"],
         "video_prompt_language": languages["video_prompt_language"],
         "video_model_profile": video_model_profile,
+        "channel_profile": channel_profile,
         "format": project_format(project),
         "rhythm_profile": rhythm_profile,
         "rhythm_profile_problems": rhythm_problems,
@@ -1776,6 +1974,15 @@ def configure_project(
                 raise ValueError(
                     "target_seconds_per_episode must be a positive number of seconds"
                 )
+            ch_prof = project.get("channel_profile")
+            if isinstance(ch_prof, Mapping) and ch_prof.get("locked") is True:
+                dur_pol = ch_prof.get("episode_duration_policy") or {}
+                min_s = float(dur_pol.get("min_seconds", CHANNEL_MIN_DURATION_SECONDS))
+                max_s = float(dur_pol.get("max_seconds", CHANNEL_MAX_DURATION_SECONDS))
+                if not (min_s <= float(raw_seconds) <= max_s):
+                    raise ValueError(
+                        f"Thời lượng tập ({raw_seconds}s) nằm ngoài khung đã khóa của kênh ({int(min_s)}–{int(max_s)} giây, tức {min_s/60:.0f}–{max_s/60:.0f} phút)."
+                    )
             format_block["target_seconds_per_episode"] = raw_seconds
             bound_pointers[EPISODE_LENGTH_POINTER] = raw_seconds
             updated_fields.append("target_seconds_per_episode")
@@ -2477,6 +2684,7 @@ def scaffold_episode(
     episode: str,
     title: str | None = None,
     suite_root: Path | None = None,
+    media_dirs: bool = False,
 ) -> dict[str, Any]:
     """Initialize missing episode skeleton files and emit a deterministic gap checklist.
 
@@ -2544,6 +2752,13 @@ def scaffold_episode(
                 _atomic_bytes(target, skeletons[name].encode("utf-8"))
                 created_files.append(name)
             texts[name] = target.read_text(encoding="utf-8")
+        created_media_dirs: list[str] = []
+        if media_dirs:
+            for rel_dir in EPISODE_MEDIA_SUBDIRS:
+                target_dir = episode_dir / rel_dir
+                if not target_dir.exists():
+                    target_dir.mkdir(parents=True, exist_ok=True)
+                    created_media_dirs.append(f"{episodes_name}/{episode}/{rel_dir}")
 
     checker = _load_creator_checker()
     screenplay = checker._strip_html_comments(checker._normalize_text(texts["Kịch bản.md"]))
@@ -2694,6 +2909,7 @@ def scaffold_episode(
         "episode_dir": f"{episodes_name}/{episode}",
         "created_files": created_files,
         "existing_files": existing_files,
+        **({"created_media_dirs": created_media_dirs} if media_dirs else {}),
         "inventory": {
             "scenes": scenes,
             "visual_entries": visual_entries,
@@ -3107,6 +3323,11 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--aspect-ratio", default="9:16")
     init.add_argument("--episode-count", type=int)
     init.add_argument("--target-seconds", type=float, dest="target_seconds_per_episode")
+    init.add_argument(
+        "--compact",
+        action="store_true",
+        help="Tạo bố cục 4 thư mục tinh gọn (Quyết định sáng tác, Phát triển dự án, Tập phim, Thẩm định).",
+    )
 
     configure = commands.add_parser(
         "configure",
@@ -3154,9 +3375,37 @@ def build_parser() -> argparse.ArgumentParser:
     scaffold.add_argument("path", help="Thư mục gốc của dự án hoặc đường dẫn bên trong dự án.")
     scaffold.add_argument("episode", help="Mã tập, ví dụ EP001.")
     scaffold.add_argument("--title", help="Tên dự án hoặc tiêu đề tập (tùy chọn).")
+    scaffold.add_argument(
+        "--media-dirs",
+        action="store_true",
+        help="Tạo sẵn cây thư mục media tinh gọn trong Kết quả sản xuất (Ảnh/the, Ảnh/khung-hinh, Video, Âm thanh, Phim hoàn chỉnh).",
+    )
 
     status = commands.add_parser("status", help="Xem tóm tắt tình trạng dự án.")
     status.add_argument("path", nargs="?", default=".")
+
+    lock_ch = commands.add_parser(
+        "lock-channel",
+        help="Khóa thể loại, phong cách, hình thức thoại và dải thời lượng 10–30 phút cho kênh ở lần dùng đầu.",
+    )
+    lock_ch.add_argument("path", nargs="?", default=".")
+    lock_ch.add_argument("--genre", required=True, help="Thể loại do người dùng chọn để khóa cho toàn kênh (bắt buộc).")
+    lock_ch.add_argument("--channel-name", help="Tên kênh YouTube (mặc định dùng title dự án).")
+    lock_ch.add_argument("--visual-style", default="Hoạt hình 3D điện ảnh Á Đông", help="Phong cách hình ảnh cố định cho kênh.")
+    lock_ch.add_argument(
+        "--dialogue-mode",
+        default="direct_film",
+        choices=tuple(CHANNEL_DIALOGUE_MODES.keys()),
+        help="Hình thức thoại: direct_film (đối thoại trực diện kiểu phim), narrated_hybrid, hoặc silent.",
+    )
+    lock_ch.add_argument("--tone", default="", help="Sắc thái / không khí chủ đạo.")
+    lock_ch.add_argument("--audience", default="", help="Đối tượng khán giả mục tiêu.")
+    lock_ch.add_argument("--min-seconds", type=float, default=CHANNEL_MIN_DURATION_SECONDS, help="Thời lượng tập tối thiểu (mặc định 600s = 10 phút).")
+    lock_ch.add_argument("--max-seconds", type=float, default=CHANNEL_MAX_DURATION_SECONDS, help="Thời lượng tập tối đa (mặc định 1800s = 30 phút).")
+    lock_ch.add_argument("--aspect-ratio", default="16:9", help="Tỷ lệ khung hình mặc định của kênh (mặc định 16:9).")
+    lock_ch.add_argument("--image-model", default="gemini-3.1-flash-image", help="Model tạo ảnh mặc định.")
+    lock_ch.add_argument("--video-model", default="veo-3.1-lite-lower-priority", help="Model tạo video mặc định (mặc định 0 credit veo-3.1-lite-lower-priority).")
+    lock_ch.add_argument("--force-unlock", action="store_true", help="Cho phép ghi đè khóa kênh khi người dùng xác nhận đổi thể loại.")
 
     package = commands.add_parser(
         "package",
@@ -3238,6 +3487,7 @@ def main(argv: list[str] | None = None) -> int:
                 aspect_ratio=args.aspect_ratio,
                 episode_count=args.episode_count,
                 target_seconds_per_episode=args.target_seconds_per_episode,
+                compact=args.compact,
             )
         elif args.command == "configure":
             if args.json_payload is not None and args.json_file is not None:
@@ -3272,9 +3522,26 @@ def main(argv: list[str] | None = None) -> int:
                 Path(args.path),
                 episode=args.episode,
                 title=args.title,
+                media_dirs=args.media_dirs,
             )
         elif args.command == "status":
             result = project_status(Path(args.path))
+        elif args.command == "lock-channel":
+            result = lock_channel(
+                Path(args.path),
+                genre=args.genre,
+                channel_name=args.channel_name,
+                visual_style=args.visual_style,
+                dialogue_mode=args.dialogue_mode,
+                tone=args.tone,
+                audience=args.audience,
+                min_seconds=args.min_seconds,
+                max_seconds=args.max_seconds,
+                aspect_ratio=args.aspect_ratio,
+                image_model=args.image_model,
+                video_model=args.video_model,
+                force_unlock=args.force_unlock,
+            )
         elif args.command == "package":
             print(
                 "`project_tool.py package` là lệnh cũ, dự kiến bỏ ở v2.0. "

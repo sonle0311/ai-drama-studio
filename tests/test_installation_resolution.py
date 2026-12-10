@@ -28,6 +28,7 @@ EXPECTED_SKILLS = {
     "short-drama-edit",
     "short-drama-review",
     "short-drama-breakdown",
+    "three-act-script-writer",
 }
 
 
