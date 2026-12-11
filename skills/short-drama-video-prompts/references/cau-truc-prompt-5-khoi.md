@@ -12,11 +12,12 @@ Dù dùng **Veo 3.1 Lite 0 credit (`veo-3.1-lite-lower-priority`)** hay Omni qua
 4. **【Camera】** — Cỡ cảnh, độ cao máy, hướng chuyển động máy mượt và điểm dừng; bám sát sơ đồ Blocking.
 5. **【Âm thanh & Nhất quán】** — Liệt kê tiếng động nổi bật cần nghe rõ (`<tiếng mưa rơi trên kính>`, `<cửa sắt khép lại>`), giữ nguyên văn câu thoại nếu là cảnh có thoại trực diện (hoặc ghi rõ không thoại/không nhạc nền nếu là cảnh tĩnh), và chốt 1 dòng **Giữ nhất quán** (số lượng nhân vật trong khung, đạo cụ trên tay trái/phải, không tự sinh chữ/phụ đề trên hình).
 
-## 2. Ba điều TUYỆT ĐỐI KHÔNG viết trong Prompt Video
+## 2. Bốn điều TUYỆT ĐỐI KHÔNG viết trong Prompt Video
 
 1. **Không tả lại thứ Asset đã mang:** Không lặp lại phong cách hội họa/3D, bảng màu, chi tiết khuôn mặt, hay từng lớp trang phục nếu đã đính kèm thẻ nhân vật / bối cảnh / Ảnh Rep khung hình. Chỉ nhắc tên trang phục khi cần phân biệt 2 bộ khác nhau trong cùng cảnh.
 2. **Không nhắc vật thể ngoài khung (`In-Frame Only`):** Chỉ gọi tên nhân vật và đạo cụ nằm trong danh sách `Trong khung` của `Phân cảnh.md`.
 3. **Không ghi thông số kỹ thuật vào câu prompt:** Không nhét tỷ lệ `16:9`, độ phân giải `4K`, số giây `6s` hay câu sáo rỗng *"ultra realistic masterpiece best quality"* vào thân prompt (các tham số này đã truyền qua cờ API).
+4. **Không ra lệnh cho đạo cụ tĩnh tự chuyển động không tác nhân (`Anti-Poltergeist`):** Nếu trong Khung hình đầu, một đồ vật cứng (hộp sắt, cuốn băng, ly nước, cửa) đang nằm yên trên mặt phẳng và **không có bàn tay chạm trực tiếp** hoặc **không đang rơi giữa không trung**, cấm tuyệt đối viết *"nắp hộp rung bật lên"* hay *"cuốn băng tự trượt/xoay trên sàn"* — AI sẽ làm đồ vật tự chuyển động vô lý như có ma. Hãy ghi rõ vật đó **nằm bất động hoàn toàn**, hoặc quay về sửa Khung hình đầu sang đúng trạng thái **TRƯỚC lực tác động / ĐANG rơi giữa không trung**.
 
 ## 3. Đồng bộ Nguồn Sự Thật Duy Nhất
 
