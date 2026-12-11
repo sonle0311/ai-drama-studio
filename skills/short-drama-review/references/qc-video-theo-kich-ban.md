@@ -34,7 +34,7 @@ Xem bảng 4 khung (`0.2s` đầu · `35%` · `65%` · `cuối-0.2s`) của từ
 
 | Mã | Tiêu chí | Đạt (PASS) khi |
 |---|---|---|
-| **V1** | **Đúng hành động kịch bản & vật lý thực** | Diễn biến thực tế trong clip khớp đúng chuỗi `Mở đầu → Hành động chính → Kết thúc` của cảnh nguồn; không thiếu nhịp, không tự bịa sự kiện, và **không có lỗi vật lý vô lý** (đạo cụ tự mở nắp, tự lăn/trượt trên mặt phẳng khi không có tay chạm hay trọng lực). |
+| **V1** | **Đúng hành động kịch bản, nhân-quả & vật lý thực** | Diễn biến thực tế trong clip khớp đúng chuỗi `Mở đầu → Hành động chính → Kết thúc` của cảnh nguồn; **khán giả chưa đọc kịch bản vẫn hiểu ngay nguồn gốc đạo cụ và ngữ cảnh chữ trên đạo cụ (`Cold-Viewer Test`)**; không thiếu nhịp, không tự bịa sự kiện, và **không có lỗi vật lý vô lý** (đạo cụ tự mở nắp, tự lăn/trượt trên mặt phẳng khi không có tay chạm hay trọng lực). |
 | **V2** | **Đúng diễn xuất `Bên trong → Bên ngoài`** | Ánh mắt, tư thế, cử động tay chân truyền tải đúng tâm lý đã ghi trong `Kịch bản.md`, không đơ cứng hoặc cười/nhăn lạc tông. |
 | **V3** | **Đồng nhất nhân vật & trang phục** | Đúng gương mặt, độ tuổi, kiểu tóc, màu áo và phụ kiện của thẻ trong `Thiết kế hình ảnh.md`; không biến dạng bàn tay/khuôn mặt. |
 | **V4** | **Đúng Blocking, Trục nhìn & `Trong khung`** | Đúng vị trí trái/phải, đúng hướng nhìn (180°), đạo cụ cầm đúng tay, không tự nhét người hoặc đồ vật ngoài khung hình. |
