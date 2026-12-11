@@ -2,7 +2,7 @@
 
 Plugin & bộ **13 kỹ năng** sản xuất **phim ngắn nhiều tập YouTube dài 10–30 phút (đối thoại trực diện kiểu phim)** bằng tiếng Việt cho **Antigravity**, **Claude Code** và **Codex**. Dự án hợp nhất lõi biên kịch Ba Hồi & AVC 5 cổng (`three-act-script-writer`), chuẩn thể hiện kịch bản → Blocking → Prompt 5 khối (chắt lọc từ `ai-film-workflow`), cổng **QC/QA video đối chiếu kịch bản (`V1–V7` + trích 4 khung hình/clip)**, sinh ảnh khóa nhân vật và sinh video **0 credit (`veo-3.1-lite-lower-priority`)** qua gateway **Flow2API / Media2API**.
 
-## Năm chốt chặn chất lượng của AI Drama Studio
+## Sáu chốt chặn chất lượng của AI Drama Studio
 
 1. **Khóa thể loại kênh ở lần dùng đầu (`lock-channel`):** Không bao giờ tự bịa thể loại. Kênh mới bắt buộc hỏi người dùng chốt thể loại, tên kênh, phong cách hình ảnh, hình thức thoại và khóa vào `short-drama.json#channel_profile` + `Quyết định sáng tác/HO-SO-KENH.md`.
 2. **Thời lượng 10–30 phút & 5 cổng kịch bản Ba Hồi (`three-act-script-writer`):** Mọi tập chính nằm trong khung **10–30 phút (`600–1800 giây`)**, tỷ lệ `16:9`, đối thoại trực diện (`direct_film`, VO ≤ 15%), đo bằng `duration_estimate.py --three-act-qc` trước khi duyệt kịch bản.
@@ -10,8 +10,11 @@ Plugin & bộ **13 kỹ năng** sản xuất **phim ngắn nhiều tập YouTube
    - Kịch bản dùng thì hiện tại, `TÊN (tuổi)`, tiếng động VIẾT HOA, `(O.S.)`, và cặp diễn xuất **`Bên trong:` → `Bên ngoài:`** để video không bị đơ mặt.
    - Tách thẻ thiết kế theo từng bộ trang phục/độ tuổi (5-panel Character Sheet, 4-panel Location Sheet, 2-view Prop Sheet) + Ảnh Rep khung hình cho cảnh ánh sáng khó.
    - Lập sơ đồ **Blocking nhìn từ trên xuống (`10×10`)** và khóa danh sách **`Trong khung` (`In-Frame Only`)** — prompt video 5 khối **không lặp lại thứ Asset đã mang** và không nhắc vật ngoài khung.
-4. **Cổng QC/QA Video đối chiếu kịch bản (`video_qa_tool.py` + `V1–V7`):** Sau khi gen clip, bắt buộc chạy `video_qa_tool.py audit --extract-frames --write-report` để kiểm kỹ thuật bằng code (`MISSING_CLIP`, `ASPECT_RATIO_MISMATCH`, `DURATION_DRIFT`, `AUDIO_MISSING`, `TRIM_BUFFER_SHORT`), trích **dải 4 khung/clip** vào `Thẩm định/frames/<EP>/`, duyệt mắt chấm `V1–V7` tại `Thẩm định/QA-video-<EP>.md` và xác nhận `verify-gate` PASS rồi mới được sang dựng phim.
-5. **Dựng mượt chống nhịp đều & video 0 credit:** Ảnh tạo thoải mái (`gemini-3.1-flash-image`, `gemini-nano-banana-3`), video mặc định **0 credit (`veo-3.1-lite-lower-priority`)**, xen kẽ độ dài cú `2–6s`, cắt bỏ `0.3–0.6s` đầu/đuôi clip AI theo điểm cắt sạch từ báo cáo QA, và dựng cầu nối âm thanh **J-cut / L-cut**.
+4. **Cổng QC/QA Video đối chiếu kịch bản (`video_qa_tool.py` + `V1–V7`):** Sau khi gen clip, bắt buộc chạy `video_qa_tool.py audit --extract-frames --write-report` để kiểm kỹ thuật bằng code (`MISSING_CLIP`, `ASPECT_RATIO_MISMATCH`, `DURATION_DRIFT`, `AUDIO_MISSING`, `TRIM_BUFFER_SHORT`), trích **dải 4 khung/clip** vào `Thẩm định/frames/<EP>/`, duyệt mắt + nghe thoại chấm `V1–V7` tại `Thẩm định/QA-video-<EP>.md` và xác nhận `verify-gate` PASS rồi mới được sang dựng phim.
+5. **Khóa Giọng Nhân Vật 2 Tầng (`Voice-DNA` + `voice_lock_tool.py` Seed-VC local):**
+   - **Tầng 1 (Prompt Veo 3):** Chép nguyên văn chuỗi `Voice-DNA` 4 trục cho từng nhân vật, chia thoại gọn `≤ 16–22 âm tiết / clip 6s`, gài từ vùng miền tự nhiên và mô tả âm trường khô theo thể khẳng định.
+   - **Tầng 2 (Speech-to-Speech local 0 đồng):** Dùng `voice_lock_tool.py extract-master` trích 1 giọng mẫu gốc (`Master Voice`) cho mỗi nhân vật rồi chạy `voice_lock_tool.py lock` (Seed-VC local, `--length-adjust 1.0`) để đồng nhất 100% âm sắc xuyên suốt tập 10–30 phút mà **giữ nguyên khẩu hình khớp miệng từng mili-giây** và khử sạch tạp âm/nhạc lọt nền.
+6. **Dựng mượt chống nhịp đều & video 0 credit:** Ảnh tạo thoải mái (`gemini-3.1-flash-image`, `gemini-nano-banana-3`), video mặc định **0 credit (`veo-3.1-lite-lower-priority`)**, xen kẽ độ dài cú `2–6s`, cắt bỏ `0.3–0.6s` đầu/đuôi clip AI theo điểm cắt sạch từ báo cáo QA, và dựng cầu nối âm thanh **J-cut / L-cut**.
 
 ## Cài đặt một lệnh (Antigravity + Codex + Claude Code)
 
@@ -83,10 +86,22 @@ python3 skills/short-drama-write/scripts/duration_estimate.py \
 
 # 5. Sau khi gen clip: Cổng QC/QA video đối chiếu kịch bản (trích 4 khung/clip + phiếu V1–V7)
 python3 skills/short-drama-review/scripts/video_qa_tool.py audit ../kenh-phim --episode EP001 --extract-frames --write-report
-#    (Mở ảnh trong Thẩm định/frames/EP001/ duyệt mắt V1–V7, điền Kết luận rồi chốt cổng:)
+#    (Mở ảnh trong Thẩm định/frames/EP001/ duyệt mắt + nghe thoại V1–V7, điền Kết luận rồi chốt cổng:)
 python3 skills/short-drama-review/scripts/video_qa_tool.py verify-gate "../kenh-phim/Thẩm định/QA-video-EP001.md"
 
-# 6. Mở Dashboard cục bộ theo dõi & sửa tài liệu
+# 6. Khóa giọng nhân vật Tầng 2 (tùy chọn khi nhiều cú thoại Veo 3 lệch màu giọng, 0đ local qua Seed-VC)
+python3 skills/short-drama-edit/scripts/voice_lock_tool.py check-env
+python3 skills/short-drama-edit/scripts/voice_lock_tool.py extract-master \
+  --clip "../kenh-phim/Tập phim/EP001/Kết quả sản xuất/Video/SHOT-EP001-003.mp4" \
+  --start 0.35 --end 5.10 --character "Khai" \
+  --output "../kenh-phim/Tập phim/EP001/Kết quả sản xuất/Âm thanh/giong-doc/khai_master.wav"
+python3 skills/short-drama-edit/scripts/voice_lock_tool.py lock \
+  --source "../kenh-phim/Tập phim/EP001/Kết quả sản xuất/Video/SHOT-EP001-006.mp4" \
+  --master "../kenh-phim/Tập phim/EP001/Kết quả sản xuất/Âm thanh/giong-doc/khai_master.wav" \
+  --start 0.25 --end 5.55 --onset-gate 0.38 \
+  --output "../kenh-phim/Tập phim/EP001/Kết quả sản xuất/Âm thanh/giong-doc/SHOT-EP001-006-locked.wav"
+
+# 7. Mở Dashboard cục bộ theo dõi & sửa tài liệu
 python3 skills/short-drama/scripts/dashboard_server.py --workspace ../kenh-phim --port 0 --detach --open
 ```
 

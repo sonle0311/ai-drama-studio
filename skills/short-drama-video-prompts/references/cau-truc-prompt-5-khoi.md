@@ -21,3 +21,12 @@ Dù dùng **Veo 3.1 Lite 0 credit (`veo-3.1-lite-lower-priority`)** hay Omni qua
 ## 3. Đồng bộ Nguồn Sự Thật Duy Nhất
 
 Khi kiểm duyệt clip phát hiện sai hành động hoặc sai đạo cụ, luôn đối chiếu ngược xem lỗi ở `Kịch bản.md`, `Thiết kế hình ảnh.md`, `Phân cảnh.md` hay chỉ ở câu chữ `Prompt video.md` — sửa ở đúng tầng nguồn trước rồi mới sinh lại clip, tránh vá chắp rời rạc làm lệch liên tục sang cú kế tiếp.
+
+## 4. Khóa Giọng Nhân Vật Tầng 1 cho Veo 3 (Thoại Trực Tiếp Khớp Miệng)
+
+Vì Veo 3 / Veo 3.1 chưa có tham số `Voice ID` cố định giữa nhiều clip rời, mọi cú có thoại trực tiếp cần áp dụng đủ 4 nguyên tắc sau để giữ độ ổn định tối đa trước khi qua Tầng 2 (`voice_lock_tool.py` ở `short-drama-edit`):
+
+1. **Chép nguyên văn chuỗi `Voice-DNA` 4 trục từ `Thiết kế hình ảnh.md`:** Luôn giữ nguyên từng từ mô tả (tuổi/giới/giọng vùng miền, dải âm tách biệt ví dụ *nam trung cao sáng gắt* vs *nam trầm ấm điềm tĩnh*, nhịp nói, không gian vang của phòng).
+2. **Đặt nguyên văn lời thoại trong dấu ngoặc kép & gọn khung (`≤ 16–22 âm tiết / clip 6s`):** Không để trống lời thoại (tránh Veo tự bịa tiếng Anh) và không nhồi câu quá dài khiến bị cắt cụt đuôi.
+3. **Gài từ vựng mang dấu ấn vùng miền rõ trong lời thoại:** Với tiếng Việt miền Bắc, giữ các từ tự nhiên như *tớ, cậu, rồi, nhé, thế à* để ngăn model trượt sang giọng miền Nam ở những câu trung tính.
+4. **Mô tả âm trường khô theo thể khẳng định:** Ghi *"thu âm hiện trường mộc trực tiếp, chỉ có giọng nói khô rõ nét và tiếng phòng yên tĩnh"* — **tránh viết từ phủ định *"không có nhạc nền"* trong thân prompt** vì bộ khuếch tán âm thanh dễ bị kích hoạt chính từ khóa *"nhạc nền"* sinh ra tiếng piano/nhạc đệm ngoài ý muốn.

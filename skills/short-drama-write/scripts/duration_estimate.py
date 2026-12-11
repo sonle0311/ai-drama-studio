@@ -995,12 +995,20 @@ def three_act_qc_report(
     direct_words = max(0, voiced_words - vo_words)
 
     act_chunks = _split_acts(raw_text)
+    first_act_match = ACT_MARKER_RE.search(raw_text)
+    preamble = raw_text[: first_act_match.start()] if first_act_match else ""
+    cast_header_lines = [
+        line.strip()
+        for line in preamble.splitlines()
+        if CAST_LINE_RE.match(line) is not None
+    ]
+    cast_prefix = ("\n".join(cast_header_lines) + "\n\n") if cast_header_lines else ""
     acts_summary: dict[str, Any] = {}
     for act_num in ("1", "2", "3"):
         key = f"hoi_{act_num}"
         if key not in act_chunks:
             continue
-        act_bytes = ("# EP001 · Act\n\n" + act_chunks[key] + "\n").encode("utf-8")
+        act_bytes = ("# EP001 · Act\n\n" + cast_prefix + act_chunks[key] + "\n").encode("utf-8")
         a_blocks, a_review = parse_script_blocks(act_bytes, speakers=speakers, extra_speakers=extra_speakers)
         a_est = estimate(act_bytes, a_blocks, effective_project, a_review, None)
         a_sec = float(a_est.get("seconds") or 0.0)

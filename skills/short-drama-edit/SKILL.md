@@ -42,3 +42,25 @@ Dùng [công cụ nhập âm thanh](scripts/import_audio.py) với một tập �
 ```
 
 Tệp được kiểm tra bằng FFprobe, sao chép vào thư mục kết quả của tập và được đưa vào gói bàn giao có media. Dán dòng mà công cụ in ra vào đoạn `CUT-*` trong `Danh sách dựng.md`. Với nhạc, đặt thời điểm bắt đầu và mức âm lượng, nghe lại khi có lời thoại. Nhập lại cùng tệp sẽ dùng bản đã lưu. Nếu hai tệp cùng tên có nội dung khác nhau, chọn tên mới trước khi nhập.
+
+## Khóa giọng nhân vật Tầng 2 (Speech-to-Speech giữ khớp miệng 100%)
+
+Khi nhiều clip Veo 3 cùng một nhân vật bị lệch màu giọng giữa các cú máy, dùng [công cụ khóa giọng Speech-to-Speech](scripts/voice_lock_tool.py) (chạy Seed-VC local miễn phí trên máy, giữ `--length-adjust 1.0` để bảo toàn tuyệt đối khẩu hình khớp miệng và khử sạch tạp âm/nhạc lọt nền):
+
+```sh
+# 1. Kiểm tra FFmpeg & Seed-VC cục bộ (~/.local/share/seed-vc hoặc biến SEED_VC_DIR)
+<PYTHON> "<SKILL_DIR>/scripts/voice_lock_tool.py" check-env
+
+# 2. Trích 1 tệp Giọng Mẫu Gốc (Master Voice) từ cú thoại đạt nhất của nhân vật
+<PYTHON> "<SKILL_DIR>/scripts/voice_lock_tool.py" extract-master \
+  --clip "./phim/Tập phim/EP001/Kết quả sản xuất/Video/SHOT-EP001-003.mp4" \
+  --start 0.35 --end 5.10 --character "Khai" \
+  --output "./phim/Tập phim/EP001/Kết quả sản xuất/Âm thanh/giong-doc/khai_master.wav"
+
+# 3. Khóa màu giọng các cú thoại còn lại của cùng nhân vật về đúng Master Voice
+<PYTHON> "<SKILL_DIR>/scripts/voice_lock_tool.py" lock \
+  --source "./phim/Tập phim/EP001/Kết quả sản xuất/Video/SHOT-EP001-006.mp4" \
+  --master "./phim/Tập phim/EP001/Kết quả sản xuất/Âm thanh/giong-doc/khai_master.wav" \
+  --start 0.25 --end 5.55 --onset-gate 0.38 \
+  --output "./phim/Tập phim/EP001/Kết quả sản xuất/Âm thanh/giong-doc/SHOT-EP001-006-locked.wav"
+```

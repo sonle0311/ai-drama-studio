@@ -339,7 +339,7 @@ def _parse_scenes(screenplay_path: Path) -> dict[str, dict[str, str]]:
         inner_lines = [
             line.strip()
             for line in body.splitlines()
-            if re.match(r"^\s*(?:Bên trong|Bên ngoài)\s*[：:]", line, re.IGNORECASE)
+            if re.search(r"(?:Bên trong|Bên ngoài)\s*(?:[：:]|—|--)", line, re.IGNORECASE)
         ]
         summary_lines = [
             line.strip()

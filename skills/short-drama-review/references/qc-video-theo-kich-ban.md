@@ -39,7 +39,7 @@ Xem bảng 4 khung (`0.2s` đầu · `35%` · `65%` · `cuối-0.2s`) của từ
 | **V3** | **Đồng nhất nhân vật & trang phục** | Đúng gương mặt, độ tuổi, kiểu tóc, màu áo và phụ kiện của thẻ trong `Thiết kế hình ảnh.md`; không biến dạng bàn tay/khuôn mặt. |
 | **V4** | **Đúng Blocking, Trục nhìn & `Trong khung`** | Đúng vị trí trái/phải, đúng hướng nhìn (180°), đạo cụ cầm đúng tay, không tự nhét người hoặc đồ vật ngoài khung hình. |
 | **V5** | **Đúng ánh sáng, bối cảnh & liên tục cảnh** | Tông màu, hướng sáng, thời điểm ngày/đêm và đồ vật cố định khớp liền mạch với cú ngay trước và sau nó. |
-| **V6** | **Đúng âm thanh & sạch rác hình** | Không dính chữ vô nghĩa, phụ đề rác hay watermark lỗi trên hình; âm thanh thoại/SFX khớp kịch bản (nếu chưa nghe âm thanh, ghi rõ trong báo cáo). |
+| **V6** | **Đúng âm thanh, giọng vùng miền & sạch rác hình** | Không dính chữ vô nghĩa, phụ đề rác hay watermark lỗi trên hình; **nghe trực tiếp các cú thoại** xác nhận đúng ngôn ngữ kịch bản (không tự nói tiếng Anh), đúng giọng vùng miền, không lọt nhạc đệm lạ và khớp khẩu hình. Nếu hình + khẩu hình + vùng miền đã đạt nhưng chỉ hơi lệch màu giọng giữa các cú, chấp nhận `TRIM_PASS` và ghi chú chuyển sang khóa giọng Tầng 2 (`voice_lock_tool.py`) thay vì gen lại video tốn thời gian. |
 | **V7** | **Đủ đoạn sạch để cắt dựng mượt** | Sau khi cắt bỏ `0.3–0.6s` đầu/đuôi AI bị đơ hoặc rung, đoạn còn lại vẫn đủ thông tin kịch bản và sẵn sàng đặt `Điểm vào`/`Điểm ra`. |
 
 ## 4. Quy tắc ra quyết định & Điều hướng sửa đúng gốc (tối đa 2 vòng)
